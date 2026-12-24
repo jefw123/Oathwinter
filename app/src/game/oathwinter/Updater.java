@@ -15,8 +15,8 @@ import org.json.JSONObject;
  * If a new version fails to start three times running, the app goes back to the copy it shipped with.
  */
 final class Updater {
-    static final int SHELL = 3;
-    static final String NAME = "1.2";
+    static final int SHELL = 4;
+    static final String NAME = "1.3";
     static String FROM = "https://raw.githubusercontent.com/jefw123/Oathwinter/";
     private static final String BRANCH = "main";
     private static final long MAX = 40L * 1024 * 1024;

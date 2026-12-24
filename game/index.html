@@ -314,7 +314,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <section id="start" class="sheet">
   <header id="ttl"><h1><img src="art/title.webp" width="1080" height="764" alt="Oathwinter" decoding="async" draggable="false"></h1><p>One long winter. Three houses.</p></header>
   <button id="hL" class="arr" aria-label="Previous house"></button><button id="hR" class="arr" aria-label="Next house"></button>
-  <div id="pick"><button id="hCard"></button><div id="pips" aria-hidden="true"></div><button id="bResume" hidden></button>
+  <div id="pick"><button id="hCard"></button><div id="pips" aria-hidden="true"></div><button id="bResume" hidden></button><button id="bDuo" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 11a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Zm7.6.4a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4ZM2.5 19c0-3.4 2.6-5.7 6-5.7s6 2.3 6 5.7v.6h-12V19Zm13.6.6v-.8c0-1.9-.6-3.6-1.7-4.9.5-.2 1.1-.3 1.7-.3 3 0 5.2 2 5.2 5v1h-5.2Z"/></svg>Play with a friend</button>
     <div class="foot"><button id="bMove" class="lnk">Move a winter from another device</button><button id="bVer" class="lnk" hidden></button></div></div>
   <div id="opts" class="box" hidden role="dialog" aria-label="Your house"><header><button id="oX" aria-label="Back to the houses"></button><i id="oI"></i><h2 id="oN"></h2></header>
     <div class="body"><p id="gift"></p><div class="seg" id="sLen" role="radiogroup" aria-label="How long"></div><div class="seg" id="sMode" role="radiogroup" aria-label="How hard"></div></div>
@@ -327,7 +327,19 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
   <p id="mSay"></p><div class="two"><button id="mCopy">Copy this winter</button><button id="mPaste">Paste one here</button></div>
   <textarea id="mText" rows="4" aria-label="A winter, as text" placeholder="A copied winter goes here" spellcheck="false" autocomplete="off"></textarea>
   <div class="go"><button id="mShut">Close</button><button id="mTake" class="pri" disabled>Carry on with this winter</button></div></div></section>
+<section id="duo" class="sheet dim" hidden><div class="box2" role="dialog" aria-labelledby="duoT"><h2 id="duoT"></h2><div id="duoB"></div><div class="go" id="duoGo"></div></div></section>
+<section id="away" class="sheet dim" hidden><div class="box2" role="alertdialog" aria-labelledby="awayT" aria-describedby="awayP"><h2 id="awayT"></h2><p id="awayP"></p><div class="opts" id="awayB"></div></div></section>
 <style>
+#duo{z-index:8}#away{z-index:7}#duoB{display:grid;gap:13px}#duoB p{margin:0}#duoB .opts button.pri svg{color:#fff}
+#bDuo{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;font-weight:700;font-size:18px;border-radius:14px}#bDuo svg{width:23px;height:23px;color:var(--gold)}#bDuo[hidden]{display:none}
+#duoGo button:only-child{flex:1}#duoGo button:disabled{opacity:.45}
+.wait{display:flex;align-items:center;gap:11px;font-weight:700;font-size:18px}.wait i{width:18px;height:18px;border-radius:50%;border:3px solid var(--plum3);border-top-color:var(--gold);animation:turn 1s linear infinite;flex:none}.wait svg{width:24px;height:24px;color:var(--gold);flex:none}@keyframes turn{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.wait i{animation-duration:4s}}
+.code{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);border-radius:12px;padding:8px 16px;color:var(--soft)}.code b{font-size:30px;letter-spacing:.14em;color:var(--snow);-webkit-user-select:text;user-select:text}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.trio button{display:grid;justify-items:center;gap:3px;padding:9px 4px;border-radius:13px;background:var(--ink);box-shadow:inset 0 0 0 2px transparent}.trio svg{width:27px;height:27px;color:var(--soft)}.trio b{font-size:17px}.trio button[aria-checked=true]{background:var(--h);box-shadow:inset 0 0 0 2px var(--snow)}.trio button[aria-checked=true] svg{color:#fff}.trio button:disabled{opacity:.4}
+.codein{display:flex;gap:8px}.codein input{flex:1;min-width:0;font:700 20px/1.2 inherit;font-family:inherit;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--snow);border:0;border-radius:12px;padding:0 14px;min-height:50px;-webkit-user-select:text;user-select:text}.codein input::placeholder{color:var(--soft);text-transform:none;letter-spacing:0;font-weight:500;font-size:17px;opacity:1}.codein button{padding:0 20px}
+@media(min-width:1000px){#app:not(.land) #deck{transition:translate .22s}#app.open:not(.land) #deck{translate:-220px 0}}
+.land #bDuo{min-height:36px;font-size:16px;border-radius:12px}.land #bDuo svg{width:19px;height:19px}.land #duoB{gap:9px}
 #move{z-index:8}#mText{width:100%;font:500 14px/1.3 ui-monospace,Menlo,monospace;background:var(--ink);color:var(--soft);border:0;border-radius:12px;padding:10px;resize:none;-webkit-user-select:text;user-select:text;word-break:break-all}
 .lnk{background:none!important;box-shadow:none!important;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font-size:15px;min-height:40px;justify-self:center;margin:0 auto}
 .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin:-6px 0 -4px}.foot .lnk{margin:0}.lnk[hidden]{display:none}.lnk.now{color:var(--gold);font-weight:800}
@@ -395,6 +407,6 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script>
 <script src="js/sim.js"></script><script src="js/story.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/works.js"></script><script src="js/phys.js"></script>
 <script src="js/view.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script><script src="js/yards.js"></script><script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/folk.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
-<script src="js/music.js"></script><script src="js/main.js"></script><script src="js/ui.js"></script>
+<script src="js/net.js"></script><script src="js/music.js"></script><script src="js/main.js"></script><script src="js/ui.js"></script>
 </body>
 </html>

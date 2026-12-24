@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oathwinter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style data-l>html,body{height:100%;margin:0;background:#25142d;color:#fbf2ec;font:500 18px/1.4 "Gill Sans","Trebuchet MS",sans-serif}#open{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:30px}#open b{font-size:30px;display:block;margin-bottom:8px}#open p{margin:0;max-width:30em}</style>
+</head>
+<body>
+<div id="open"><div><b>Oathwinter</b><p>Unpacking the winter</p></div></div>
+<!--FILES-->
+<script data-l>
+(async () => {
+  const SHIPPED = /*MANIFEST*/null, FROM = 'https://raw.githubusercontent.com/jefw123/Oathwinter/', SHELL = 4, say = t => { const p = document.querySelector('#open p'); if (p) p.textContent = t; };
+  const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', mp3: 'audio/mpeg', woff2: 'font/woff2' }, typed = p => TYPE[p.split('.').pop()] || 'application/octet-stream';
+  const keep = (k, v) => { try { const n = 'oathwinter-pc-' + k; if (v === undefined) return localStorage.getItem(n); v === null ? localStorage.removeItem(n) : localStorage.setItem(n, v); } catch {} return null; };
+  try {
+    await new Promise(r => setTimeout(r, 30));
+    /* What came with this file */
+    const box = {}; for (const s of document.querySelectorAll('script[data-p]')) { box[s.dataset.p] = [s.textContent, 'z' in s.dataset]; s.remove(); }
+    const unpack = async p => { const [t, z] = box[p], b = Uint8Array.from(atob(t), c => c.charCodeAt(0)); return z ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).blob() : new Blob([b]); };
+    /* What has been fetched since */
+    const db = await new Promise(ok => { try { const q = indexedDB.open('oathwinter', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); setTimeout(() => ok(null), 4000); } catch { ok(null); } });
+    const tx = (mode, f) => new Promise((ok, no) => { if (!db) return ok(undefined); const t = db.transaction('f', mode), q = f(t.objectStore('f')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }), get = k => tx('readonly', s => s.get(k)).catch(() => undefined), put = (k, v) => tx('readwrite', s => s.put(v, k)), del = k => tx('readwrite', s => s.delete(k)).catch(() => {}), keys = () => tx('readonly', s => s.getAllKeys()).catch(() => []);
+    /* Which version to play: the newest whole one, unless it has failed to start three times running */
+    const next = await get('next'); if (next) { await put('active', next); await del('next'); keep('tries', '0'); }
+    let now = await get('active'), state = 'ok', have = new Set(await keys() || []); const whole = m => m && m.v > SHIPPED.v && Object.entries(m.files).every(([p, h]) => SHIPPED.files[p] === h || have.has(h)); if (!whole(now)) now = null;
+    if (now) { const t = +(keep('tries') || 0) + 1; keep('tries', t); if (t > 3) { keep('bad', now.v); keep('tries', '0'); now = null; state = 'bad'; } }
+    if (!now) { await del('active'); now = SHIPPED; } { const used = new Set(Object.values(now.files)); for (const k of have) if (k.length === 64 && !used.has(k)) del(k); }
+    const url = {}, blob = {}; for (const p in now.files) { const b = SHIPPED.files[p] === now.files[p] ? await unpack(p) : await get(now.files[p]); blob[p] = new Blob([b], { type: typed(p) }); if (p !== 'fonts/fonts.css' && p !== 'index.html') url[p] = URL.createObjectURL(blob[p]); } for (const p in box) delete box[p];
+    const at = p => typeof p === 'string' ? url[p.replace(/^\.\//, '')] || p : p;
+
+    /* The game asks for its files by name. Hand it the ones in here. */
+    const fetch0 = window.fetch.bind(window); window.fetch = (u, o) => fetch0(at(u), o); window.__rapier = url['lib/rapier.es.js'];
+    for (const C of [HTMLImageElement, HTMLMediaElement]) { const d = Object.getOwnPropertyDescriptor(C.prototype, 'src'); Object.defineProperty(C.prototype, 'src', { ...d, set(v) { d.set.call(this, at(v)); } }); }
+
+    /* Looking for a newer version, now and then, while you play */
+    const U = { state, pct: 0, notes: '', next: 0, why: '' }; let busy = false, last = 0; const tell = s => { U.state = s; try { window.oathNews && oathNews(); } catch {} }, hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    async function look() {
+      if (busy || !db || !crypto.subtle) return; busy = true; last = Date.now(); if (U.state !== 'ready') tell('checking');
+      try { const r = await fetch0(`${FROM}main/update.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }); if (!r.ok) throw Error(`answer ${r.status}`); const m = await r.json(); if ((m.needs || 1) > SHELL || !(m.v > now.v) || String(m.v) === keep('bad')) return tell('ok'); const n = await get('next'); U.next = m.v; U.notes = m.notes || ''; if (n && n.v === m.v) return tell('ready');
+        if (!/^[0-9a-f]{40}$/.test(m.at)) throw Error('bad version'); have = new Set(await keys()); const want = Object.entries(m.files).filter(([p, h]) => { if (!/^[A-Za-z0-9_./-]+$/.test(p) || p.includes('..') || !/^[0-9a-f]{64}$/.test(h)) throw Error('bad file'); return SHIPPED.files[p] !== h && !have.has(h); }); U.pct = 0; tell('downloading'); let i = 0;
+        for (const [p, h] of want) { const q = await fetch0(`${FROM}${m.at}/game/${p}`); if (!q.ok) throw Error(`answer ${q.status}`); const b = await q.arrayBuffer(); if (hex(await crypto.subtle.digest('SHA-256', b)) !== h) throw Error(`damaged ${p}`); await put(h, new Blob([b])); U.pct = Math.floor(++i * 100 / want.length); if (i % 4 === 0) tell('downloading'); }
+        await put('next', { v: m.v, notes: m.notes, files: m.files }); tell('ready');
+      } catch (e) { U.why = /fetch/i.test(e.message) ? 'no internet' : e.message; last = 0; tell('offline'); } finally { busy = false; } }
+
+    window.OathApp = { pc: true, save() {}, load: () => '', ready() { keep('tries', '0'); }, info: () => JSON.stringify({ v: now.v, state: U.state, pct: U.pct, notes: U.notes, next: U.next || undefined, why: U.state === 'offline' ? U.why : undefined, name: 'for computers' }), check() { keep('bad', null); look(); }, restart() { location.reload(); }, paste: () => '',
+      copy(t) { const old = () => { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { document.execCommand('copy'); } catch {} a.remove(); }; navigator.clipboard ? navigator.clipboard.writeText(t).catch(old) : old(); } };
+    addEventListener('focus', () => { if (Date.now() - last > 600000) look(); }); setTimeout(look, 4000);
+
+    /* Lay the game's own page out in place of this one, then start its scripts in order */
+    const page = new DOMParser().parseFromString(await blob['index.html'].text(), 'text/html'), css = (await blob['fonts/fonts.css'].text()).replace(/url\(([^)]+)\)/g, (m, f) => `url(${url['fonts/' + f]})`), scripts = [...page.querySelectorAll('script')]; for (const s of scripts) s.remove();
+    for (const e of page.querySelectorAll('[src]')) e.setAttribute('src', at(e.getAttribute('src'))); for (const l of page.querySelectorAll('link')) l.remove(); const f = document.createElement('style'); f.textContent = css;
+    for (const e of document.querySelectorAll('[data-l],#open')) e.remove(); for (const e of [...page.head.children]) if (!['META', 'TITLE'].includes(e.tagName) || e.getAttribute('name') === 'viewport') document.head.append(document.importNode(e, true)); document.head.append(f); document.body.append(...[...page.body.childNodes].map(n => document.importNode(n, true)));
+    for (const s of scripts) await new Promise((ok, no) => { const n = document.createElement('script'), u = s.getAttribute('src'); n.async = false; if (u) { n.onload = ok; n.onerror = () => no(Error(u)); n.src = at(u); } else n.textContent = s.textContent; document.body.append(n); if (!u) ok(); });
+  } catch (e) { console.error(e); if (!document.getElementById('open')) document.body.insertAdjacentHTML('afterbegin', '<div id="open" style="position:fixed;inset:0;z-index:99;background:#25142d;display:grid;place-content:center;text-align:center;padding:30px"><div><b>Oathwinter</b><p></p></div></div>'); say(typeof DecompressionStream === 'undefined' ? 'This browser is too old for the game. Open the file in an up-to-date Chrome or Edge.' : 'The game could not start in this browser. Open the file in Chrome or Edge.'); }
+})();
+</script>
+</body>
+</html>

@@ -21,7 +21,7 @@ import java.util.*;
 public class MainActivity extends Activity {
     // An address set aside for apps to serve their own files from. Nothing on it is ever fetched from the internet.
     private static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
-    private WebView web; private Updater up; private ClipboardManager clip; private File save;
+    private WebView web; private Updater up; private ClipboardManager clip; private File save; private Lan lan; private Radio radio;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b); requestWindowFeature(Window.FEATURE_NO_TITLE); setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -29,11 +29,12 @@ public class MainActivity extends Activity {
         try { WindowManager.LayoutParams p = getWindow().getAttributes(); WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(p, 1); getWindow().setAttributes(p); } catch (Exception e) { /* older than notches */ }
         clip = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE); save = new File(getFilesDir(), "winter.json");
         up = new Updater(this, new Updater.News() { public void changed() { runOnUiThread(new Runnable() { public void run() { if (web != null) web.evaluateJavascript("window.oathNews&&oathNews()", null); } }); } });
-        up.open(); start(); up.check();
+        radio = new Radio(this); lan = new Lan(radio); up.open(); start(); up.check();
         getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(new View.OnSystemUiVisibilityChangeListener() { public void onSystemUiVisibilityChange(int v) { if ((v & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) whole(); } });
     }
 
     private void start() {
+        lan.stop();
         if (web != null) { ViewGroup g = (ViewGroup) web.getParent(); if (g != null) g.removeView(web); web.destroy(); }
         web = new WebView(this); web.setBackgroundColor(Color.rgb(0x25, 0x14, 0x2d)); web.setOverScrollMode(View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false); web.setHapticFeedbackEnabled(false);
         WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setTextZoom(100); s.setSupportZoom(false); s.setCacheMode(WebSettings.LOAD_NO_CACHE);
@@ -49,7 +50,7 @@ public class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean on) { super.onWindowFocusChanged(on); if (on) whole(); }
     @Override protected void onResume() { super.onResume(); if (web != null) { web.onResume(); web.resumeTimers(); web.evaluateJavascript("window.oathSleep&&oathSleep(false)", null); } whole(); up.checkIfStale(); }
     @Override protected void onPause() { if (web != null) { web.evaluateJavascript("window.oathSleep&&oathSleep(true)", null); web.onPause(); } super.onPause(); }
-    @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onDestroy() { lan.stop(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
     @Override public void onBackPressed() { if (web == null) { super.onBackPressed(); return; } web.evaluateJavascript("!!(window.oathBack&&oathBack())", new ValueCallback<String>() { public void onReceiveValue(String v) { if (!"true".equals(v)) moveTaskToBack(true); } }); }
 
     /** Answers every request the game makes from the files on the phone, and refuses anything else. */
@@ -80,7 +81,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void copy(String s) { clip.setPrimaryClip(ClipData.newPlainText("Oathwinter", s)); }
         @JavascriptInterface public String paste() { try { ClipData d = clip.getPrimaryClip(); CharSequence t = d == null || d.getItemCount() == 0 ? null : d.getItemAt(0).coerceToText(MainActivity.this); return t == null ? "" : t.toString(); } catch (Exception e) { return ""; } }
         @JavascriptInterface public void ready() { up.ready(); }
-        @JavascriptInterface public String info() { return up.info(); }
+        @JavascriptInterface public String info() { try { return new org.json.JSONObject(up.info()).put("phone", radio.name()).toString(); } catch (org.json.JSONException e) { return up.info(); } }
+        // Playing with a friend on the same Wi-Fi
+        @JavascriptInterface public void netHost() { lan.host(); }
+        @JavascriptInterface public void netFind() { lan.find(); }
+        @JavascriptInterface public void netJoin(String at) { if (at != null && at.matches("[0-9.]{7,15}:[0-9]{4,5}")) lan.join(at); }
+        @JavascriptInterface public void netSend(String s) { if (s != null) lan.send(s); }
+        @JavascriptInterface public String netTake() { return lan.take(); }
+        @JavascriptInterface public void netStop() { lan.stop(); }
+        @JavascriptInterface public void share() { runOnUiThread(new Runnable() { public void run() { try { startActivity(Intent.createChooser(OwnFile.send(MainActivity.this), "Send Oathwinter")); } catch (Exception e) { /* nothing to send it with */ } } }); }
         @JavascriptInterface public void check() { up.again(); }
         @JavascriptInterface public void restart() { runOnUiThread(new Runnable() { public void run() { up.open(); start(); } }); }
         @JavascriptInterface public void fetchShell() { final String u = up.shell(); if (u != null) runOnUiThread(new Runnable() { public void run() { go(Uri.parse(u)); } }); }

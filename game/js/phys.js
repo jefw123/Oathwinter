@@ -36,7 +36,7 @@ const Phys = (() => {
       const yaw = Math.atan2(-c.r.z, c.r.x); gate[h] = W.createCollider(R.ColliderDesc.cuboid(2.05, 1.5, .12).setTranslation(P.gatePos.x, P.site + 1.5, P.gatePos.z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setCollisionGroups(grp(GATE[h], UN | RG))); }
     S.solid = (a, h) => { if (!K.at(a)) return false; const n = Math.hypot(a.vx, a.vy, a.vz), hit = W.castRay(new R.Ray(v3(a.x - a.vx * h, a.y - a.vy * h, a.z - a.vz * h), v3(a.vx / n, a.vy / n, a.vz / n)), n * h, true, undefined, grp(65535, ST)); return !!hit; };
     S.block = (x, z) => cells.get(key(x, z)) || [];
-    for (const u of S.units) body(u);
+    if (!S.guest) for (const u of S.units) body(u);
   }
   const key = (x, z) => ((x + 200) >> 2) * 1000 + ((z + 200) >> 2);
   function* around(x, z) { for (let i = -4; i <= 4; i += 4) for (let j = -4; j <= 4; j += 4) { const c = cells.get(key(x + i, z + j)); if (c) yield* c; } }
@@ -101,6 +101,17 @@ const dx = x / sp, dz = z / sp;
     if (sled) { const v = sled.linvel(), sp = Math.hypot(v.x, v.z); if (sp > .6) { const q = sled.rotation(), yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)); let d = Math.atan2(v.x, v.z) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); sled.applyTorqueImpulse(v3(0, (d * 60 - sled.angvel().y * 22) * H * 8, 0), true); } }
     W.step();
   }
+  // On a phone that has joined someone else's match the people are moved from afar. What falls, rolls and breaks is still worked out here, for the eye only.
+  function watch(S, dt) {
+    if (S.dead) for (const u of S.dead) if (rags.has(u.id) && S.t - u.dead > Sim.LIE) drop(u.id); for (const u of S.units) if (!u.down && rags.has(u.id)) drop(u.id);
+    for (let i = bits.length - 1; i >= 0; i--) if (bits[i].free && S.t - bits[i].t > 200) { for (const k in bits[i].parts) W.removeRigidBody(bits[i].parts[k]); bits.splice(i, 1); }
+    acc += dt; while (acc > H * .5) { acc -= H;
+      for (const r of rags.values()) for (const k in r.parts) { const s = SEG[k]; water(r.parts[k], s.half ? s.half * 2 + s.r : .2, s.r || s.ball, s.mass * r.M); }
+      for (const b of bits) for (const k in b.parts) { const p = b.parts[k]; if (!p.isSleeping()) { water(p, .3, .06, 2); wake(p.translation()); } } for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }
+      for (const r of rags.values()) if (!r.parts.torso.isSleeping()) wake(r.parts.torso.translation()); doze(S); W.step(); }
+    for (const id in S.house) if (S.house[id].std.st !== 'ground' && loose.has('std' + id)) { W.removeRigidBody(loose.get('std' + id)); loose.delete('std' + id); }
+    logs = logs.filter(l => { l.t += dt; if (l.t > 16) { W.removeRigidBody(l.b); return false; } return true; });
+  }
   // Fast-forward takes bigger steps so a phone can keep up.
   function pace(fast) { const h = fast ? 1 / 30 : 1 / 60; if (h !== H) { H = h; if (W) W.timestep = h; } }
   function step(S, dt) {
@@ -144,6 +155,6 @@ const dx = x / sp, dz = z / sp;
   function launch(c) { const a = Math.atan2(c.z, c.x), r = Math.hypot(c.x, c.z), far = c.landed ? r : 79, d = far - r, v = Math.sqrt(2 * .09 * g * Math.max(0, d)) * 1.03, x = Math.cos(a) * far, z = Math.sin(a) * far, yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); c.landed = 1;
     sled = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, L.y(x, z) + .5, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setLinvel(-Math.cos(a) * v, 0, -Math.sin(a) * v).setCcdEnabled(true)); W.createCollider(R.ColliderDesc.roundCuboid(.38, .22, .85, .06).setTranslation(0, .05, 0).setMass(140).setFriction(.09).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitution(.1).setCollisionGroups(grp(SL, T | ST | AN)), sled); }
   function beast(id, x, y, z, r) { let b = beasts.get(id); if (!b) { b = W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z)); W.createCollider(R.ColliderDesc.capsule(.35, r).setTranslation(0, .6, 0).setCollisionGroups(grp(AN, UN | SL)), b); beasts.set(id, b); } b.setNextKinematicTranslation(v3(x, y, z)); }
-  return { put(u) { const m = men.get(u.id); if (m) { m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + (u.l || 0) + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); } }, get bits() { return bits; }, SEG, load, start, step, pace, ragdoll, drop, toss, timber, beast, flow, get ready() { return !!R; }, rags, loose, get logs() { return logs; }, get sled() { return sled; }, vel: id => { const m = men.get(id); return m ? m.b.linvel() : null; }, pos: id => { const m = men.get(id); return m ? m.b.translation() : null; }, around };
+  return { put(u) { const m = men.get(u.id); if (m) { m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + (u.l || 0) + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); } }, get bits() { return bits; }, SEG, load, start, step, watch, pace, ragdoll, drop, toss, timber, beast, flow, get ready() { return !!R; }, rags, loose, get logs() { return logs; }, get sled() { return sled; }, vel: id => { const m = men.get(id); return m ? m.b.linvel() : null; }, pos: id => { const m = men.get(id); return m ? m.b.translation() : null; }, around };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;

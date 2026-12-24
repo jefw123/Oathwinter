@@ -1,0 +1,4 @@
+package game.oathwinter;
+import java.io.*;
+/** The connection code on a pipe, so a page under test can use the real thing. */
+public class LanPipe { public static void main(String[] a) throws Exception { final Lan l = new Lan(LanTest.phone(a[0])); final PrintStream o = new PrintStream(System.out, true, "UTF-8"); Thread t = new Thread() { public void run() { while (true) { String s = l.take(); if (!s.isEmpty()) o.println(s); try { sleep(3); } catch (InterruptedException e) { return; } } } }; t.setDaemon(true); t.start(); BufferedReader r = new BufferedReader(new InputStreamReader(System.in, "UTF-8")); for (String s; (s = r.readLine()) != null; ) { char c = s.charAt(0); s = s.substring(1); if (c == 'H') l.host(); if (c == 'F') l.find(); if (c == 'J') l.join(s); if (c == 'S') l.send(s); if (c == 'Q') l.stop(); } System.exit(0); } }

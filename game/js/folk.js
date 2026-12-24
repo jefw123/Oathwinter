@@ -205,7 +205,7 @@ const Folk = (() => {
       breath(s, u, p, dt);
     });
     if (S.exec && S.exec.st !== 'lift') { const E = S.exec; if (!hideAbove({ x: E.x, z: E.z, l: 0, house: S.me })) { const bx = E.x - E.dx * .20, bz = E.z - E.dz * .20; tools.block.setMatrixAt(used.block++, M4.makeRotationY(.4).setPosition(bx, L.y(bx, bz), bz)); } }
-    for (const h of S.hung || []) { const w = Hold.slotAt(S.me, h.i), me = people[h.look]; if (S.units.some(u => u.look === h.look)) continue; me.used = 1; hangs(S, h, me, used, dt, w, 1, wind); }
+    for (const [hh, h] of Hold.hanged(S)) { const w = Hold.slotAt(hh, h.i), me = people[h.look]; if (S.units.some(u => u.look === h.look)) continue; me.used = 1; hangs(S, h, me, used, dt, w, 1, wind); }
     for (const p of people) if (!p.used) p.B.m.visible = false; scraps(S, used, hideAbove);
     for (const k in tools) { tools[k].count = used[k]; tools[k].instanceMatrix.needsUpdate = true; }
     // standards
