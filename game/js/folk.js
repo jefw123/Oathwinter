@@ -80,7 +80,7 @@ const Folk = (() => {
 
   const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
   /* ---- Acting: choose what to play, then fit hands to tools ---- */
-  const mood = (u, cap) => cap ? 'sad' : u.hp < u.max * .32 ? 'limp' : u.b && u.b.hide > 0 && u.trait === 'pathfinder' && Sim.on && Sim.on(null, u, 'hide') ? 'sneak' : '';
+  const mood = (S, u, cap) => cap ? 'sad' : u.hp < u.max * .32 ? 'limp' : Sim.on(S, u, 'hide') ? 'sneak' : '';
   // Recorded blows: first frame, the frame the edge arrives, last frame, and whether both hands drive it.
   const CUT = { slash1: [2, 11, 27, 0], slash2: [2, 11, 27, 0], slash3: [4, 16, 27, 0], thrust: [6, 20, 34, 0], lunge: [3, 14, 34, 0], rising: [2, 12, 34, 0], cleave1: [1, 15, 34, 1], cleave2: [1, 17, 36, 1], cleave3: [2, 20, 38, 1], sweep1: [4, 21, 38, 1], sweep2: [14, 36, 47, 1], smash: [6, 26, 40, 1], kick: [6, 16, 31, 0], flykick: [4, 17, 35, 0] };
   const BOOK = { sword: { cut: ['slash1', 'lunge', 'slash2', 'rising', 'slash3'], heavy: ['cleave1', 'sweep1', 'cleave2', 'rising'], leap: ['cleave1', 'cleave2'] }, axe: { cut: ['slash1', 'cleave2', 'slash2', 'lunge'], heavy: ['cleave1', 'cleave3', 'sweep2'], leap: ['cleave1'] }, maul: { cut: ['cleave2', 'sweep1', 'sweep2'], heavy: ['cleave1', 'cleave3', 'smash'], leap: ['cleave1', 'cleave3'] },
@@ -88,7 +88,7 @@ const Folk = (() => {
   const blowOf = (u, m, tool) => { if (m.k === 'kick') return m.go > 1.2 && m.n % 2 ? 'flykick' : 'kick'; if (m.k === 'spin') return tool ? 'sweep1' : 'flykick'; const l = BOOK[tool === 'spear' || tool === 'staff' || tool === 'torch' ? 'pole' : BOOK[tool] ? tool : 'fist'][m.k] || ['slash1']; let c = l[m.n % l.length]; if (CUT[c][3] && (Sim.shielded(u) || u.lost && (u.lost.foreL === 1 || u.lost.armL))) c = m.k === 'cut' ? 'slash1' : 'rising'; return c; };
   const BLOWS = { slash1: [2, 2.0, 9], slash2: [2, 2.0, 9], slash3: [6, 1.9, 16], thrust: [6, 2.1, 22], smash: [6, 2.4, 26] };
   function act(p, u, s, S, dt) {
-    const v = s.v, o = u.o, cap = u.st === 'captive', near = o.k === 'attack' || u.hurt > 1.2, bow = Sim.isBow(u), work = S.t - u.work < .4, sit = o.k === 'rest' && v < .25 && u.at != null && !u.ch, flag = Sim.carrying(S, u), t = U.uTime.value + u.look * 3.1, still = v < .25, hearth = S.house[u.house], warm = still && Math.hypot(u.x - hearth.x, u.z - hearth.z) < 3.2; let tool = toolOf(u), hold = tool, hx = 0, hy = Math.sin(t * .37) * .32 * (v < .3 ? 1 : .25) + Math.sin(t * .9 + 1) * .08, both = false, seat = false, free = false; const md = S.t - (u.sneak ?? -9) < .5 && !near ? 'sneak' : mood(u, cap);
+    const v = s.v, o = u.o, cap = u.st === 'captive', near = o.k === 'attack' || u.hurt > 1.2, bow = Sim.isBow(u), work = S.t - u.work < .4, sit = o.k === 'rest' && v < .25 && u.at != null && !u.ch, flag = Sim.carrying(S, u), t = U.uTime.value + u.look * 3.1, still = v < .25, hearth = S.house[u.house], warm = still && Math.hypot(u.x - hearth.x, u.z - hearth.z) < 3.2; let tool = toolOf(u), hold = tool, hx = 0, hy = Math.sin(t * .37) * .32 * (v < .3 ? 1 : .25) + Math.sin(t * .9 + 1) * .08, both = false, seat = false, free = false; const md = S.t - (u.sneak ?? -9) < .5 && !near ? 'sneak' : mood(S, u, cap);
     const knelt = u.knelt && still, grief = u.emo && S.t < u.emo.t && still && !near;
     if (!still) { p.want('move', { fade: s.was === 'lie' ? .7 : .22 }); s.was = 'move'; }
     else if (knelt) { p.want('idle1', { f: 20, fade: .9 }); hy *= .15; }
@@ -171,7 +171,7 @@ const Folk = (() => {
   function update(S, dt, alpha, hideAbove) {
     const wind = U.uWind.value, q = Folk.q, ph = Folk.vh / .69; Folk.sockets = {}; budget = 1; const used = {}, calm = new T.Vector2(); for (const k in tools) used[k] = 0;
     for (const p of people) p.used = 0; const all = S.dead && S.dead.length ? S.units.concat(S.dead) : S.units;
-    all.forEach(u => {
+    const one = u => {
       const i = u.look, me = people[i], B = me.B; me.used = 1; if (u.hung) { if (Phys.rags.get(u.id)) Phys.drop(u.id); for (const b of Phys.bits || []) if (b.id === u.id) b.u = null; B.m.visible = false; laid(S, u, me, used, dt, hideAbove); return; } if (u.dead != null && (S.t - u.dead > Sim.LIE || S.t - u.dead > 4 && !Phys.rags.get(u.id))) { B.m.visible = false; if (!hideAbove(u)) grave(used, u); return; } if (!me.P || me.P.look !== u.look) me.P = new Motion.Pose(u.look); const p = me.P;
       let s = state.get(u.id); if (s && s.spun) { s.yaw -= s.spun; s.spun = 0; } if (!s) { s = { x: u.x, z: u.z, y: L.y(u.x, u.z) + u.l, yaw: Math.PI, v: 0, snap: true, breath: i * .3, fr: 0, blood: 0, cut: 0, blink: i }; state.set(u.id, s); }
       // wounds: bandaged once they are bad, taken off once healed
@@ -203,7 +203,7 @@ const Folk = (() => {
       if (s.shield && !(s.up > .2)) { const a = p.at('lowerarm_l'), h = p.at('hand_l'), x = Motion.unit([a[0] - h[0], a[1] - h[1], a[2] - h[2]]), z = Motion.unit(Motion.cross(x, [0, 1, 0]).map((q, i) => q + [0, .05, .12][i])), y = Motion.cross(z, x); mm.set(x[0], y[0], z[0], a[0] * .35 + h[0] * .65, x[1], y[1], z[1], a[1] * .35 + h[1] * .65, x[2], y[2], z[2], a[2] * .35 + h[2] * .65, 0, 0, 0, 1).premultiply(root); tools.shield.setMatrixAt(used.shield++, mm); }
       if (s.rage > .3 && Math.random() < dt * 26) { const a = p.world(['spine_03', 'upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r'][Math.random() * 5 | 0]), c = View.rgb(FURY[u.house]); World.puff({ x: a[0] + (Math.random() - .5) * .3, y: a[1], z: a[2] + (Math.random() - .5) * .3, vy: .9, buoy: 1.3, life: .7, size: .07, grow: -.05, a: .8, c, add: 1, w: .4, drag: 1.5 }); }
       breath(s, u, p, dt);
-    });
+    }; for (const u of all) L.safe('drawing ' + u.id, () => one(u));
     if (S.exec && S.exec.st !== 'lift') { const E = S.exec; if (!hideAbove({ x: E.x, z: E.z, l: 0, house: S.me })) { const bx = E.x - E.dx * .20, bz = E.z - E.dz * .20; tools.block.setMatrixAt(used.block++, M4.makeRotationY(.4).setPosition(bx, L.y(bx, bz), bz)); } }
     for (const [hh, h] of Hold.hanged(S)) { const w = Hold.slotAt(hh, h.i), me = people[h.look]; if (S.units.some(u => u.look === h.look)) continue; me.used = 1; hangs(S, h, me, used, dt, w, 1, wind); }
     for (const p of people) if (!p.used) p.B.m.visible = false; scraps(S, used, hideAbove);

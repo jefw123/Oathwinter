@@ -8,6 +8,10 @@ const Land = (() => {
   const fbm = (x, y, o) => { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * noise(x * f + i * 17.3, y * f - i * 9.1); a *= .5; f *= 2.03; } return s; };
   const ridge = (x, y, o) => { let s = 0, a = .55, f = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(noise(x * f + i * 31, y * f + i * 7)); s += a * n * n; a *= .48; f *= 2.1; } return s; };
 
+  // One thing going wrong must never stop everything else. Whatever fails is skipped for that moment, counted, and remembered so the menu can show it.
+  function safe(name, f) { if (safe.strict) return f(); try { return f(); } catch (e) { safe.note(name, e); } }
+  safe.strict = false; safe.list = new Map(); safe.note = (name, e) => { const k = `${name}: ${e && e.message || e}`, o = safe.list.get(k); if (o) return void o.n++; safe.list.set(k, { n: 1, at: String(e && e.stack || '').split('\n').slice(1, 4).map(l => l.trim().replace(/^at /, '').replace(/\(?https?:\/\/[^/]+\/(js\/)?/, '').replace(/\)$/, '')).join(' < ') }); if (typeof console !== 'undefined') console.error(name, e); };
+
   const R = 122, WL = -.6;                       // playable radius, water level
   const ARMS = [30, 150, 270].map(d => d * Math.PI / 180), FLOW = [1, -1, -1]; // two tributaries in, one river out
   const wig = (r, a) => (3 * Math.sin(r / 10 + a * 1.7) + 1.3 * Math.sin(r / 4.3 + a)) * smooth(8, 22, r);
@@ -123,6 +127,6 @@ const Land = (() => {
     for (const t of out.rock) if (t.s > .55) out.block.push({ x: t.x, z: t.z, r: t.s * .8, rock: 1 });
     return laid = out;
   }
-  return { TAU, clamp, lerp, smooth, hash, noise, fbm, ridge, R, WL, ARMS, FLOW, phi, arm, river, sector, FORDS, fordAt, CAMPS, REGIONS, REG, SPOT, at, COLS, PILLARS, SHIP, ELDER, MOUNDS, BASINS, MERES, CAUSE, moot, local, toLocal, NODES, stand, H, y, slope, bank, layout, build };
+  return { safe, TAU, clamp, lerp, smooth, hash, noise, fbm, ridge, R, WL, ARMS, FLOW, phi, arm, river, sector, FORDS, fordAt, CAMPS, REGIONS, REG, SPOT, at, COLS, PILLARS, SHIP, ELDER, MOUNDS, BASINS, MERES, CAUSE, moot, local, toLocal, NODES, stand, H, y, slope, bank, layout, build };
 })();
 if (typeof module !== 'undefined') module.exports = Land;
