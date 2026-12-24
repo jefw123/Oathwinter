@@ -306,7 +306,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
   <div class="body"><div class="houses" role="radiogroup" aria-label="Your house"></div><p id="gift"></p>
     <div class="seg" id="sLen" role="radiogroup" aria-label="How long"></div><div class="seg" id="sMode" role="radiogroup" aria-label="How hard"></div></div>
   <div class="go"><button id="bResume" class="pri" hidden></button><button id="bBegin" class="pri">Begin</button></div>
-  <button id="bMove" class="lnk">Move a winter from another device</button>
+  <div class="foot"><button id="bMove" class="lnk">Move a winter from another device</button><button id="bVer" class="lnk" hidden></button></div>
 </div></section>
 <section id="help" class="sheet dim" hidden><div class="box2" role="dialog" aria-label="Menu and help"><h2>Menu</h2>
   <div class="in"><div class="set" id="sets"></div><h3 class="sub">How to play</h3><div id="rules"></div></div>
@@ -318,6 +318,8 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <style>
 #move{z-index:8}#mText{width:100%;font:500 14px/1.3 ui-monospace,Menlo,monospace;background:var(--ink);color:var(--soft);border:0;border-radius:12px;padding:10px;resize:none;-webkit-user-select:text;user-select:text;word-break:break-all}
 .lnk{background:none!important;box-shadow:none!important;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font-size:15px;min-height:40px;justify-self:center;margin:0 auto}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin:-6px 0 -4px}.foot .lnk{margin:0}.lnk[hidden]{display:none}.lnk.now{color:var(--gold);font-weight:800}
+.land .foot{flex-wrap:nowrap;margin:-4px 0 -6px;gap:0 14px}.land .foot .lnk{min-height:34px;font-size:14px;white-space:nowrap}.land.menu #start header p{display:none}
 .ver{display:grid;gap:7px}.ver p{margin:0}.app #bFull,.app claude-share{display:none!important}
 /* A phone on its side: people under the left thumb, orders under the right, the valley in between */
 .land{--l:max(6px,env(safe-area-inset-left,0px));--r:max(6px,env(safe-area-inset-right,0px))}
