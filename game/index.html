@@ -264,10 +264,9 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 #start{touch-action:none;display:block;--fl:0px;--fr:100%;--fm:50%}
 #start>*{z-index:1}#start::before,#start::after{content:"";position:absolute;z-index:0;inset:0 0 auto;height:44%;background:linear-gradient(#25142da6,#25142d66 50%,#25142d00);pointer-events:none;transition:opacity .5s}
 #start::after{inset:auto 0 0;height:44%;background:linear-gradient(#25142d00,#25142dd9 62%,#25142d)}
-#ttl{position:absolute;inset:calc(var(--st) + 26px) 0 auto;text-align:center;pointer-events:none;transition:opacity .35s,transform .5s}
-#ttl h1{font-size:min(35vw,19vh);line-height:.74;letter-spacing:-.012em;padding-bottom:.12em}
-#ttl h1 span{display:block;background:linear-gradient(#fff 22%,#ffe9cd 48%,#ffb46b 74%,#e2603a 96%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #170b1d) drop-shadow(0 5px 20px #170b1dcc);padding:0 .06em .13em;margin-bottom:-.13em}
-#ttl p{font-size:18px;font-weight:700;margin-top:4px;text-shadow:0 1px 6px #170b1d,0 0 2px #170b1d}
+#ttl{position:absolute;inset:calc(var(--st) + 8px) 0 auto;text-align:center;pointer-events:none;transition:opacity .35s,transform .5s}
+#ttl h1{line-height:0}#ttl img{width:min(94vw,45vh,560px);height:auto;max-width:none}
+#ttl p{font-size:18px;font-weight:700;margin-top:0;text-shadow:0 1px 6px #170b1d,0 0 2px #170b1d}
 #start.picked #ttl,#start.picked #pick{opacity:0;visibility:hidden;transform:translateY(-14px)}#start.picked::after{opacity:0}#start.picked::before{opacity:.35}
 .arr{position:absolute;top:calc(var(--fm) - 32px);left:calc(var(--fl) + 10px);width:64px;height:64px;border-radius:50%;background:#25142dd9;display:grid;place-items:center;padding:0;box-shadow:0 0 0 2.5px var(--c,var(--gold)),0 4px 18px #170b1d99;transition:top .4s,left .4s}
 #hR{left:calc(var(--fr) - 74px)}.arr svg{width:28px;height:28px}.arr:active{background:var(--snow);color:#25142d}
@@ -285,7 +284,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .go{display:flex;gap:8px}
 .go button{flex:1;font-weight:800;font-size:18px;min-height:54px;line-height:1.1;border-radius:14px;box-shadow:var(--lift)}
 .go small{display:block;font-size:14px;font-weight:500}
-@media(min-width:820px){#ttl h1{font-size:min(17vw,24vh)}#ttl h1 span{display:inline-block}#ttl h1 span+span{margin-left:-.06em}#opts{width:470px;height:100%;max-height:none;border-radius:0 22px 22px 0;padding:28px 26px}#opts .body{flex:0 1 auto}#ttl p{font-size:21px}}
+@media(min-width:820px){#ttl img{width:min(46vw,52vh)}#opts{width:470px;height:100%;max-height:none;border-radius:0 22px 22px 0;padding:28px 26px}#opts .body{flex:0 1 auto}#ttl p{font-size:21px}}
 .dim{background:#170b1dd9;justify-content:center;align-items:center;padding:calc(12px + var(--st)) 12px calc(12px + var(--sb))}
 .box2{background:var(--plum);border-radius:20px;padding:18px;max-width:520px;width:100%;max-height:100%;overflow-y:auto;display:grid;gap:14px;box-shadow:inset 0 0 0 1.5px var(--plum3)}
 .box2 h2{font-size:38px}
@@ -312,7 +311,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 #load h1{font-size:64px}#load i{display:block;width:220px;height:6px;border-radius:3px;background:var(--plum3);overflow:hidden}#load i::before{content:"";display:block;height:100%;width:var(--p,4%);background:var(--gold);transition:width .3s}
 </style>
 <section id="start" class="sheet">
-  <header id="ttl"><h1 aria-label="Oathwinter"><span aria-hidden="true">Oath</span><span aria-hidden="true">winter</span></h1><p>One long winter. Three houses.</p></header>
+  <header id="ttl"><h1><img src="art/title.webp" width="1080" height="764" alt="Oathwinter" decoding="async" draggable="false"></h1><p>One long winter. Three houses.</p></header>
   <button id="hL" class="arr" aria-label="Previous house"></button><button id="hR" class="arr" aria-label="Next house"></button>
   <div id="pick"><button id="hCard"></button><div id="pips" aria-hidden="true"></div><button id="bResume" hidden></button>
     <div class="foot"><button id="bMove" class="lnk">Move a winter from another device</button><button id="bVer" class="lnk" hidden></button></div></div>
@@ -331,7 +330,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 #move{z-index:8}#mText{width:100%;font:500 14px/1.3 ui-monospace,Menlo,monospace;background:var(--ink);color:var(--soft);border:0;border-radius:12px;padding:10px;resize:none;-webkit-user-select:text;user-select:text;word-break:break-all}
 .lnk{background:none!important;box-shadow:none!important;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font-size:15px;min-height:40px;justify-self:center;margin:0 auto}
 .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin:-6px 0 -4px}.foot .lnk{margin:0}.lnk[hidden]{display:none}.lnk.now{color:var(--gold);font-weight:800}
-.land .foot{flex-wrap:nowrap;margin:-4px 0 -6px;gap:0 14px}.land .foot .lnk{min-height:34px;font-size:14px;white-space:nowrap}
+.land .foot{flex-direction:column;align-items:center;margin:-3px 0 -4px;gap:0}.land .foot .lnk{min-height:29px;padding:0 10px;font-size:14px;line-height:1;white-space:nowrap}
 .ver{display:grid;gap:7px}.ver p{margin:0}.app #bFull,.app claude-share{display:none!important}
 /* A phone on its side: people under the left thumb, orders under the right, the valley in between */
 .land{--l:max(6px,env(safe-area-inset-left,0px));--r:max(6px,env(safe-area-inset-right,0px))}
@@ -379,7 +378,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .land #pHead{padding:7px 8px 3px 16px}.land #pHead::before{display:none}.land #pHead h2{font-size:26px}.land #pHead button{width:40px;min-height:40px}
 .land.open #cmd,.land.open #tabs,.land.open #mini,.land.open #side,.land.open #ctl{visibility:hidden}
 .land #start::before{inset:0 auto 0 0;width:58%;height:auto;background:linear-gradient(90deg,#25142df5,#25142dcc 55%,#25142d00)}.land #start::after{display:none}
-.land #ttl{inset:8px auto auto max(18px,env(safe-area-inset-left,0px));text-align:left}.land #ttl h1{font-size:min(27vh,112px)}.land #ttl h1 span{display:block;margin-left:0!important}.land #ttl p{font-size:16px;margin-top:0}
+.land #ttl{inset:4px auto auto max(12px,env(safe-area-inset-left,0px));text-align:left}.land #ttl img{width:min(38vw,calc((100vh - 178px)*1.414))}.land #ttl p{display:none}
 .land #pick{inset:auto auto max(8px,var(--sb)) max(16px,env(safe-area-inset-left,0px));width:min(320px,40vw);margin:0;gap:6px}.land #hCard{min-height:58px;padding:6px 12px;border-radius:15px}.land #hCard svg{width:32px;height:32px}.land #hCard b{font-size:28px}.land #hCard small{font-size:14px}.land #hCard em{font-size:16px}.land #hCard em svg{width:16px;height:16px}.land #pips{display:none}.land #bResume{min-height:44px;font-size:17px;border-radius:13px}.land #bResume small{display:inline;margin-left:7px;font-size:15px}
 .land #opts{width:min(460px,56vw);height:100%;max-height:none;padding:8px 14px max(10px,var(--sb)) max(14px,env(safe-area-inset-left,0px));gap:8px;border-radius:0 18px 18px 0;inset:0 auto 0 0}
 .land #opts .body{flex:1 1 auto;gap:8px}.land #opts h2{font-size:32px}.land #gift{font-size:16px;min-height:0}.land .go button{min-height:46px}
