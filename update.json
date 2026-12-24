@@ -1,7 +1,7 @@
 {
- "v": 2,
- "notes": "The version now shows on the first screen",
- "at": "b6c1391b67fc1fd2cbb68289cca34a18afe73bc5",
+ "v": 3,
+ "notes": "New versions switch on by themselves",
+ "at": "676e4b634ff07faaefa7919a00581466a4ecb6c6",
  "shell": 2,
  "needs": 1,
  "files": {
@@ -38,7 +38,7 @@
   "js/hold.js": "b1b39bafc13248056d1bb3b49f7a123a568f88f29efb51c323a732eb9290e0ef",
   "js/keep.js": "9b71d4c346ea5c3401a74d5be980211eefcea158bafb037d5365bd4d5d30deff",
   "js/land.js": "009003111cdd0870aa16b56eb2e01bb4e4ad2d4666c8e9afdbc42c27ce119a65",
-  "js/main.js": "415af04231ea13c66f9ff631ac350a98e751676bb4dad080bf2bb01f886e8933",
+  "js/main.js": "54de436e19bb3341dd9d70598224240db8fc63b8fd6301d18f9833fc631ca2dd",
   "js/motion.js": "6e9f7486def70c3f0d8c64e258961c0b949861eff679576ef934493b42e5fecc",
   "js/music.js": "7b307e4926bc940d0998e650eacc80f64736df0d4a3ff367c7ee648a18099ddf",
   "js/olympus.js": "9a7ce140ff7eab73d1851238550be2a2caaa5cf72546854cf9c05bdcc8a62471",
@@ -50,7 +50,7 @@
   "js/snow.js": "f682bfe112ac0a38278a5b88af6e00270ba64da44c248e76efb692bd81c34ccc",
   "js/spirits.js": "6eb61b39dd67fbb2ca21d8411d279690ab02dece35b8f7bca356a919f874e227",
   "js/story.js": "3b7eda3e7f9d2deaddebaad8c2e72f977b2439af8c553826594a96b0a7a370f6",
-  "js/ui.js": "a05f7123d753eaf79fd4e37037cc443deda88052c7f8b2f2793ead88682d3c1a",
+  "js/ui.js": "c862eb0d6d818f55f8b50b70487a6054cfc3740df077c0515022b944251f6f8b",
   "js/view.js": "2fd19b60dc30bcdfd8214f36b3da2c81f111f1523d8c3c873e961d6d8e1075d2",
   "js/wild.js": "28b014a140648e984732fa52bf3485dc5e0af9cb0f13819b67386a012e2064bc",
   "js/works.js": "316794b2ed0fd70dde72223a1579c1e44677792566c53fb3681e0e6fc77a9bd2",
