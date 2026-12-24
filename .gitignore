@@ -1,0 +1,4 @@
+key.jks
+*.jks
+__pycache__/
+*.part

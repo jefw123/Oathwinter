@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oathwinter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:dark;--plum:#25142d;--plum2:#382042;--plum3:#523661;--ink:#170b1d;--text:#fbf2ec;--soft:#d3bfd6;--hestia:#e2452b;--boreas:#2b5fd0;--pan:#b87a0e;--snow:#f6f1ec;--mine:var(--hestia);--gold:#ffd9a0;--bad:#ff8f7a;--good:#8fdcb0;--lift:inset 0 1px 0 #ffffff1c,inset 0 -2px 0 #0000002e;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+html:fullscreen,html:-webkit-full-screen{background:var(--plum)}
+body{background:var(--plum);color:var(--text);font:500 16px/1.35 "Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif;font-variant-numeric:lining-nums;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Grenze Gotisch","Palatino Linotype",Georgia,serif;font-weight:800;line-height:1.05;margin:0}
+p{margin:0}
+button{font:inherit;color:inherit;border:0;background:var(--plum2);border-radius:10px;min-height:44px;cursor:pointer;touch-action:manipulation;padding:0 10px}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:-1px}
+button:disabled{opacity:.55;cursor:default}
+svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
+[hidden]{display:none!important}
+.pri{background:var(--mine)!important;font-weight:800;box-shadow:var(--lift)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" class="menu">
+
+<style>
+#field{position:fixed;inset:0;overflow:hidden;background:#cdbfd2}
+#map,#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#frost{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#e9f2fbcc 118%)}
+#hud{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none}
+.menu>#hud{display:none}
+/* Time and weather on one side, the game's own controls on the other, the stores across the full width below */
+#top{display:grid;grid-template:"day ctl" "res res"/1fr auto;gap:5px 8px;padding:calc(6px + var(--st)) 8px 6px;background:linear-gradient(#25142d,#25142de0 72%,#25142d00);pointer-events:auto}
+#day{grid-area:day;justify-self:start;display:flex;align-items:center;gap:9px;background:none;padding:0 6px 0 0;min-height:40px;text-align:left;line-height:1.12;white-space:nowrap}
+#day .ring{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;background:radial-gradient(circle,var(--plum) 57%,#0000 59%),conic-gradient(var(--c,var(--gold)) var(--v,0%),#ffffff26 0);color:var(--c,var(--gold))}
+#day .ring svg{width:18px;height:18px}
+#day b{font-size:18px;font-weight:800;display:block}
+#day b i{font-style:normal;font-weight:500;color:var(--soft);font-size:15px}
+#day small{font-size:14px;color:var(--soft);display:block}
+#ctl{grid-area:ctl;display:flex;gap:2px;align-self:center;background:var(--plum2);border-radius:20px;padding:0 3px;box-shadow:var(--lift)}
+#ctl button{min-width:40px;min-height:40px;padding:0 2px;display:grid;place-items:center;font-weight:800;background:none;border-radius:20px}
+#ctl button[aria-pressed=true]{background:var(--gold);color:#25142d}
+#res{grid-area:res;display:grid;grid-template-columns:repeat(3,1.2fr) 1fr 1fr;gap:4px}
+#res button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:0 4px;border-radius:17px;background:#25142dea;font-weight:800;font-size:17px;font-variant-numeric:lining-nums tabular-nums;box-shadow:inset 0 0 0 1.5px var(--plum3)}
+#res button>svg{width:18px;height:18px}
+#res button u{width:9px;height:9px;flex:none}
+#res button u svg{width:9px;height:9px;display:block}
+#res .up u{color:var(--good)}#res .dn u{color:var(--bad)}
+#res button.low{background:#8a231c;box-shadow:inset 0 0 0 1.5px var(--bad);animation:warn 1.6s ease-in-out infinite}
+@keyframes warn{50%{background:#5d1712}}
+#mid{flex:1;position:relative;min-height:0}
+#mid>*{pointer-events:auto}
+#mini{position:absolute;right:8px;top:2px;width:104px;height:104px;border-radius:50%;border:3px solid var(--plum);box-shadow:0 0 0 1.5px #ffd9a08c;touch-action:manipulation;cursor:pointer}
+#side{position:absolute;right:8px;top:116px;width:104px;display:grid;gap:6px;justify-items:stretch}
+#side button{min-height:42px;border-radius:21px;background:var(--plum);font-weight:800;font-size:15px;line-height:1.1;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--lift)}
+#side #bOly{background:linear-gradient(#ffedcd,#edbd78);color:#3a1d2c}
+#side #bOly.live{animation:glow 2.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 5px #ffd9a055}}
+#left{position:absolute;left:8px;top:4px;right:122px;display:grid;gap:6px;justify-items:start;pointer-events:none!important}
+#left>*{pointer-events:auto}
+#sides{display:flex;gap:5px}
+#sides button{min-width:54px;min-height:38px;padding:0 11px 0 8px;border-radius:19px;display:flex;align-items:center;gap:5px;font-weight:800;font-size:17px;color:#fff;font-variant-numeric:lining-nums tabular-nums;box-shadow:var(--lift),0 0 0 2px var(--plum)}
+#sides button svg{width:18px;height:18px}
+#sides button.war{box-shadow:0 0 0 2px var(--plum),0 0 0 5px var(--bad)}
+#sides button.pact{box-shadow:0 0 0 2px var(--plum),0 0 0 5px var(--good)}
+#sides button.out{opacity:.4}
+#letter{background:var(--snow);color:#25142d;display:flex;align-items:center;gap:9px;text-align:left;padding:4px 14px 4px 4px;border-radius:12px;max-width:100%;animation:bob 2.4s ease-in-out infinite;box-shadow:0 3px 14px #25142d59}
+#letter canvas{width:46px;height:40px;border-radius:8px;flex:none}
+#letter b{display:block;font:800 21px/1.15 "Grenze Gotisch",Georgia,serif}
+#letter small{font-size:14px;line-height:1.1;display:block}
+@keyframes bob{50%{transform:translateY(3px)}}
+#log{display:grid;gap:4px;justify-items:start}
+#log button{min-height:0;text-align:left;padding:6px 12px 6px 8px;font-size:15px;line-height:1.22;background:#25142df0;border-radius:12px;max-width:420px;display:flex;gap:7px;align-items:flex-start;animation:come .22s ease-out}
+#log svg{width:16px;height:16px;margin-top:1px;color:var(--gold)}
+@keyframes come{from{opacity:0;transform:translateX(-10px)}}
+#log .good{background:#1d4a41f2}#log .good svg{color:var(--good)}#log .bad,#log .alert{background:#7c1f1af5}#log .bad svg,#log .alert svg{color:#ffc7bb}#log .hint{background:var(--gold);color:#25142d}#log .hint svg{color:#25142d}#log .watch{font-style:italic}
+#flag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:var(--gold);color:#25142d;font-weight:800;padding:8px 16px;border-radius:20px;width:max-content;max-width:calc(100% - 16px);text-align:center;line-height:1.15;pointer-events:none!important}
+#stay{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--plum);border-radius:16px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:14px;font-size:17px;font-weight:700;line-height:1.15;width:max-content;max-width:calc(100% - 16px);z-index:3}
+#stay button{background:var(--gold);color:#25142d;font-weight:800;padding:0 18px;flex:none}
+#pop{position:absolute;background:var(--plum);border-radius:14px;padding:6px;display:grid;gap:4px;min-width:176px;max-width:min(290px,calc(100% - 12px));z-index:4;box-shadow:0 6px 24px #170b1da6,inset 0 0 0 1.5px var(--plum3)}
+#pop button{display:flex;gap:10px;align-items:center;text-align:left;font-weight:700}
+#pop button svg{color:var(--gold)}
+#pop .tip{padding:7px 9px 8px;display:grid;gap:3px;line-height:1.3;font-size:15px}
+#pop .tip b{font:800 23px/1.05 "Grenze Gotisch",Georgia,serif}
+</style>
+<main id="field"><canvas id="gl"></canvas><canvas id="map" aria-label="The valley. Tap ground to move the people you have picked."></canvas><div id="frost"></div></main>
+
+<style>
+#deck{background:var(--plum);padding:0 0 calc(4px + var(--sb));width:100%;max-width:780px;margin:0 auto;border-radius:18px 18px 0 0;box-shadow:0 -4px 22px #25142d59;pointer-events:auto}
+#bar{display:flex;gap:6px;align-items:stretch;padding:7px 8px 2px}
+#who{flex:1;min-height:46px;border-radius:12px;background:none;text-align:left;padding:2px 6px;font-size:15px;line-height:1.16;display:flex;gap:10px;align-items:center}
+#who .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--plum3);color:var(--gold)}
+#who .ic svg{width:19px;height:19px}
+#who strong{font-size:18px;font-weight:800;display:block}
+#who .g strong{color:var(--gold)}
+#who small{color:var(--soft);font-size:15px;display:block}
+#who em{font-style:normal;margin-left:auto;font-weight:800;color:var(--gold);white-space:nowrap}
+#who em.b{background:var(--plum2);color:var(--text);border-radius:17px;padding:8px 14px;box-shadow:var(--lift)}
+#cAble{flex:none;max-width:44%;background:var(--mine);position:relative;overflow:hidden;font-weight:800;font-size:15px;line-height:1.08;display:flex;align-items:center;gap:6px;padding:0 12px 0 9px;border-radius:12px;box-shadow:var(--lift)}
+#cAble i{position:absolute;inset:0 auto 0 0;width:var(--v,0%);background:#0006}
+#cAble>:not(i){position:relative}
+#cmd{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px 6px 5px}
+#cmd button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;font-weight:700;min-height:44px;padding:3px 1px;line-height:1.02;box-shadow:var(--lift)}
+#cmd button svg{width:18px;height:18px;color:var(--gold)}
+#cmd button.on{background:var(--snow);color:#25142d}
+#cmd button.on svg{color:var(--mine)}
+#roster::-webkit-scrollbar{display:none}
+#roster{display:flex;gap:4px;padding:3px 8px 4px;overflow-x:auto;scrollbar-width:none;justify-content:safe center;touch-action:pan-x}
+#bAll{flex:none;width:46px;padding:0;font-size:14px;font-weight:700;position:sticky;left:-8px;z-index:1;box-shadow:0 0 0 3px var(--plum)}
+.card{flex:1 0 52px;max-width:68px;padding:3px 1px 5px;text-align:center;position:relative;border:2px solid transparent;border-radius:9px}
+.card.sel{border-color:var(--gold);background:var(--plum3)}
+.card.cap{background:#3a3633}
+.card.cap.sel{background:#5a544e}
+.card canvas{width:44px;height:40px;display:block;margin:auto;border-radius:5px;pointer-events:none}
+.card span{display:block;font-size:14px;font-weight:700;line-height:1.1;overflow:hidden;text-overflow:clip;white-space:nowrap}
+.card i{display:block;height:4px;border-radius:2px;background:#170b1d;margin:3px 3px 0;overflow:hidden}
+.card i::before{content:"";display:block;height:100%;width:var(--v);background:var(--c)}
+.card svg{position:absolute;right:3px;top:3px;width:17px;height:17px;color:var(--gold)}
+.card.many{overflow:visible;position:sticky;right:-8px;z-index:1;flex:none;width:62px;box-shadow:0 0 0 3px var(--plum)}
+.card u{position:absolute;left:2px;top:2px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#25142d;font-weight:800;font-size:15px;line-height:20px;text-decoration:none;padding:0 5px}
+.card.dot::after{content:"";position:absolute;top:-1px;right:1px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.card.dn canvas{opacity:.35}
+.card em{position:absolute;inset:12px 0 auto;font:800 17px "Alegreya Sans",sans-serif;color:var(--bad)}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:3px 6px 0}
+#tabs button{background:none;display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;font-weight:700;line-height:1.05;min-height:50px;padding:0;color:var(--soft);position:relative}
+#tabs button svg{width:22px;height:22px}
+#tabs button[aria-pressed=true]{color:#25142d;background:var(--gold)}
+#tabs button.dot::after{content:"";position:absolute;top:3px;left:calc(50% + 10px);width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--plum)}
+/* Up on Olympus the valley's controls step aside */
+#sky{padding:12px 14px 10px;display:grid;gap:10px}
+#sky p{display:flex;align-items:baseline;gap:10px;color:var(--soft);font-size:15px;line-height:1.2}
+#sky b{font:800 28px/1 "Grenze Gotisch",Georgia,serif;color:var(--gold)}
+#gods{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#gods button{padding:3px 1px 6px;min-height:0;font-size:14px;font-weight:700;line-height:1.1;display:grid;justify-items:center;gap:3px;border-radius:12px;box-shadow:inset 0 -3px 0 var(--h)}
+#gods canvas{width:50px;height:44px;border-radius:9px;background:var(--plum3)}
+#sky .pri{min-height:50px;font-size:18px}
+.sky #bar,.sky #cmd,.sky #roster,.sky #tabs,.sky #res,.sky #sides,.sky #mini,.sky #side{display:none!important}
+.sky #left{right:8px}
+@media(min-width:820px){#app:not(.land) #top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 12px 12px}#app:not(.land) #res{display:flex;order:1;gap:6px}#app:not(.land) #res button{padding:0 14px}#app:not(.land) #ctl{order:2}#app:not(.land) #day,#app:not(.land) #ctl{flex:none}.sky #ctl{margin-left:auto}}
+</style>
+<div id="hud">
+  <header id="top">
+    <button id="day" aria-label="Time and weather"><span class="ring"></span><span><b></b><small></small></span></button>
+    <div id="ctl"><button id="bSpeed" aria-label="Game speed">1×</button><button id="bPause" aria-label="Pause"></button><button id="bFull" aria-label="Full screen"></button><button id="bHelp" aria-label="Menu and help"></button></div>
+    <div id="res"></div></header>
+  <div id="mid">
+    <div id="left"><div id="sides"></div><button id="letter" hidden><canvas></canvas><span><b></b><small></small></span></button><div id="log" aria-live="polite"></div></div>
+    <canvas id="mini" role="button" tabindex="0" aria-label="Open the map"></canvas>
+    <div id="side"><button id="bOly"></button><button id="bIdle" hidden></button></div>
+    <div id="flag" hidden></div><div id="stay" hidden><span></span><button>Stop it</button></div><div id="pop" hidden></div>
+  </div>
+  <footer id="deck"><div id="sky" hidden></div><div id="bar"><button id="who"></button></div><div id="cmd" aria-label="Orders"></div><div id="roster"><button id="bAll">All</button></div><nav id="tabs"></nav></footer>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;z-index:5}
+#panel{pointer-events:none}
+#panel>.inner{pointer-events:auto;background:var(--plum);border-radius:20px 20px 0 0;max-height:min(66vh,640px);display:flex;flex-direction:column;box-shadow:0 -8px 34px #170b1d99,inset 0 1.5px 0 var(--plum3);width:100%;max-width:780px;margin:0 auto;transition:transform .18s ease-out;animation:rise .2s ease-out}
+@keyframes rise{from{transform:translateY(28px)}}
+#panel.tall>.inner{max-height:84vh}
+#pHead{display:flex;align-items:center;gap:8px;padding:16px 10px 8px 16px;position:relative;touch-action:none}
+#pHead::before{content:"";position:absolute;top:7px;left:50%;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:var(--plum3)}
+#pHead.stuck::before{display:none}
+#pHead h2{font-size:32px;flex:1}
+#pHead button{width:42px;min-height:42px;padding:0;border-radius:50%;display:grid;place-items:center;box-shadow:var(--lift)}
+#pHead #pBack{order:-1;margin-left:-6px}
+#pBody{overflow-y:auto;padding:4px 16px calc(20px + var(--sb));display:grid;gap:14px;align-content:start;overscroll-behavior:contain}
+@media(min-width:1000px){#panel{justify-content:flex-start;align-items:flex-end}#panel>.inner,#panel.tall>.inner{width:440px;max-width:none;margin:0;height:100%;max-height:none;border-radius:0}#pHead::before{display:none}}
+.lead{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:start}
+.lead canvas{width:112px;height:97px;border-radius:12px;background:var(--plum3)}
+.lead h2{font-size:30px}
+.lead p{line-height:1.38}
+.say{font-size:17px;line-height:1.42}
+.opts{display:grid;gap:7px}
+.opts button{text-align:left;padding:9px 14px;min-height:50px;line-height:1.2;font-weight:700;font-size:17px;display:grid;gap:1px;align-content:center;box-shadow:var(--lift);border-radius:12px}
+.opts button.ic{grid-template-columns:26px 1fr;column-gap:12px;align-items:center}
+.opts button.ic svg{grid-row:1/3;width:24px;height:24px;color:var(--gold)}
+.opts button.ic small{grid-column:2}
+.opts small{font-size:14px;font-weight:500;color:var(--soft)}
+.opts button.pri small,.opts .dire small{color:#fff}
+.opts .dire{background:#6a1d18}.opts .dire svg{color:#ffc7bb!important}
+.res{background:var(--plum2);border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.42}
+.quote{background:var(--snow);color:#25142d;border-radius:14px;padding:12px 15px;font-size:17px;line-height:1.36;display:grid;gap:7px;position:relative}
+.quote::before{content:"";position:absolute;top:-8px;left:46px;border:9px solid #0000;border-top:0;border-bottom-color:var(--snow)}
+.sub{font:800 23px/1.05 "Grenze Gotisch",Georgia,serif;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sub small{font:500 15px/1.1 "Alegreya Sans",sans-serif;color:var(--soft)}
+.soft{color:var(--soft)}
+.rows{display:grid;gap:7px}
+.row{display:flex;gap:11px;align-items:center;background:var(--plum2);border-radius:12px;padding:8px 8px 8px 9px;line-height:1.22;text-align:left;width:100%}
+.row>div{flex:1}
+.row b{font-size:17px;font-weight:800;display:block}
+.row small{font-size:14px;color:var(--soft);display:block}
+.row>button{background:var(--mine);font-weight:800;padding:0 14px;min-width:64px;flex:none;box-shadow:var(--lift)}
+.row>button:disabled{background:var(--plum3);box-shadow:none}
+.row canvas{width:50px;height:45px;border-radius:7px;flex:none}
+.row>.tile{width:40px;height:40px;border-radius:10px;background:var(--plum3);display:grid;place-items:center;flex:none;color:var(--gold)}
+.row .tile svg{width:23px;height:23px}
+.row.fine b{color:var(--gold)}
+.row.done{background:#1d4a4180}.row.done .tile{background:#1d4a41;color:var(--good)}
+.cost{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.cost i{font-style:normal;font-weight:800;font-size:14px;line-height:1;display:flex;align-items:center;gap:4px;background:var(--ink);border-radius:11px;padding:4px 9px 4px 6px}
+.cost svg{width:14px;height:14px}
+.cost .no{background:#7c1f1a;color:#ffe1da}
+.cost .no svg{color:#ffc7bb!important}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--ink);border-radius:13px;padding:3px}
+.seg button{padding:3px 4px;line-height:1.12;background:none;font-weight:700;color:var(--soft)}
+.seg button[aria-checked=true]{background:var(--snow);color:#25142d;font-weight:800}
+.seg.wide{grid-auto-flow:row;grid-template-columns:1.5fr 1fr 1fr 1fr 1.2fr}.seg.wide button{font-size:15px;line-height:1.05}
+.bar{height:8px;border-radius:4px;background:var(--ink);overflow:hidden;position:relative}
+.bar i{position:absolute;top:0;bottom:0;left:var(--a,0%);width:var(--w,50%);background:var(--c,var(--gold));border-radius:4px}
+.scale{display:grid;grid-template-columns:1fr 1fr;gap:5px 0;font-size:14px;color:var(--soft);line-height:1}
+.scale i{grid-column:1/3;height:8px;border-radius:4px;position:relative;background:linear-gradient(90deg,#c23c2b,var(--plum3) 46%,var(--plum3) 54%,#46a077)}
+.scale i::after{content:"";position:absolute;top:-5px;left:calc(var(--r) - 9px);width:18px;height:18px;border-radius:50%;background:var(--snow);box-shadow:0 0 0 3px var(--plum)}
+.scale span:last-child{text-align:right}
+.house{background:var(--plum2);border-radius:14px;padding:12px;display:grid;gap:12px;box-shadow:inset 0 5px 0 var(--h);padding-top:17px}
+.house .scale i::after{box-shadow:0 0 0 3px var(--plum2)}
+.house .two button:first-child{background:var(--plum3)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.tags i{font-style:normal;font-weight:700;font-size:14px;line-height:1;padding:5px 9px;border-radius:12px;background:var(--ink)}
+.tags .war{background:#7c1f1a}.tags .pact{background:#1d4a41}
+.renown{display:grid;gap:6px}
+.renown div{display:grid;grid-template-columns:64px 1fr 34px;gap:9px;align-items:center;font-weight:800;line-height:1}
+.renown div>i{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--h) var(--w),var(--ink) 0)}
+.renown span:last-child{text-align:right;font-variant-numeric:lining-nums tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:var(--plum2);border-radius:10px;padding:7px 2px;font-size:14px;line-height:1.1;color:var(--soft)}
+.stats b{display:block;font-size:22px;color:var(--text)}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.slots button{display:grid;gap:1px;justify-items:center;align-content:center;text-align:center;font-size:14px;line-height:1.12;padding:7px 4px;min-height:74px;border-radius:12px;box-shadow:var(--lift)}
+.slots svg{color:var(--gold)}
+.slots button.on{background:var(--snow);color:#25142d}.slots button.on .soft{color:#5a4663}.slots button.on svg{color:#25142d}
+.slots .none{background:none;box-shadow:inset 0 0 0 2px var(--plum2)}.slots .none svg{color:var(--plum3)}.slots .none b{color:var(--soft);font-weight:500}
+.slots .none.on{background:var(--snow)}.slots .none.on b{color:#25142d}
+.slots .fine b{color:var(--gold)}.slots .fine.on b{color:#25142d}
+.slots.six button{min-height:66px}
+.slots.five{grid-template-columns:repeat(6,1fr)}.slots.five button{grid-column:span 2}.slots.five button:nth-child(-n+2){grid-column:span 3}
+.slots.goods{grid-template-columns:repeat(4,1fr)}.slots.goods button{min-height:72px;padding:6px 2px}.slots.goods b{font-size:17px}.slots.goods svg{width:24px;height:24px}
+.seg.four button{font-size:15px;line-height:1.08;min-height:46px}.seg.four small{display:block;font-size:13px;font-weight:600;opacity:.85}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two button{padding:6px 8px;line-height:1.15;font-weight:700;box-shadow:var(--lift)}
+.two>:nth-child(3):last-child{grid-column:1/3}
+.pals{display:flex;gap:6px;flex-wrap:wrap}
+.pals small{font-size:14px;font-weight:500;color:var(--soft)}
+.pals button{padding:3px 5px 5px;font-size:14px;font-weight:700;line-height:1.1;display:grid;justify-items:center}
+.pals canvas{width:48px;height:43px;border-radius:6px}
+.pips{display:flex;gap:4px;align-items:center}.pips i{width:13px;height:13px;border-radius:50%;background:var(--ink)}.pips i.on{background:var(--c)}
+.pips b{margin-right:6px}
+.chat{display:grid;gap:8px}
+.chat p{padding:8px 12px;border-radius:12px;line-height:1.35;background:var(--plum2);justify-self:start;max-width:92%}
+.chat p.me{background:var(--plum3);justify-self:end}
+.ask{display:grid;grid-template-columns:1fr auto;gap:7px}
+textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-radius:12px;padding:10px 12px;resize:none;height:64px;user-select:text;-webkit-user-select:text}
+.jr{display:grid;grid-template-columns:26px 1fr;gap:9px;line-height:1.35}
+.jr svg{color:var(--gold)}
+.goal{background:var(--plum2);border-radius:14px;padding:13px 14px;display:grid;gap:9px;line-height:1.3}
+.goal b{font:800 24px/1.05 "Grenze Gotisch",Georgia,serif;color:var(--gold);display:block}
+</style>
+<section id="panel" class="sheet" hidden><div class="inner" role="dialog" aria-modal="false"><header id="pHead"><h2></h2><button id="pBack" hidden aria-label="Back"></button><button id="pX" aria-label="Close"></button></header><div id="pBody"></div></div></section>
+<section id="atlas" class="sheet dim" hidden><div><canvas></canvas><aside><p id="aKey"></p><p class="soft">Tap anywhere to go there</p><button id="aX">Close map</button></aside></div></section>
+
+<style>
+#start h1{font-size:clamp(52px,14vw,76px);margin-top:-8px}
+#start header p{font-size:17px;line-height:1.28;color:var(--soft);margin-top:3px}
+.box{background:var(--plum);padding:18px 16px calc(14px + var(--sb));max-height:72%;display:flex;flex-direction:column;gap:12px;border-radius:22px 22px 0 0;box-shadow:0 -8px 34px #170b1d80}
+.body{overflow-y:auto;display:grid;gap:10px;align-content:start}
+.houses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#gift{font-size:16px;line-height:1.3;min-height:5.3em}
+#gift b{font-weight:800}
+.houses button{padding:10px 4px 11px;border-radius:14px;opacity:.72;box-shadow:var(--lift)}
+.houses button[aria-checked=true]{opacity:1;box-shadow:inset 0 0 0 3px var(--text)}
+.houses h2{font-size:24px;display:grid;justify-items:center;gap:3px}
+.houses h2 svg{width:30px;height:30px}
+.go{display:flex;gap:8px}
+.go button{flex:1;font-weight:800;font-size:18px;min-height:54px;line-height:1.1;border-radius:14px;box-shadow:var(--lift)}
+.go small{display:block;font-size:14px;font-weight:500}
+@media(min-width:820px){#start{flex-direction:row;justify-content:flex-start;pointer-events:none}#start .box{pointer-events:auto;width:470px;max-height:none;height:100%;padding:28px 26px;border-radius:0}#start .body{flex:0 1 auto}}
+.dim{background:#170b1dd9;justify-content:center;align-items:center;padding:calc(12px + var(--st)) 12px calc(12px + var(--sb))}
+.box2{background:var(--plum);border-radius:20px;padding:18px;max-width:520px;width:100%;max-height:100%;overflow-y:auto;display:grid;gap:14px;box-shadow:inset 0 0 0 1.5px var(--plum3)}
+.box2 h2{font-size:38px}
+#help .box2{display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px}
+#help .in{overflow-y:auto;display:grid;gap:14px;align-content:start;overscroll-behavior:contain}
+.set{display:grid;gap:8px}
+.set div.r{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;font-weight:700}
+.set p{font-size:15px;line-height:1.3}
+#rules{display:grid;gap:6px}
+#rules details{background:var(--plum2);border-radius:12px}
+#rules summary{display:flex;gap:11px;align-items:center;min-height:46px;padding:0 13px;font-weight:800;font-size:17px;cursor:pointer;list-style:none}
+#rules summary::-webkit-details-marker{display:none}
+#rules summary::after{content:"";margin-left:auto;width:9px;height:9px;border:solid var(--soft);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+#rules details[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#rules summary svg{width:22px;height:22px;color:var(--gold)}
+#rules details p{padding:0 14px 13px 46px;line-height:1.36}
+#atlas>div{display:grid;justify-items:center;gap:12px}
+#atlas canvas{width:min(94vw,calc(100vh - 190px),720px);aspect-ratio:1;border-radius:50%;touch-action:manipulation;box-shadow:0 0 0 3px var(--plum3)}
+#atlas aside{display:grid;justify-items:center;gap:10px;text-align:center}
+#aKey{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:15px;font-weight:700}
+#aKey span{display:flex;align-items:center;gap:6px}#aKey i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+#atlas button{background:var(--plum3);padding:0 26px;font-weight:800;border-radius:22px}
+#load{background:var(--plum);justify-content:center;align-items:center;gap:12px;text-align:center;padding:20px;z-index:9}
+#load h1{font-size:64px}#load i{display:block;width:220px;height:6px;border-radius:3px;background:var(--plum3);overflow:hidden}#load i::before{content:"";display:block;height:100%;width:var(--p,4%);background:var(--gold);transition:width .3s}
+</style>
+<section id="start" class="sheet"><div class="box">
+  <header><h1>Oathwinter</h1><p>One long winter, three houses, and something with wings by your door. Keep your people alive, and decide what kind of house you are.</p></header>
+  <div class="body"><div class="houses" role="radiogroup" aria-label="Your house"></div><p id="gift"></p>
+    <div class="seg" id="sLen" role="radiogroup" aria-label="How long"></div><div class="seg" id="sMode" role="radiogroup" aria-label="How hard"></div></div>
+  <div class="go"><button id="bResume" class="pri" hidden></button><button id="bBegin" class="pri">Begin</button></div>
+  <button id="bMove" class="lnk">Move a winter from another device</button>
+</div></section>
+<section id="help" class="sheet dim" hidden><div class="box2" role="dialog" aria-label="Menu and help"><h2>Menu</h2>
+  <div class="in"><div class="set" id="sets"></div><h3 class="sub">How to play</h3><div id="rules"></div></div>
+  <div class="go"><button id="bQuit">Save and leave</button><button id="bClose" class="pri">Back to the valley</button></div></div></section>
+<section id="move" class="sheet dim" hidden><div class="box2" role="dialog" aria-label="Move a winter"><h2>Move a winter</h2>
+  <p id="mSay"></p><div class="two"><button id="mCopy">Copy this winter</button><button id="mPaste">Paste one here</button></div>
+  <textarea id="mText" rows="4" aria-label="A winter, as text" placeholder="A copied winter goes here" spellcheck="false" autocomplete="off"></textarea>
+  <div class="go"><button id="mShut">Close</button><button id="mTake" class="pri" disabled>Carry on with this winter</button></div></div></section>
+<style>
+#move{z-index:8}#mText{width:100%;font:500 14px/1.3 ui-monospace,Menlo,monospace;background:var(--ink);color:var(--soft);border:0;border-radius:12px;padding:10px;resize:none;-webkit-user-select:text;user-select:text;word-break:break-all}
+.lnk{background:none!important;box-shadow:none!important;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font-size:15px;min-height:40px;justify-self:center;margin:0 auto}
+.ver{display:grid;gap:7px}.ver p{margin:0}.app #bFull,.app claude-share{display:none!important}
+/* A phone on its side: people under the left thumb, orders under the right, the valley in between */
+.land{--l:max(6px,env(safe-area-inset-left,0px));--r:max(6px,env(safe-area-inset-right,0px))}
+.land #hud{display:block}
+.land.menu>#hud{display:none}
+.land #top{position:absolute;inset:0 0 auto;height:44px;display:flex;align-items:center;gap:10px;padding:2px var(--r) 2px calc(var(--l) + 2px);background:linear-gradient(#25142df7 78%,#25142d00)}
+.land #day{order:-1;min-height:36px;gap:7px}.land #day .ring{width:32px;height:32px}.land #day .ring svg{width:15px;height:15px}
+.land #day b{font-size:16px}.land #day small{font-size:14px}
+.land #res{flex:1;display:flex;justify-content:center;gap:4px}
+.land #res button{min-height:32px;padding:0 9px;font-size:16px}
+.land #ctl{order:2;margin-left:auto}.land.open #sky{visibility:hidden}.land #ctl button{min-height:36px}
+.land #mid{position:absolute;inset:44px 0 0}
+.land #left{left:calc(var(--l) + 66px);top:2px;right:44%}
+.land #sides button{min-height:34px;min-width:50px;font-size:16px}
+.land #log button{max-width:340px;font-size:14px;padding:4px 10px 4px 7px}
+.land #mini{top:2px;right:var(--r);width:88px;height:88px}
+.land #side{top:2px;right:calc(var(--r) + 98px)}
+.land #side button{min-height:38px}
+.land #flag{bottom:62px;max-width:46%;font-size:15px;padding:6px 14px}
+.land #stay{bottom:62px;font-size:15px;padding:4px 4px 4px 14px}.land #stay button{min-height:40px}
+.land #deck{position:absolute;inset:44px 0 0;max-width:none;background:none;padding:0;border-radius:0;box-shadow:none;pointer-events:none}
+.land #deck>*{pointer-events:auto}
+.land #roster{position:absolute;left:var(--l);top:0;bottom:max(4px,var(--sb));width:62px;flex-direction:column;justify-content:flex-start;gap:3px;padding:0 0 0 2px;overflow:hidden auto;touch-action:pan-y}
+.land #bAll{position:static;width:58px;min-height:30px;box-shadow:none;order:9;background:var(--plum)}
+.land .card{flex:0 0 auto;width:58px;max-width:none;min-height:0;padding:1px 1px 2px;background:#25142de0;border-width:2px}
+.land .card.sel{background:var(--plum3)}
+.land .card canvas{width:40px;height:25px;object-fit:cover;object-position:50% 30%}
+.land .card span{font-size:12.5px;line-height:1}
+.land .card i{height:2px;margin:1.5px 4px 0}
+.land .card.many{position:sticky;right:auto;bottom:0;order:8;width:58px;background:#3a3633}.land .card u{min-width:17px;height:17px;line-height:17px;font-size:13px}
+.land #tabs{position:absolute;right:var(--r);bottom:max(4px,var(--sb));width:290px;background:#25142df0;border-radius:14px;padding:3px}
+.land #tabs button{min-height:44px;font-size:14px;border-radius:11px}.land #tabs button svg{width:19px;height:19px}
+.land #cmd{position:absolute;right:var(--r);bottom:calc(max(4px,var(--sb)) + 55px);width:326px;gap:4px;padding:0}
+.land #cmd button{min-height:44px;font-size:14px;flex-direction:column;gap:1px;background:#382042f5}
+.land #cmd button.on{background:var(--snow)}
+.land #bar{position:absolute;left:calc(var(--l) + 68px);right:calc(var(--r) + 298px);bottom:max(4px,var(--sb));padding:0;gap:5px}
+.land #who{min-height:48px;max-height:48px;overflow:hidden;background:#25142df0;border-radius:14px;padding:2px 8px;font-size:14px;gap:8px}
+.land #who .ic{width:32px;height:32px}.land #who strong{font-size:16px}.land #who small{font-size:14px}.land #who em.b{padding:7px 12px}
+.land #cAble{max-width:46%;font-size:14px;border-radius:14px}
+.land #sky{position:absolute;left:50%;bottom:max(6px,var(--sb));transform:translateX(-50%);width:min(560px,96%);background:#25142df2;border-radius:18px;padding:8px 10px;grid-template-columns:1fr auto;align-items:center;gap:6px 12px}
+.land #sky p{grid-column:1/3}.land #sky b{font-size:22px}.land #gods canvas{width:40px;height:32px;object-fit:cover}.land #gods button{padding:2px 1px 5px}
+.land #sky .pri{min-height:48px;font-size:16px;padding:0 14px}
+.land #panel{justify-content:flex-start;align-items:flex-end}
+.land #panel>.inner,.land #panel.tall>.inner{width:min(440px,56vw);max-width:none;margin:0;height:100%;max-height:none;border-radius:18px 0 0 18px;padding-right:env(safe-area-inset-right,0px)}
+.land #pHead{padding:7px 8px 3px 16px}.land #pHead::before{display:none}.land #pHead h2{font-size:26px}.land #pHead button{width:40px;min-height:40px}
+.land.open #cmd,.land.open #tabs,.land.open #mini,.land.open #side,.land.open #ctl{visibility:hidden}
+.land #start{flex-direction:row;justify-content:flex-start;pointer-events:none}
+.land #start .box{pointer-events:auto;width:min(480px,58vw);max-height:none;height:100%;padding:10px 14px max(10px,var(--sb)) max(14px,env(safe-area-inset-left,0px));gap:8px;border-radius:0 18px 18px 0}
+.land #start .body{flex:1 1 auto;gap:8px}.land #start h1{font-size:40px;margin:-4px 0 0}.land #start header p{font-size:15px;line-height:1.2;margin:0}.land #gift{font-size:15px;min-height:0}.land .houses button{padding:4px}.land .houses h2{font-size:20px;grid-auto-flow:column;align-items:center;justify-content:center}.land .houses h2 svg{width:22px;height:22px}.land .go button{min-height:46px}
+.land .dim{padding:8px max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px))}
+.land .box2{max-width:780px;padding:12px 18px;gap:10px}.land .box2 h2{font-size:28px}.land .set{grid-template-columns:1fr 1fr;gap:8px 20px}.land .set p{grid-column:1/3}.land .set div.r{grid-template-columns:84px 1fr}.land #rules{grid-template-columns:1fr 1fr;align-items:start}
+.land #atlas>div{grid-auto-flow:column;align-items:center;gap:22px}.land #atlas canvas{width:calc(100vh - 24px)}.land #atlas aside{max-width:170px}.land #aKey{display:grid;justify-items:start}
+</style>
+<section id="load" class="sheet"><h1>Oathwinter</h1><i></i><p id="loadT">Loading</p></section>
+<section id="end" class="sheet dim" hidden><div class="box2" role="dialog" aria-label="The end of the winter"><h2 id="eT"></h2><p id="eP" class="say"></p><div class="stats" id="eS"></div><div class="rows" id="eR"></div><div class="go"><button id="bLook">Look around</button><button id="bAgain" class="pri">Another winter</button></div></div></section>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script>
+<script src="js/sim.js"></script><script src="js/story.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/works.js"></script><script src="js/phys.js"></script>
+<script src="js/view.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script><script src="js/yards.js"></script><script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/folk.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
+<script src="js/music.js"></script><script src="js/main.js"></script><script src="js/ui.js"></script>
+</body>
+</html>

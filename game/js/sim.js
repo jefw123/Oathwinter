@@ -1,0 +1,466 @@
+/* Oathwinter: rules. Metres, seconds, degrees Celsius. No drawing and no engine in here, so it runs headless for tests.
+   State is plain JSON (people refer to each other by id), which keeps saving simple.
+   People set a wanted velocity (vx, vz); the physics layer moves them, or drift() does when physics isn't available. */
+const Sim = (() => {
+  const L = typeof Land !== 'undefined' ? Land : require('./land.js'), { clamp, lerp } = L, K = typeof Keep !== 'undefined' ? Keep : require('./keep.js'), { ITEMS, RECIPES, WORKS, SITES, GOODS, WORN, wears } = typeof Gear !== 'undefined' ? Gear : require('./gear.js');
+  const DAY = 420, NIGHT = 240, CYCLE = DAY + NIGHT, DOWN = 45, HOLD = 600, GATE = 260, BAG = 40, LIE = 260; // LIE: how long the dead are left out before someone raises a cairn
+  const TRAITS = { // name, what it always does, ability name, what the ability does, seconds between uses
+    forager:    ['Forager', 'Carries 24 loads instead of 15', 'Deep pockets', 'Turns out 12 of whatever you are shortest of', 240],
+    wall:       ['Wall', 'Takes 30% less damage', 'Shieldwall', 'Everyone close by takes half damage for 9 seconds', 60],
+    runner:     ['Runner', 'Full speed while carrying a standard', 'Second wind', 'The group sprints for 10 seconds', 60],
+    duelist:    ['Duelist', 'Hits 35% harder with no ally close by', 'Challenge', 'Nearest enemy must face them. Hits double for 7 seconds', 60],
+    mender:     ['Mender', 'Heals people nearby, revives twice as fast', 'Field medicine', 'Heals everyone close by and gets the fallen up', 120],
+    firekeeper: ['Firekeeper', 'Nobody beside them loses heat', 'Kindle', 'Lights a free campfire on the spot', 120],
+    breaker:    ['Breaker', 'Every blow also catches a second enemy', 'Groundbreaker', 'Knocks back everyone within 4 metres', 50],
+    banner:     ['Bannerborn', 'Binds twice as fast, fights freely with the standard', 'Rally', 'Everyone close by hits 30% harder for 9 seconds', 70],
+    iceblood:   ['Iceblood', 'Loses heat at half speed', 'Frostbite', 'Chills and slows enemies within 7 metres', 70],
+    captain:    ['Captain', 'Allies nearby hit 15% harder', 'Charge', 'The group rushes in and strikes hard for 7 seconds', 70],
+    hunter:     ['Hunter', 'Shoots further and faster', 'Volley', 'Looses five arrows in a breath', 50],
+    pathfinder: ['Pathfinder', 'Never slowed by hills, deep snow or storms. Sees further', 'Vanish', 'Enemies lose sight of them for 12 seconds', 80]
+  };
+  // Nobody owns a weapon or armour when the pass closes: it is made at home, or found
+  // name, trait, might, swift, grit, craft, a line about them, temper (warm, proud, sly, grave, bright, blunt)
+  const HOUSES = {
+    hestia: { name: 'Hestia', god: 'Goddess of the hearth', lead: 5, gift: 'Fires burn 40% less wood, reach further and heal twice as fast.', nature: { warmth: .85, greed: .3, honour: .85, bold: .3 },
+      people: [['Maren Ashdown', 'forager', 4, 5, 6, 9, 'Ran a farm on her own at fifteen. Counts everything twice.', 'blunt'], ['Corwen Hale', 'duelist', 9, 6, 5, 3, 'Won eleven duels and regrets four of them.', 'proud'], ['Tobiah Renn', 'wall', 6, 3, 10, 4, 'A bridge mason. Speaks slowly and means it.', 'grave'], ['Isolt Vey', 'runner', 5, 9, 4, 6, 'Carried post over the high passes. Hates sitting still.', 'bright'], ['Pell Okoro', 'mender', 3, 6, 6, 8, 'Trained as a surgeon and prefers patients who argue.', 'warm'], ['Sunniva Lund', 'firekeeper', 7, 5, 7, 5, 'Keeper of the hall fire, like her mother before her.', 'warm']] },
+    boreas: { name: 'Boreas', god: 'God of the north wind', lead: 5, gift: 'Lose heat 30% slower in the open. Storms never slow them, and their cistern catches meltwater.', nature: { warmth: .3, greed: .6, honour: .75, bold: .8 },
+      people: [['Edrik Moss', 'forager', 2, 6, 6, 10, 'Knows forty kinds of lichen and eats most of them.', 'warm'], ['Halvard Stroud', 'breaker', 9, 3, 7, 2, 'Broke stone for the crag road. Broke the foreman too.', 'blunt'], ['Nessa Quill', 'banner', 5, 9, 5, 5, 'Sings the old marching verses and forgets the endings.', 'bright'], ['Linnea Thorsby', 'iceblood', 6, 7, 6, 5, 'Fell through the lake as a child. Never felt cold again.', 'sly'], ['Yeva Marsh', 'mender', 4, 5, 6, 8, 'Sets bones, reads ice, keeps secrets.', 'grave'], ['Abel Kestrel', 'captain', 7, 4, 7, 5, 'Commands Galehold. Weighs every word like coin.', 'proud']] },
+    pan: { name: 'Pan', god: 'God of the wild', lead: 5, gift: 'Gather food 50% faster. Wild animals don\u2019t run from them.', nature: { warmth: .55, greed: .45, honour: .4, bold: .5 },
+      people: [['Jory Ferreira', 'forager', 3, 6, 5, 10, 'Keeps bees, talks to them, trusts them over people.', 'warm'], ['Ilse Varga', 'hunter', 6, 6, 4, 7, 'Left the lowlands with a bow and one boot.', 'sly'], ['Bastian Croft', 'wall', 7, 3, 9, 4, 'Raised the platforms by hand. Afraid of heights.', 'grave'], ['Odalys Finn', 'pathfinder', 5, 9, 5, 5, 'Has mapped the valley from memory, twice, differently.', 'bright'], ['Teodor Lind', 'mender', 4, 5, 6, 8, 'A lapsed priest with steady hands.', 'grave'], ['Marguerite Osei', 'captain', 8, 5, 7, 3, 'Speaks for Wildgarth. Laughs first, bargains after.', 'sly']] }
+  };
+  const IDS = Object.keys(HOUSES);
+  const MODES = { gentle: { dmg: .7, need: .75, bold: .5 }, mild: { dmg: .85, need: 1, bold: 1 }, harsh: { dmg: 1.05, need: 1.2, bold: 1.5 } };
+  const SKY = { clear: [.12, 0, 2.2, 0], cloud: [.75, 0, 4, 0], snow: [.95, .5, 3.5, .15], blizzard: [1, 1, 17, .45], fog: [.55, 0, .5, 1] }; // cloud, snowfall, wind in m/s, fog
+  const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z, ((a.l || 0) - (b.l || 0)) * 2.5), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rnd = (a, b) => a + Math.random() * (b - a), first = u => u.name.split(' ')[0], pickOne = l => l[Math.random() * l.length | 0];
+  const pair = (a, b) => [a, b].sort().join('|');
+
+  // Small finds scattered through the settled ground, each in a fixed but unmarked place.
+  const SECRETS = (() => { let s = 77; const r = () => (s = s * 16807 % 2147483647) / 2147483647, out = [], kinds = ['cairn', 'hollow', 'den', 'traveller', 'pit', 'shrine', 'boat', 'hollow', 'cairn', 'snare', 'remains', 'camp', 'remains', 'camp', 'remains', 'remains']; for (let i = 0; i < 4000 && out.length < kinds.length; i++) { const a = r() * 6.283, q = 26 + r() * 86, x = Math.cos(a) * q, z = Math.sin(a) * q; if (L.river(x, z).d > 9 && L.CAMPS.every(c => Math.hypot(x - c.x, z - c.z) > 27) && L.NODES.every(n => Math.hypot(x - n.x, z - n.z) > 11) && L.REGIONS.every(g => Math.hypot(x - g.x, z - g.z) > 21) && out.every(o => Math.hypot(x - o.x, z - o.z) > (out.length < 10 ? 24 : 17)) && Math.hypot(x + 69, z - 28) > 4) out.push({ id: 's' + out.length, kind: kinds[out.length], x, z }); } return out; })();
+
+  function newGame(me, opt = {}) {
+    const S = { v: 4, kit: 1, t: 0, me, mode: opt.mode || 'mild', nights: opt.nights || 20, bothAI: !!opt.auto, house: {}, units: [], nodes: L.NODES.map((n, id) => ({ id, x: n.x, z: n.z, s: n.s, kind: n.kind, look: n.look, amt: n.max, max: n.max, grow: n.kind === 'food' ? n.grow * .2 : n.kind === 'wood' ? .06 : .6, cut: 0, gone: [] })),
+      arrows: [], cache: null, cacheAt: 330, camps: [], log: [], fx: [], over: null, brain: {}, war: {}, pact: {}, rel: {}, bond: {}, snow: .25, places: {}, found: {}, moot: { own: null }, seen: 0,
+      wx: { kind: 'clear', until: 190, cover: .15, fall: 0, wind: 2.2, fog: 0, dir: .5, gust: 0 }, tally: { bound: 0, lost: 0, fallen: 0, freed: 0 } };
+    [me, ...IDS.filter(h => h !== me)].forEach((h, i) => {
+      const P = K.plan(h), s = P.s, c = P.w(...P.fire), p = P.w(...P.std); S.rel[h] = {}; for (const o of IDS) if (o !== h) S.rel[h][o] = Math.round(rnd(-8, 12));
+      S.house[h] = { id: h, s, x: c.x, z: c.z, l: c.l, food: 60, water: 60, wood: 70, iron: 2, hide: 1, lit: true, r: h === 'hestia' ? 18 : 16, sx: p.x, sz: p.z, gate: { hp: GATE, down: false, pass: -9 }, std: { st: 'home', by: null, x: p.x, z: p.z }, works: {}, bag: i ? [] : ['tonic', 'ration'], renown: 0, treat: 'firm', warmed: 0 };
+      S.brain[h] = { mode: 'work', at: 1e9, raiders: [], think: Math.random(), since: 0, prey: null, grudge: {} };
+      HOUSES[h].people.forEach((p, i) => {
+        const { x, z } = P.w((i % 3 - 1) * 1.7, -7.6 - (i / 3 | 0) * 1.6);
+        S.units.push({ id: h[0] + i, name: p[0], trait: p[1], might: p[2], swift: p[3], grit: p[4], craft: p[5], look: i + IDS.indexOf(h) * 6, st: 'sworn', trust: 55 + Math.round(rnd(0, 15)), gear: { w: null, a: null, h: null, f: null, c: null }, xp: 0, rank: 0, ko: 0, loads: 0,
+          house: h, born: h, x, z, l: 0, nav: null, vx: 0, vz: 0, max: 80 + p[4] * 9, hp: 80 + p[4] * 9, food: 85, water: 85, heat: 100, down: 0, pack: null,
+          o: { k: 'idle' }, gx: x, gz: z, gl: 0, back: null, cd: 0, hurt: 0, swing: 0, ch: 0, work: -9, at: null, b: {}, ready: 0 });
+      });
+    });
+    S.e = env(S); for (const h of IDS) { const best = S.units.filter(u => u.house === h).sort((a, b) => b.craft - a.craft); for (const u of best.slice(0, h === me ? 3 : 5)) order(S, u, { k: 'gather', auto: 1 }); }
+    return S;
+  }
+  const get = (S, id) => S.units.find(u => u.id === id) || (typeof id === 'string' && id[0] === '@' && Sim.wild ? Sim.wild.get(S, id) : undefined), done = (S, h, w) => S.house[h].works[w] >= 1, gearOf = (u, s) => { const g = ITEMS[u.gear && u.gear[s]] || {}, l = u.lost; return s === 'w' && l && (l.foreR === 1 || (l.armL || l.foreL === 1) && (g.bow || g.tool === 'maul')) ? {} : g; }, on = (S, u, k) => (u.b && u.b[k] || 0) > S.t;
+  function stat(u, k) { const w = gearOf(u, 'w'), a = gearOf(u, 'a'), h = gearOf(u, 'h'), f = gearOf(u, 'f'), l = u.lost; let v = u[k]; if (l) { const hands = (l.foreL === 1 ? 2 : l.foreL ? .6 : 0) + (l.foreR === 1 ? 2.5 : l.foreR ? .8 : 0) + (l.armL ? 2 : 0), legs = [l.shinL, l.shinR].reduce((n, k) => n + (k === 3 ? .6 : k ? 1.6 : 0), 0); v = Math.max(1, v - (k === 'might' ? hands * .8 : k === 'craft' ? hands : k === 'swift' ? legs : 0)); } if (k === 'might') return v + (w.m || 0) + (h.m || 0) + (u.rank || 0) * .7; if (k === 'swift') return Math.max(1, v + (w.sw || 0) + (a.sw || 0) + (f.sw || 0)); if (k === 'craft') return v + (u.rank || 0) * .7; return v; }
+  const isBow = u => !!gearOf(u, 'w').bow, shielded = u => { const g = gearOf(u, 'w'), l = u.lost; return !!gearOf(u, 'c').shield && u.st === 'sworn' && !g.bow && g.tool !== 'maul' && !(l && (l.armL || l.foreL === 1)); };
+  const armed = (S, h) => S.units.reduce((n, u) => n + (u.house === h && u.st === 'sworn' && !!gearOf(u, 'w').tool && !['staff', 'torch'].includes(u.gear.w)), 0), needs = u => u.trait === 'hunter' && !isBow(u) ? 'bow' : u.trait === 'wall' && !shielded(u) ? 'shield' : null; // what an ability can't be used without
+  const armour = u => Math.min(.6, (gearOf(u, 'a').ar || 0) + (gearOf(u, 'h').ar || 0) + (gearOf(u, 'f').ar || 0) + (shielded(u) ? .1 : 0)), sworn = u => u.st === 'sworn';
+
+  /* ---- Sky, cold and time ---- */
+  // Environment Canada and US National Weather Service wind chill index. Wind in m/s.
+  const chill = (T, w) => { const v = Math.max(4.8, w * 3.6) ** .16; return Math.min(T, 13.12 + .6215 * T - 11.37 * v + .3965 * T * v); };
+  function env(S) {
+    const tc = S.t % CYCLE, n = Math.floor(S.t / CYCLE) + 1; let dark = 0; if (tc > DAY - 40) dark = Math.min(1, (tc - DAY + 40) / 70); if (tc > CYCLE - 40) dark = Math.max(0, (CYCLE - tc) / 40);
+    const w = S.wx, wind = Math.max(0, w.wind * (1 + w.gust * .35)), deep = Math.sin(Math.min(1, n / S.nights) * Math.PI), m = 1 + deep * 4, temp = -4 - m * 1.3 - dark * (8 + 2.4 * m) + w.cover * dark * 4; // coldest in the middle of the winter; cloud holds the day's warmth in at night
+    return { n, m, dark, night: tc > DAY, left: tc > DAY ? CYCLE - tc : DAY - tc, tc, temp, wind, feels: chill(temp, wind), storm: L.smooth(8, 16, w.wind), see: 1 - .55 * Math.max(w.fog, L.smooth(9, 16, w.wind)) };
+  }
+  function weather(S, dt) {
+    const w = S.wx, T = SKY[w.kind], q = 1 - Math.exp(-dt / 14); w.cover += (T[0] - w.cover) * q; w.fall += (T[1] - w.fall) * q; w.wind += (T[2] - w.wind) * q; w.fog += (T[3] - w.fog) * q;
+    w.gust = L.noise(S.t * .35, 3) + .6 * L.noise(S.t * 1.3, 8); w.dir = .5 + 1.1 * L.noise(S.t * .004, 21); S.snow = clamp(S.snow + w.fall * dt / 480 - dt / 3800, 0, 1); if (S.t < w.until) return;
+    const n = env(S).n, opts = { clear: 3, cloud: 2, snow: 3, blizzard: n < 2 ? 0 : S.mode === 'harsh' ? 1.8 : 1.1, fog: S.t < 300 ? 0 : 1.1 }; delete opts[w.kind]; if (w.kind === 'blizzard') delete opts.fog;
+    let r = Math.random() * Object.values(opts).reduce((a, b) => a + b, 0); for (const k in opts) if ((r -= opts[k]) <= 0) { w.kind = k; break; } w.until = S.t + (w.kind === 'blizzard' ? rnd(110, 190) : rnd(140, 320));
+    const txt = { snow: 'Snow is starting to fall', blizzard: 'A blizzard is rolling in. Get people to the fire', fog: 'Fog is filling the valley. Raids are harder to spot', clear: 'The sky is clearing' }[w.kind]; if (txt) say(S, txt, null, w.kind === 'blizzard' ? 'alert' : '');
+  }
+
+  /* ---- Helpers ---- */
+  const ally = (S, a, b) => { const p = S.pact[pair(a, b)]; return p && p.until > S.t ? p.kind : null; }; // truce, trade or alliance
+  const hostile = (S, a, b) => a !== b && !!S.war[pair(a, b)];
+  const count = (S, h) => S.units.reduce((n, u) => n + (u.house === h), 0), alive = S => IDS.filter(h => count(S, h));
+  const bears = (S, u, h = u.house) => { const s = S.house[h].std; return s.st === 'carried' && s.by === u.id; }, carrying = (S, u) => IDS.find(h => bears(S, u, h)) || null;
+  const say = (S, text, u, tone) => { S.log.push({ text, x: u && u.x, z: u && u.z, tone, t: S.t }); if (S.log.length > 40) S.log.shift(); };
+  const fx = (S, k, u, v, extra) => { S.fx.push({ k, x: u.x, z: u.z, l: u.l || 0, t: 0, v, ...extra }); };
+  const loot = (S, h) => h === S.me ? 'good' : 'bad';
+  function near(S, u, r, test) { let b = null, bd = r; for (const v of S.units) if (v !== u) { const d = D(u, v); if (d < bd && test(v)) { bd = d; b = v; } } return b; }
+  const nearFoe = (S, u, r) => near(S, u, r, v => !v.down && sworn(v) && hostile(S, u.house, v.house) && !on(S, v, 'hide')), nearFallen = (S, u, r) => near(S, u, r, v => v.down && hostile(S, u.house, v.house));
+  const low = u => Math.min(u.food, u.water, u.heat), cond = u => .6 + .4 * Math.min(1, low(u) / 35);
+  const guard = u => { u.o = { k: 'idle' }; u.gx = u.x; u.gz = u.z; u.gl = u.l; }, face = (u, p) => { u.at = Math.atan2(p.z - u.z, p.x - u.x); };
+  const cap = h => h.works.stores >= 1 ? 300 : 160;
+  const give = (S, h, kind, n) => { const H = S.house[h]; H[kind] = kind === 'food' || kind === 'water' || kind === 'wood' ? clamp(H[kind] + n, 0, cap(H)) : Math.max(0, (H[kind] || 0) + n); };
+  const stash = (S, h, id) => { if (S.finder && h === S.me && Sim.finder && Sim.finder(S, id)) return true; const b = S.house[h].bag; if (b.length >= BAG) return false; b.push(id); return true; };
+  const pay = (S, h, cost) => { const H = S.house[h]; for (const k in cost) if (!((H[k] || 0) >= cost[k])) return false; for (const k in cost) H[k] -= cost[k]; return true; }, can = (S, h, cost) => Object.keys(cost).every(k => (S.house[h][k] || 0) >= cost[k]);
+  const renown = (S, h, n) => { S.house[h].renown = Math.max(0, S.house[h].renown + n); };
+  function trust(S, u, n) { u.trust = clamp(u.trust + n, 0, 100); }
+  function xp(S, u, n) { if (u.ghost || !u.gear) return; u.xp += n; const r = u.xp > 420 ? 3 : u.xp > 190 ? 2 : u.xp > 70 ? 1 : 0; if (r > u.rank) { u.rank = r; u.max += 10; u.hp += 10; fx(S, 'rank', u); if (u.house === S.me) say(S, `${first(u)} is now ${['', 'seasoned', 'a veteran', 'a legend'][r]}`, u, 'good'); } }
+  function equip(S, u, id) { const H = S.house[u.house], it = ITEMS[id], i = H.bag.indexOf(id); if (i < 0 || !it || !wears(it.slot) || !sworn(u)) return false; H.bag.splice(i, 1); if (u.gear[it.slot]) H.bag.push(u.gear[it.slot]); u.gear[it.slot] = id; fx(S, 'gear', u); return true; }
+  function unequip(S, u, slot) { const id = u.gear[slot]; if (!id || !stash(S, u.house, id)) return false; u.gear[slot] = null; return true; }
+  function use(S, u, id) { const H = S.house[u.house], it = ITEMS[id], i = H.bag.indexOf(id); if (i < 0 || it.slot !== 'u' || u.down) return false; H.bag.splice(i, 1); if (it.heal) u.hp = Math.min(u.max, u.hp + it.heal); if (it.feed) u.food = Math.min(100, u.food + it.feed); if (it.warm) u.heat = Math.min(100, u.heat + it.warm); trust(S, u, 1.5); fx(S, 'up', u); return true; }
+
+  function order(S, u, o) {
+    if (!u || u.down) return false; if (!sworn(u) && ['attack', 'std', 'plant', 'steal', 'bind', 'raise', 'search', 'hunt'].includes(o.k)) return false;
+    o = { ...o }; if (o.k === 'gather') { if (o.auto) o.kind = shortest(S, u.house, u); if (o.node == null) o.node = pickNode(S, u, o.kind); if (S.e && S.e.dark > .6 && u.house === S.me && !o.auto) o.night = 1; } if ((o.k === 'hunt' || o.k === 'snare') && S.e && S.e.dark > .6 && u.house === S.me && !o.auto) o.night = 1;
+    u.o = o; u.ch = 0; u.back = null; if (o.k === 'move') { u.gx = o.x; u.gz = o.z; u.gl = o.l || 0; } return true;
+  }
+  // What the house will run out of first, counting who is already on it.
+  function shortest(S, hid, me) { const h = S.house[hid], n = count(S, hid), d = { food: h.food / n / 5.6, water: h.water / n / 6.6, wood: h.wood / (hid === 'hestia' ? 34 : 56) }; for (const u of S.units) if (u !== me && u.house === hid && !u.down && u.o.k === 'gather') d[u.o.kind] += .55; return Object.keys(d).sort((a, b) => d[a] - d[b])[0]; }
+  function pickNode(S, u, kind) { const h = S.house[u.house]; let b = null, bs = 1e9; for (const n of S.nodes) if (n.kind === kind) { const owner = K.ORDER[n.s], crowd = S.units.filter(v => v !== u && v.house === u.house && v.o.k === 'gather' && v.o.node === n.id).length, s = D(h, n) + crowd * 5 + (n.amt < 8 ? 40 : 0) + (n.gone.length > 8 ? 12 : 0) + (owner !== u.house && count(S, owner) ? 60 : 0); if (s < bs) { bs = s; b = n; } } return b && b.id; }
+
+  /* ---- Finding the way ---- */
+  // Open country: path.js finds the way over fords and causeways and round crags, trees and a stranger's walls.
+  const Way = typeof Path !== 'undefined' ? Path : require('./path.js');
+  function field(S, u, x, z) {
+    const foes = K.ORDER.map(h => h !== u.house && (u.o.k === 'gather' || u.o.k === 'move' || u.o.k === 'rest' || hostile(S, u.house, h)) && Math.hypot(x - S.house[h].x, z - S.house[h].z) > 27);
+    return Way.next(S, u, x, z, foes);
+  }
+  // Inside a stronghold: node to node, so stairs, doors and bridges are used properly.
+  function track(S, u, P, goal) {
+    if (!u.nav || u.nav.h !== P.h) u.nav = { h: P.h, at: K.nearest(P, u) };
+    const n = P.nodes[u.nav.at], d = flat(n, u), dl = Math.abs(n.l - u.l); if (dl > .8 && d < 1.1) { u.nav.at = K.nearest(P, u); return P.nodes[u.nav.at]; } // fell off the route: start again from here
+    { const v = u.nav; if (v.wa !== v.at || d < v.wd - .22) { v.wa = v.at; v.wd = d; v.wt = S.t; } else if (S.t - v.wt > 2.2 && d > .3) { v.wa = -1; if ((v.miss = v.last === v.at ? (v.miss || 0) + 1 : 1) > 1) { v.miss = 0; const bad = v.at; v.at = P.nodes.filter(m => m.id !== bad && Math.abs(m.l - u.l) < 1).sort((a, b) => flat(a, u) - flat(b, u))[0]?.id ?? v.at; v.last = -1; return P.nodes[v.at]; } v.last = v.at; const k = Math.min(1, .9 / d); u.hop = { x: u.x + (n.x - u.x) * k, z: u.z + (n.z - u.z) * k, l: u.l + (n.l - u.l) * k }; } } // caught on a door frame: slip past it
+    if (u.nav.at === goal) return d < .9 && dl < 1 ? null : n;
+    if (d < .42 && dl < .16) { const nx = P.next[u.nav.at][goal], g = S.house[P.h].gate;
+      if (nx === P.gateIn && u.nav.at === P.gateOut || nx === P.gateOut && u.nav.at === P.gateIn) { if (u.house === P.h) g.pass = S.t; else if (!g.down && S.t - g.pass > .7) return 'gate'; }
+      u.nav.at = nx; return P.nodes[nx]; }
+    return n;
+  }
+  // Room at a shared spot: whoever is there already is worked beside, not walked through.
+  const elbow = (S, u, p, d) => { let n = 0; for (const v of S.units) if (v !== u && !v.down && flat(v, p) < 1.05 && Math.abs((v.l || 0) - u.l) < .6) n++; return d + Math.min(1.5, n * .55) + (S.t - (u.work ?? -9) < 1.5 ? .5 : 0); };
+  const room = (h, p) => { const P = K.plan(h); return P.nodes[K.nearest(P, p)]; };
+  function near2(h, a, b) { if (Math.abs((a.l || 0) - (b.l || 0)) > .16) return false; const p = room(h, a), q = room(h, b); return p === q || K.plan(h).adj[p.id].includes(q.id) && (p.room === q.room || flat(a, b) < 2.4); }
+  function go(S, u, x, z, stop, dt, l = 0, run = 0) {
+    const T = { x, z, l }, ku = K.at(u), kt = K.at(T); let to = null, near = false;
+    const N = u.nav, last = N && N.end && Math.hypot(N.ex - x, N.ez - z) < .4 && flat(u, T) < 5.5 && Math.abs(l - u.l) < .6; if (N && N.end && !last) N.end = 0;
+    if (u.nav && !ku) { const P = K.plan(u.nav.h), f = P.nodes[P.foot], g = P.gatePos, dx = f.x - g.x, dz = f.z - g.z, n = Math.hypot(dx, dz), k = ((u.x - g.x) * dx + (u.z - g.z) * dz) / n; if (Math.abs((u.x - g.x) * dz - (u.z - g.z) * dx) / n > 2 || k > n + 2.4) u.nav = null; } // knocked off the path to the gate
+    if (last && u.nav) { const d = flat(u, T); if (d < N.end - .25) { N.end = d; N.et = S.t; } if (S.t - N.et > 2.2) { if (d < 2.4) { u.left = 0; return true; } N.end = 0; N.at = K.nearest(K.plan(N.h), u); } to = T; near = true; } // on the last few steps: don't turn back to a waypoint
+    else if (ku && ku === kt && flat(u, T) < 5 && Math.abs(l - u.l) < .085 && near2(ku, u, T)) { to = T; near = true; if (u.nav) u.nav.at = K.nearest(K.plan(ku), T); }
+    else if (kt && ku !== kt && !ku) { const P = K.plan(kt), f = P.nodes[P.foot]; if (u.nav && u.nav.h === kt || flat(u, f) < 1.4) to = track(S, u, P, K.nearest(P, T)) || T; else { u.nav = null; to = field(S, u, f.x, f.z); } }
+    else if (ku) { const P = K.plan(ku), goal = ku === kt ? K.nearest(P, T) : P.foot; to = track(S, u, P, goal); if (!to) { if (ku === kt) { to = T; near = true; if (u.nav) { u.nav.end = flat(u, T) + .3; u.nav.et = S.t; u.nav.ex = x; u.nav.ez = z; } } else { u.nav = null; to = field(S, u, x, z); } } }
+    else if (u.nav) { const P = K.plan(u.nav.h); to = track(S, u, P, P.foot); if (!to) { u.nav = null; to = field(S, u, x, z); } } // just stepped out
+    else { to = field(S, u, x, z); near = !!to.near; }
+    if (to === 'gate') return bash(S, u, u.nav.h, dt);
+    const dx = to.x - u.x, dz = to.z - u.z, d = Math.hypot(dx, dz), dl = (to.l || 0) - u.l;
+    if (near && d <= stop && Math.abs(dl) < 1) return true;
+    const c = carrying(S, u), e = S.e, wade = u.l < .5 && L.y(u.x, u.z) < L.WL, tough = u.trait === 'pathfinder' || !!gearOf(u, 'c').snow, roof = u.l > 1 || ku && !near;
+    const sw = stat(u, 'swift'), fast = run || u.o.run || u.hurt > 0 || on(S, u, 'haste');
+    let v = (fast ? 2.8 + sw * .37 : 1.55 + sw * .14) * cond(u) * (c && u.trait !== 'runner' ? .85 : 1) * (on(S, u, 'haste') ? 1.4 : 1) * (on(S, u, 'slow') ? .6 : 1) * (wade ? .6 : 1) * (u.pack ? .94 : 1) * (!ku && (u.o.k === 'rest' || u.pack && u.pack.go) && done(S, u.house, 'beacon') ? 1.25 : 1);
+    if (!tough && !roof) v *= (1 - .2 * S.snow) * (u.house === 'boreas' ? 1 : 1 - .25 * e.storm); if (roof) v = Math.min(v, u.l > 1.5 ? 3.1 : 4.2); // nobody sprints on a gangway
+   
+    if (near && d < 1) v *= Math.max(.35, d);
+    u.left = near ? d : 9; u.grade = Math.abs(dl) > .1 ? clamp(dl / Math.max(d, .3), -1, 1) : 0; u.tl = to.l || 0; u.vx = dx / (d || 1) * v; u.vz = dz / (d || 1) * v; return false;
+  }
+  // A shut gate has to be broken down by blows.
+  function bash(S, u, h, dt) {
+    const H = S.house[h], P = K.plan(h); if (!hostile(S, u.house, h)) { if (u.house === S.me) say(S, `The gate of ${P.name} is closed to you`, P.gatePos, ''); guard(u); return false; } face(u, P.gatePos); if (u.cd > 0) return false; u.cd = 1.05; u.swing = .35;
+    H.gate.hp -= (2 + stat(u, 'might') * .8) * cond(u) * (gearOf(u, 'w').tool ? 1 : .4) * (gearOf(u, 'w').gate || 1) * (H.works.gate >= 1 ? .5 : 1); fx(S, 'bash', P.gatePos, h); S.brain[h].grudge[u.house] = S.t; xp(S, u, .6);
+    if (H.gate.hp <= 0) { H.gate.hp = 0; H.gate.down = true; fx(S, 'burst', P.gatePos, h, { dx: P.gatePos.x - u.x, dz: P.gatePos.z - u.z }); say(S, `The gate of ${P.name} is down`, P.gatePos, h === S.me ? 'alert' : u.house === S.me ? 'good' : ''); } return false;
+  }
+
+  /* ---- Fighting ---- */
+  function strike(S, u, t, dt) {
+    const d = D(u, t), b = Math.atan2(t.z - u.z, t.x - u.x), h = K.at(u), kt = K.at(t), wall = h && !near2(h, u, t) || !h && kt && !S.house[kt].gate.down, w = gearOf(u, 'w');
+    if (isBow(u) && d > 2.6 && !bears(S, u)) { const hunter = u.trait === 'hunter', range = (hunter ? 28 : 20) * Math.max(.55, S.e.see) * (h === u.house && done(S, h, 'gallery') ? 1.33 : 1); if (d > range || wall && !(u.l > 2.2)) { go(S, u, t.x, t.z, 1, dt, t.l, 1); return; } u.at = b; u.aim = S.t; if (u.cd <= 0) { u.cd = (hunter ? 2.3 : 3.2) / (gearOf(u, 'c').quick || 1); if (on(S, u, 'volley')) u.cd = .32; u.swing = .35; loose(S, u, t); } return; }
+    const reach = 1.7 + (w.reach || 0), rage = on(S, u, 'wrath'), flatFloor = !h && !kt; war(S, u, t, d);
+    if (flatFloor && d > 2.5 && d < (rage ? 6 : 4.8) && !bears(S, u) && u.hp > u.max * .3 && S.t > (u.leapt || 0) && Math.random() < dt * (rage ? 3 : 1.1) * (.4 + stat(u, 'swift') * .1)) { u.leapt = S.t + (rage ? 4 : 11); return begin(S, u, t, 'leap'); }
+    if (d > reach || wall) { go(S, u, t.x, t.z, reach - .5, dt, t.l, 1); return; } u.at = b;
+    if ((u.wr || 0) >= 1 && u.cd < .4) { u.wr = 0; u.b = { ...u.b, wrath: S.t + 9 }; u.combo = 0; u.mv = { k: 'roar', t: 0, id: t.id }; fx(S, 'roar', u, u.house); for (const v of S.units) if (v !== u && !v.down && hostile(S, u.house, v.house) && D(u, v) < 3.2) shoveOff(v, u, 1.5); return; }
+    if (u.cd > 0) { if (flatFloor || h && u.l < .3 && t.l < .3) { const want = reach * .5 + .85, s = ((u.look + (S.t / 2.6 | 0)) % 2 ? 1 : -1) * .75, c = clamp((d - want) * 2.2, -1.5, 1.7); u.vx = Math.cos(b) * c - Math.sin(b) * s; u.vz = Math.sin(b) * c + Math.cos(b) * s; u.left = .6; } return; }
+    { const m = t.mv, M = m && MOVES[m.k]; if (m && !M.react && m.id === u.id && m.t < M.h && !m.seen && u.trait !== 'breaker') { m.seen = 1; if (Math.random() < .72) { u.cd = M.h - m.t + .04; return; } } } // a swing is coming: meet it before giving one back
+    const n = u.combo = (u.combo || 0) + 1, foes = S.units.filter(v => !v.down && hostile(S, u.house, v.house) && D(u, v) < 2.7).length, x = Math.random();
+    begin(S, u, t, foes > 1 && x < .45 && flatFloor ? 'spin' : n >= 3 && x < .75 || x < .16 ? 'heavy' : !stumpy(u) && x < .28 && !bears(S, u) ? 'kick' : 'cut');
+  }
+  /* ---- Duels ----
+     Every blow is a commitment: a wind-up, a step in, the moment it lands, and the breath after. Whoever is being swung at may
+     turn it aside, slip it, or be caught. Blows given and taken build wrath; at the brim a fighter roars and is twice the danger. */
+  const MOVES = { // d length and h moment of impact in seconds, m strength, in the step forward (m/s), push how hard it throws
+    cut: { d: .62, h: .25, m: .98, in: 2.0, push: .7 }, heavy: { d: .98, h: .46, m: 2.0, in: 2.7, push: 2.1 }, kick: { d: .66, h: .27, m: .34, in: 1.9, push: 3.6 }, spin: { d: 1.02, h: .5, m: 1.3, in: 1.3, push: 2.2, wide: 2.5 },
+    leap: { d: 1.12, h: .60, m: 2.4, in: 9, push: 3.0, wide: 2.0, near: 1 }, parry: { d: .46, react: 1 }, dodge: { d: .56, react: 1 }, stagger: { d: .62, react: 1 }, roar: { d: 1.15, react: 1 } };
+  const stumpy = u => u.lost && (u.lost.shinL || u.lost.shinR), mass = 84;
+  const shoveOff = (v, from, dv) => { const a = Math.atan2(v.z - from.z, v.x - from.x); v.kx = (v.kx || 0) + Math.cos(a) * dv * mass; v.kz = (v.kz || 0) + Math.sin(a) * dv * mass; };
+  // A war cry on the way in: one voice at a time from each house.
+  function war(S, u, t, d) { if (t.beast || d < 3.4 || d > 16 || S.t < (u.cried || 0) || u.hp < u.max * .3) return; const H = S.house[u.house]; if (S.t < (H.cried || 0)) return; u.cried = S.t + 45; H.cried = S.t + 2.4; fx(S, 'cry', u, u.house, { many: S.units.filter(v => v.house === u.house && !v.down && D(u, v) < 9).length }); }
+  function begin(S, u, t, k) {
+    const M = MOVES[k], d = flat(u, t), a = Math.atan2(t.z - u.z, t.x - u.x), stand = k === 'leap' ? 1.5 : k === 'kick' ? 1.05 : 1.28 + (gearOf(u, 'w').reach || 0) * .7; u.at = a; u.mv = { k, t: 0, id: t.id, n: Math.random() * 997 | 0, go: clamp((d - stand) / M.h, 0, M.in) }; fx(S, 'swing', u, k);
+    if (u.mv.go > .4) { u.kx = (u.kx || 0) + Math.cos(a) * u.mv.go * mass * .8; u.kz = (u.kz || 0) + Math.sin(a) * u.mv.go * mass * .8; }
+    u.mv.r = answer(S, t, u, k);
+  }
+  // What the one being swung at manages to do about it.
+  function answer(S, v, by, k) {
+    if (v.beast) return null;
+    const vm = v.mv && MOVES[v.mv.k]; if (v.down || vm && v.mv.k !== 'parry' && !(!vm.react && v.mv.t < vm.h * .45) || v.st === 'captive' || isBow(v) && Math.random() < .6) return null; if (v.at != null) { const f = Math.atan2(by.z - v.z, by.x - v.x) - v.at; if (Math.cos(f) < .1) return null; }
+    const tired = v.hp < v.max * .25 ? .12 : 0, edge = stat(v, 'craft') * .012 - stat(by, 'craft') * .008 + (on(S, v, 'wrath') ? .1 : 0) - (on(S, by, 'wrath') ? .14 : 0) - tired; let parry = .36 + edge + (shielded(v) ? .18 : 0) + (v.trait === 'wall' ? .08 : 0) + (on(S, v, 'guard') ? .2 : 0), dodge = .10 + stat(v, 'swift') * .020 + edge * .5;
+    if (!gearOf(v, 'w').tool && !shielded(v)) parry *= .3; if (k === 'heavy') parry -= .08; if (k === 'leap') { parry -= .1; dodge += .12; } if (k === 'kick') { parry *= .5; } if (k === 'spin') dodge -= .06; if (K.at(v) || stumpy(v)) dodge = 0; const x = Math.random();
+    return x < clamp(parry, .02, .58) ? 'parry' : x < clamp(parry, .02, .58) + clamp(dodge, 0, .32) ? 'dodge' : null;
+  }
+  const pace = (S, u) => (on(S, u, 'wrath') ? 1.28 : 1) * (.9 + stat(u, 'swift') * .018) * (gearOf(u, 'w').tool === 'maul' ? .84 : 1) * (on(S, u, 'slow') ? .75 : 1);
+  function perform(S, u, dt) {
+    const m = u.mv, M = MOVES[m.k], t = get(S, m.id), was = m.t; m.t += dt * (M.react ? 1 : pace(S, u)); u.hurt = Math.max(u.hurt, .3); if (t && m.k !== 'stagger') u.at = Math.atan2(t.z - u.z, t.x - u.x);
+    if (!M.react) {
+      if (t && m.t < M.h) { const a = u.at, d = flat(u, t), go = d > (m.k === 'kick' ? 1.0 : m.k === 'leap' ? 1.45 : 1.2) ? m.go : 0; if (!go && m.go > 3 && !m.br) { m.br = 1; u.brake = .15; } u.vx = Math.cos(a) * go; u.vz = Math.sin(a) * go; u.left = Math.max(.3, d - 1);
+        if (m.r && !m.set && M.h - m.t < (m.r === 'parry' ? .17 : .24)) { m.set = 1; if (!t.down && (!t.mv || t.mv.k === 'parry' || !MOVES[t.mv.k].react && t.mv.t < MOVES[t.mv.k].h * .7)) { t.mv = { k: m.r, t: 0, id: u.id, n: m.n }; if (m.r === 'dodge') { const s = (m.n % 2 ? 1 : -1) * .9, b = a + s; t.kx = (t.kx || 0) + Math.cos(b) * mass * 2.7; t.kz = (t.kz || 0) + Math.sin(b) * mass * 2.7; } } else m.r = null; } }
+      if (was < M.h && m.t >= M.h) { u.brake = m.k === 'leap' ? .1 : .35; land(S, u, t, m, M); }
+    } else if (m.k === 'dodge' && m.t < .3 && t) { const b = Math.atan2(u.z - t.z, u.x - t.x) + (m.n % 2 ? .9 : -.9); u.vx = Math.cos(b) * 2.4; u.vz = Math.sin(b) * 2.4; u.left = 1; }
+    if (m.t >= M.d) { u.mv = null; if (!M.react) { const more = u.combo < 3 || on(S, u, 'wrath') && u.combo < 6; if (!more) u.combo = 0; u.cd = more ? .05 : .55 + Math.random() * .35; } else if (m.k === 'parry' || m.k === 'dodge') { u.cd = Math.min(u.cd, .02); u.combo = 1; } }
+  }
+  function land(S, u, t, m, M) {
+    const w = gearOf(u, 'w'), reach = 1.95 + (w.reach || 0) + (m.k === 'leap' ? .5 : 0), mates = S.units.filter(v => v !== u && v.house === u.house && !v.down); let dmg = (2 + stat(u, 'might') * .78) * rnd(.85, 1.15) * cond(u) * M.m * (w.tool ? 1 : .6);
+    if (u.trait === 'duelist' && !mates.some(v => D(u, v) < 7)) dmg *= 1.35; if (mates.some(v => v.trait === 'captain' && D(u, v) < 10)) dmg *= 1.15; if (on(S, u, 'might')) dmg *= u.trait === 'duelist' ? 2 : 1.35; if (on(S, u, 'wrath')) dmg *= 1.3;
+    if (bears(S, u) && u.trait !== 'banner') dmg *= .7; if (u.house !== S.me && !S.bothAI) dmg *= MODES[S.mode].dmg; if (u.trust < 30) dmg *= .85; if (m.k === 'leap') fx(S, 'quake', u, 1);
+    const them = t && !t.down ? [t] : []; if (M.wide) for (const v of S.units) if (v !== t && !v.down && hostile(S, u.house, v.house) && D(u, v) < M.wide) them.push(v); if (!them.length) fx(S, 'miss', u);
+    for (const v of them) {
+      const b = Math.atan2(v.z - u.z, v.x - u.x), did = v === t ? m.r : null; if (v.beast) { if (D(u, v) < reach + .5) Sim.wild.hit(S, v, dmg, u, b, m.k); else fx(S, 'miss', v); continue; } if (!hostile(S, u.house, v.house)) continue; if (D(u, v) > reach && !(M.wide && v !== t) || did === 'dodge') { fx(S, 'miss', v); if (did) v.wr = Math.min(1, (v.wr || 0) + .06); continue; }
+      if (did === 'parry') { const hard = m.k === 'heavy' || m.k === 'leap' || m.k === 'spin'; fx(S, 'parry', { x: (u.x + v.x) / 2, z: (u.z + v.z) / 2, l: v.l }, hard ? 2 : 1, { dir: b, id: v.id, wood: shielded(v) || !gearOf(v, 'w').tool ? 1 : 0 }); shoveOff(v, u, hard ? 2.4 : .8); shoveOff(u, v, .7); v.wr = Math.min(1, (v.wr || 0) + .09); xp(S, v, 1); if (hard) hurt(S, v, dmg * .22, u, b, { k: 'graze', push: .3 }); else if (Math.random() < .3 && u.mv) { u.mv = { k: 'stagger', t: .15, id: v.id, n: m.n }; u.combo = 0; } continue; }
+      if (w.chill) v.heat = Math.max(0, v.heat - w.chill); hurt(S, v, v === t ? dmg : dmg * .7, u, b, { k: m.k, push: M.push }); if (u.trait === 'breaker' && v === t && m.k !== 'kick') { const o = near(S, v, 3.4, q => q.house === v.house && !q.down); if (o) hurt(S, o, dmg * .4, u, b); }
+    }
+  }
+  function hurt(S, t, dmg, by, dir, o = {}) {
+    if (t.trait === 'wall') dmg *= .7; if (on(S, t, 'guard')) dmg *= .5; if (t.mv && t.mv.k === 'roar') dmg *= .5; dmg *= 1 - armour(t); t.hp -= dmg; t.hurt = 2.5; const J = (26 + (by.might || 4) * 9) * (o.push || 1); // blow in newton-seconds
+    t.kx = (t.kx || 0) + Math.cos(dir) * J; t.kz = (t.kz || 0) + Math.sin(dir) * J; fx(S, 'hit', t, Math.round(dmg), { dir, ar: armour(t), how: o.k, id: t.id, bare: o.k && !gearOf(by, 'w').tool ? 1 : 0, fang: by.beast ? 1 : 0 }); xp(S, by, dmg * .22); if (!by.beast) S.brain[t.house].grudge[by.house] = S.t;
+    if (o.k && o.k !== 'graze') { by.wr = Math.min(1, (by.wr || 0) + .035 + dmg * .004); t.wr = Math.min(1, (t.wr || 0) + .05 + dmg * .005); }
+    if (t.hp <= 0) return fall(S, t, by, dir, J, o); if (o.k === 'cut' && !on(S, t, 'wrath')) { t.cd = Math.max(t.cd, .26); if (t.mv && !MOVES[t.mv.k].react && t.mv.t < MOVES[t.mv.k].h * .5) t.mv = null; } if (['heavy', 'leap', 'spin', 'kick'].includes(o.k) && !(t.mv && t.mv.k === 'roar') && !on(S, t, 'wrath')) { t.mv = { k: 'stagger', t: 0, id: by.id, n: Math.random() * 99 | 0 }; t.combo = 0; }
+  }
+  // Steel takes a price. A finishing blow with an edge may cost a hand, an arm, a leg, or everything.
+  const PART = { foreR: 'right hand', foreL: 'left hand', armL: 'left arm', shinL: 'left leg', shinR: 'right leg', head: 'head' };
+  function maim(S, t, by, o) {
+    if (o.part !== undefined) return o.part;
+    if (S.gore === 0 || S.gore === 1 || !by || by.ghost || !MOVES[o.k] || o.k === 'kick') return null; const w = by.gear && by.gear.w, tool = gearOf(by, 'w').tool, edge = { sword: 1.15, axe: 1.15, spear: w === 'glaive' ? 1 : .3 }[tool] || 0, rage = on(S, by, 'wrath');
+    if (Math.random() > (({ cut: .12, heavy: .30, spin: .28, leap: .40 }[o.k] || 0) + (rage ? .15 : 0)) * edge * (1 - armour(t))) return null; const l = t.lost || {}, n = Object.keys(l).length;
+    if (count(S, t.house) > 2 && S.units.filter(v => v.house === t.house && sworn(v)).length > 2 && Math.random() < .10 + n * .14 + (rage ? .08 : 0)) return 'head'; if (n > 1) return null;
+    const q = ['foreR', 'foreL', 'foreL', 'armL', 'shinL', 'shinR'].filter(k => !l[k] && !(k === 'armL' && l.foreL) && !(k === 'foreL' && l.armL) && !(k[0] === 's' && (l.shinL || l.shinR)) && !(/L$/.test(k) && k !== 'shinL' && l.foreR) && !(k === 'foreR' && (l.foreL || l.armL))); return q.length ? q[Math.random() * q.length | 0] : null;
+  }
+  function fall(S, t, by, dir = rnd(0, 6), J = 12, o = {}) {
+    const part = maim(S, t, by, o), far = o.k ? clamp(J / 90, .8, 3.2) : 1; t.hp = 0; t.mv = null; t.combo = 0; t.wr = 0; t.down = DOWN * (gearOf(t, 'c').grit ? .5 : 1); t.pack = null; t.o = { k: 'idle' }; t.back = null; t.ch = 0; t.vx = t.vz = 0; t.push = { x: Math.cos(dir) * J * 1.7, z: Math.sin(dir) * J * 1.7, y: o.k ? 30 + 55 * far : 18 };
+    const c = carrying(S, t); if (c) { const s = S.house[c].std; s.st = 'ground'; s.by = null; s.x = t.x; s.z = t.z; s.l = t.l; say(S, `The ${HOUSES[c].name} standard is on the ground`, t, 'alert'); }
+    if (t.house === S.me) S.tally.fallen++; if (by && !by.ghost) { by.ko++; xp(S, by, 14); by.wr = Math.min(1, (by.wr || 0) + .3); by.cd = Math.max(by.cd, .5); }
+    const tell = S.bothAI || t.house === S.me || by && by.house === S.me, bad = t.house === S.me ? 'bad' : 'good'; if (part) t.cut = { p: part, t: S.t, dir };
+    if (part === 'head') { if (tell) say(S, `${first(t)} is dead. ${first(by)} struck the blow`, t, bad); fx(S, 'fall', t, 2, { by: by.id, dir, part, id: t.id }); return perish(S, t, by); }
+    if (part) { (t.lost = t.lost || {})[part] = 1; t.lostAt = S.t; (t.scars = t.scars || []).push({ p: PART[part], by: first(by), n: S.e.n }); (S.maimed = S.maimed || []).push({ id: t.id, by: by.id, p: part, t: S.t }); t.down += 6; if (tell) say(S, `${first(by)} takes ${first(t)}\u2019s ${PART[part]}`, t, bad); }
+    else if (tell) say(S, by && by.beast ? `${first(t)} goes down under ${by.name}` : by ? `${first(by)} knocks ${first(t)} down` : `${first(t)} collapses`, t, bad); if (Sim.wild && by && !by.beast) Sim.wild.mark(S, t); fx(S, 'fall', t, by && o.k ? 1 : 0, { by: by && by.id, dir, part, id: t.id });
+  }
+  // The dead leave the count but not the valley: a body, and later a cairn.
+  function perish(S, t, by) {
+    const h = t.house; S.units = S.units.filter(v => v !== t); (S.dead = S.dead || []).push(t); t.dead = S.t; t.down = 1e9; t.by = by && by.id; if (t.inv && by && !by.ghost) { for (const i of t.inv) if (ITEMS[i].slot !== 'k') stash(S, by.house, i); t.inv = []; } for (const v of S.units) { if (v.o.id === t.id) v.o = { k: 'idle' }; if (v.back && v.back.id === t.id) v.back = null; if (v.house === h && sworn(v)) trust(S, v, -3); if (v.house === h) v.wr = Math.min(1, (v.wr || 0) + .35); }
+    if (by && S.rel[h] && by.house !== h) S.rel[h][by.house] = clamp(S.rel[h][by.house] - 22, -100, 100); if (S.saga && S.saga.talk && (S.saga.talk.a === t.id || S.saga.talk.b === t.id)) S.saga.talk = null; (S.gone = S.gone || []).push({ id: t.id, n: first(t), h, by: by ? first(by) : null, k: by && by.house, w: gearOf(t, 'w').n || 'cup' });
+  }
+  // Iron for a hand, ash wood for a leg.
+  function refit(S, u) { const l = u.lost, H = S.house[u.house]; if (!l) return; for (const k in l) if (l[k] === 1) { if (k[0] === 's') { l[k] = 2; if (u.house === S.me) say(S, `${first(u)} is up again, on a leg of ash wood`, u, 'good'); } else if (k === 'armL') l[k] = 2; else if (S.t - u.lostAt > (u.house === S.me && !S.bothAI ? 260 : 50) && H.iron >= 1 && u.hp > u.max * .5) { H.iron--; l[k] = 2; fx(S, 'gear', u); if (u.house === S.me) say(S, `${first(u)} has an iron hand, and can grip with it`, u, 'good'); } } }
+  /* Abilities. One each, on a timer. */
+  function ability(S, u) {
+    if (u.down || !sworn(u) || S.t < u.ready || needs(u)) return false; const T = TRAITS[u.trait], pals = r => S.units.filter(v => v.house === u.house && !v.down && D(u, v) < r), foes = r => S.units.filter(v => !v.down && hostile(S, u.house, v.house) && D(u, v) < r), set = (v, k, s) => { v.b = { ...v.b, [k]: S.t + s }; };
+    switch (u.trait) {
+      case 'forager': { const k = shortest(S, u.house, null); give(S, u.house, k, 12); fx(S, 'drop', u, k, { house: u.house }); break; }
+      case 'wall': pals(6).forEach(v => set(v, 'guard', 9)); break; case 'runner': pals(8).forEach(v => set(v, 'haste', 10)); break;
+      case 'duelist': { set(u, 'might', 7); const f = nearFoe(S, u, 14); if (f) { f.o = { k: 'attack', id: u.id }; order(S, u, { k: 'attack', id: f.id }); } break; }
+      case 'mender': S.units.filter(v => v.house === u.house && D(u, v) < 9).forEach(v => { if (v.down) { v.down = 0; v.hp = v.max * .35; guard(v); } else v.hp = Math.min(v.max, v.hp + 45); fx(S, 'up', v); }); break;
+      case 'firekeeper': S.camps.push({ x: u.x + 1.2, z: u.z + .4, t: 300, h: u.house }); break;
+      case 'breaker': foes(4.2).forEach(v => hurt(S, v, 16, u, Math.atan2(v.z - u.z, v.x - u.x))); S.units.forEach(v => { if (!v.down && v.house !== u.house && D(u, v) < 4.2 && hostile(S, u.house, v.house)) { const a = Math.atan2(v.z - u.z, v.x - u.x); v.kx += Math.cos(a) * 330; v.kz += Math.sin(a) * 330; } }); break;
+      case 'banner': pals(11).forEach(v => set(v, 'might', 9)); break; case 'iceblood': foes(7.5).forEach(v => { set(v, 'slow', 7); v.heat = Math.max(0, v.heat - 35); }); break;
+      case 'captain': pals(11).forEach(v => { set(v, 'haste', 7); set(v, 'might', 7); }); break; case 'hunter': set(u, 'volley', 1.7); u.cd = 0; break; case 'pathfinder': set(u, 'hide', 12); set(u, 'haste', 12); break;
+    }
+    u.ready = S.t + T[4]; fx(S, 'cast', u, u.trait); if (u.house === S.me) say(S, `${first(u)}: ${T[2]}`, u, 'good'); return true;
+  }
+  // An arrow: 25 g, 46 m/s off the string. Gravity, quadratic drag and wind act on it; the archer leads the target and allows for drop.
+  const V0 = 46, DRAG = .0032;
+  function loose(S, u, t) {
+    const y0 = L.y(u.x, u.z) + u.l + 1.45; let T = D(u, t) / V0, ax = t.x, az = t.z;
+    for (let i = 0; i < 3; i++) { ax = t.x + t.vx * T * .8; az = t.z + t.vz * T * .8; T = Math.hypot(ax - u.x, az - u.z) / V0 * (1 + DRAG * 8); }
+    const d = Math.hypot(ax - u.x, az - u.z), dy = L.y(ax, az) + t.l + 1.15 - y0, err = .009 + .014 * S.e.storm, yaw = Math.atan2(az - u.z, ax - u.x) + rnd(-err, err), g = 9.81, k = V0 * V0;
+    const pitch = Math.atan2(k - Math.sqrt(Math.max(0, k * k - g * (g * d * d + 2 * dy * k))), g * d) + rnd(-err, err) * .6;
+    S.arrows.push({ x: u.x, y: y0, z: u.z, vx: Math.cos(yaw) * Math.cos(pitch) * V0, vy: Math.sin(pitch) * V0, vz: Math.sin(yaw) * Math.cos(pitch) * V0, by: u.id, h: u.house, m: stat(u, 'might') * (u.gear && done(S, u.house, 'fletcher') ? 1.25 : 1) * (u.gear && K.at(u) === u.house && done(S, u.house, 'gallery') ? 1.2 : 1), t: 0, stuck: 0 }); fx(S, 'loose', u);
+  }
+  function fly(S, dt) {
+    const wx = Math.cos(S.wx.dir) * S.e.wind, wz = Math.sin(S.wx.dir) * S.e.wind;
+    for (const a of S.arrows) {
+      a.t += dt; if (a.stuck) continue; const by = get(S, a.by) || { id: a.by, house: a.h, might: a.m, x: a.x, z: a.z, name: 'The watchtower', ghost: 1 }, steps = 6, h = dt / steps;
+      for (let i = 0; i < steps && !a.stuck; i++) {
+        const rx = a.vx - wx, ry = a.vy, rz = a.vz - wz, v = Math.hypot(rx, ry, rz) * (a.sp ? DRAG * .4 : DRAG); a.vx -= rx * v * h; a.vy -= (ry * v + 9.81) * h; a.vz -= rz * v * h; a.x += a.vx * h; a.y += a.vy * h; a.z += a.vz * h;
+        const g = L.y(a.x, a.z); if (a.y < g) { a.y = g; a.stuck = 1; break; } if (S.solid && a.t > .04 && S.solid(a, h)) { a.stuck = 1; break; }
+        if (S.block && a.t > .04) for (const b of S.block(a.x, a.z)) if (Math.hypot(b.x - a.x, b.z - a.z) < b.r && a.y < g + 5) { a.stuck = 1; break; }
+        if (Sim.wild && Sim.wild.pierce(S, a, g)) { a.t = 99; a.stuck = 1; break; } if (a.sp) continue;
+        const t = S.units.find(t => !t.down && t.id !== a.by && hostile(S, a.h, t.house) && Math.hypot(t.x - a.x, t.z - a.z) < .42 && a.y > g + t.l - .1 && a.y < g + t.l + 1.85);
+        if (t) { const E = .5 * .025 * (a.vx ** 2 + a.vy ** 2 + a.vz ** 2); hurt(S, t, (5 + a.m * .75) * E / 24, by, Math.atan2(a.vz, a.vx)); a.t = 99; a.stuck = 1; } // damage follows the energy left in the arrow
+      }
+    }
+    S.arrows = S.arrows.filter(a => a.t < 14);
+  }
+  /* ---- Captives and oaths ----
+     Someone bound in battle is a captive: collared, unarmed, set to work. They become a fighter of the house only if they choose to swear. */
+  function join(S, t, house, st, tr) { t.house = house; t.st = t.born === house ? 'sworn' : st; t.trust = tr; t.o = { k: 'rest' }; t.back = null; t.pack = null; t.b = {}; }
+  function bind(S, by, t) {
+    const from = t.house, home = t.born === by.house; for (const s of WORN) if (t.gear[s] && !home) { if (!['staff', 'torch'].includes(t.gear[s])) stash(S, by.house, t.gear[s]); t.gear[s] = null; } if (t.inv && !home) { for (const i of t.inv) if (ITEMS[i].slot !== 'k') stash(S, by.house, i); t.inv = t.inv.filter(i => ITEMS[i].slot === 'k'); t.due = t.haul = null; } join(S, t, by.house, 'captive', home ? 70 : 12); t.taken = S.t; t.down = 0; t.hp = t.max * .45; t.gx = by.x; t.gz = by.z; t.gl = by.l;
+    for (const k of ['food', 'water', 'heat']) t[k] = Math.max(t[k], 40); if (by.house === S.me) S.tally.bound++; else if (from === S.me) S.tally.lost++; xp(S, by, 20); if (!home) renown(S, by.house, 3);
+    say(S, home ? `${first(t)} is freed and back with ${HOUSES[t.house].name}` : `${first(t)} is taken captive by ${HOUSES[t.house].name}`, t, by.house === S.me ? 'good' : from === S.me ? 'bad' : ''); fx(S, 'bind', t, by.house);
+  }
+  function oath(S, u) { if (sworn(u) || u.trust < 55) return false; if (Math.random() * 100 > u.trust + 10) { trust(S, u, -12); return false; } u.st = 'sworn'; renown(S, u.house, 5); fx(S, 'bind', u, u.house); return true; }
+  function release(S, u) { const from = u.house; join(S, u, u.born, 'sworn', 70); S.rel[u.born][from] = clamp(S.rel[u.born][from] + 18, -100, 100); renown(S, from, 6); if (from === S.me) S.tally.freed++; fx(S, 'up', u); }
+  const TREAT = { kind: { work: .7, trust: .045, eat: 1.35 }, firm: { work: .85, trust: .016, eat: 1 }, hard: { work: 1.15, trust: -.02, eat: .8 } };
+
+  const DUTY = { food: 'food', water: 'water', heat: 'wood' };
+  function wantsRest(S, u) { const h = S.house[u.house]; for (const k in DUTY) if (u[k] < 24 && h[DUTY[k]] > 1) return true; return u.hp < u.max * .3; }
+  function rested(S, u) { const h = S.house[u.house]; if (S.e.dark > .5 && !(u.back && u.back.night)) return false; for (const k in DUTY) if (u[k] < 90 && h[DUTY[k]] > 1) return false; return u.hp >= u.max * .7 || low(u) < 30; }
+  function channel(u, need, dt) { u.ch += dt / need; u.chOn = true; if (u.ch >= 1) { u.ch = 0; return true; } return false; }
+  function spot(S, u, n) { // where this person stands to work a node
+    const a = u.look * 1.7; if (n.kind === 'wood') { const up = [8, 7, 6, 5, 4, 3, 2, 1, 0].filter(i => !n.gone.includes(i)); if (!up.length) return { x: n.x + Math.cos(a) * 2.5, z: n.z + Math.sin(a) * 2.5, face: n, i: -1 }; const i = up[u.look % Math.min(3, up.length)], t = L.stand(n = { ...n, ...L.NODES[n.id] })[i]; for (let k = 0; k < 9; k++) { const b = a + k * .7, x = t.x + Math.cos(b) * 1.05, z = t.z + Math.sin(b) * 1.05; if (k === 8 || Way.fits(x, z)) return { x, z, face: t, i }; } }
+    const r = n.look === 'tarn' ? 1.75 : 2.7; for (let k = 0; k < 7; k++) { const x = n.x + Math.cos(a + k * .9) * r, z = n.z + Math.sin(a + k * .9) * r; if ((n.look === 'tarn' || L.river(x, z).d > 6.2) && Way.fits(x, z)) return { x, z, face: n }; } return { x: n.x, z: n.z, face: n };
+  }
+const site = (h, id) => { const p = SITES[h][id]; return K.plan(h).w(p[0], p[1], p[3] || 0); }, beside = (h, id, i = 0) => { // where a builder stands: the yard side
+    const p = SITES[h][id], P = K.plan(h); if (id === 'bunks') return P.seat[6 + i % 5]; if (p.length > 4) { const s = ((i % 3) - 1) * .5, l = p[3] > 5 ? 9.9 : 0; return P.w(p[4] + Math.cos(p[2]) * s, p[5] - Math.sin(p[2]) * s, l); }
+    const r = Math.hypot(p[0], p[1]), k = 1 - (id === 'gate' ? 1.7 : 2.3) / r, at = j => { const s = ((i + j) % 3 - 1) * .7; return P.w(p[0] * k - p[1] / r * s, p[1] * k + p[0] / r * s); }; return [0, 1, 2].map(at).find(q => room(h, q).room === 'yard') || at(0); };
+  function act(S, u, dt) {
+    const home = S.house[u.house], k = u.o.k, busy = ['gather', 'rest', 'claim', 'build', 'craft', 'search', 'hunt', 'snare'].includes(k); u.cd -= dt; u.hurt -= dt; u.swing -= dt; u.chOn = false; u.vx = u.vz = 0; u.at = null; if (u.mv) return perform(S, u, dt); if (u.lost && u.lostAt && (u.lost.shinL === 1 || u.lost.shinR === 1)) refit(S, u); if (u.combo && u.hurt < -3) u.combo = 0; if (u.wr) u.wr = Math.max(0, u.wr - dt * .012);
+    if (busy && u.hurt > 0) { const f = nearFoe(S, u, 5.5); if (f && sworn(u) && (u.hp > u.max * .35 || k === 'rest' && flat(u, home) < 12)) return strike(S, u, f, dt); if (k !== 'rest') { u.back = { ...u.o }; u.o = { k: 'rest' }; } }
+    if (Sim.wild && S.wild && (busy && k !== 'hunt' || k === 'idle' || k === 'move')) { const b = Sim.wild.threat(S, u, k === 'idle' ? 6 : 4.2); if (b) { if (sworn(u) && u.hp > u.max * .25) return strike(S, u, b, dt); if (k !== 'rest') { u.back = { ...u.o }; u.o = { k: 'rest', run: 1 }; } } }
+    if ((k === 'gather' || k === 'idle' || k === 'claim' || k === 'craft' || k === 'build' || k === 'hunt' || k === 'snare') && (wantsRest(S, u) || (k === 'gather' || k === 'craft' || k === 'build' || k === 'hunt' || k === 'snare') && S.e.dark > .7 && !u.o.night) && !(k === 'idle' && nearFoe(S, u, 9))) { const back = ['gather', 'craft', 'build', 'hunt', 'snare'].includes(k) ? { ...u.o } : k === 'idle' && flat(u, home) > home.r ? { k: 'move', x: u.gx, z: u.gz, l: u.gl } : null; u.o = { k: 'rest' }; u.back = back; u.ch = 0; }
+    const o = u.o;
+    switch (o.k) {
+      case 'idle': { const post = { x: u.gx, z: u.gz, l: u.gl || 0 }, f = sworn(u) && nearFoe(S, u, (isBow(u) ? 22 : 13) * S.e.see);
+        if (bears(S, u)) { const t = nearFallen(S, u, 15); if (t && !nearFoe(S, u, 4)) { u.o = { k: 'bind', id: t.id }; return; } } if (f && D(f, post) < 23) return strike(S, u, f, dt);
+        const a = near(S, u, 15, v => v.house === u.house && v.down); if (a && !nearFoe(S, u, 9)) { u.o = { k: 'revive', id: a.id }; return; } if (D(u, post) > 2) go(S, u, u.gx, u.gz, 1, dt, u.gl); return; }
+      case 'move': if (go(S, u, o.x, o.z, .8, dt, o.l)) u.o = { k: 'idle' }; return;
+      case 'visit': { const P = K.plan(o.house), p = P.nodes[P.gateOut]; if (go(S, u, p.x + (u.look % 3 - 1), p.z, 1.6, dt)) { u.o = { k: 'idle' }; u.gx = u.x; u.gz = u.z; S.arrived = { id: u.id, house: o.house, why: o.why }; } return; }
+      case 'attack': { if (bears(S, u)) { const d = nearFallen(S, u, 9); if (d && !nearFoe(S, u, 2.6)) { u.back = { ...o }; u.o = { k: 'bind', id: d.id }; return; } } const t = get(S, o.id); if (t && hostile(S, u.house, t.house) && !t.down) return strike(S, u, t, dt); if (bears(S, u)) { const d = nearFallen(S, u, 17); if (d) { u.o = { k: 'bind', id: d.id }; return; } } const n = nearFoe(S, u, 17); if (n) u.o = { k: 'attack', id: n.id }; else { const b = u.back; guard(u); if (b) { u.o = b; u.back = null; } } return; }
+      case 'bind': { const t = get(S, o.id); if (!t || !t.down || !hostile(S, u.house, t.house) || !bears(S, u)) { const b = u.back; guard(u); if (b && b.k === 'attack') { u.o = b; u.back = null; } return; } if (go(S, u, t.x, t.z, 1.3, dt, t.l, 1)) { face(u, t); if (channel(u, u.trait === 'banner' ? 1 : 2, dt)) bind(S, u, t); } return; }
+      case 'revive': { const t = get(S, o.id); if (!t || !t.down || t.house !== u.house) return guard(u); if (go(S, u, t.x, t.z, 1.2, dt, t.l, 1)) { face(u, t); if (channel(u, u.trait === 'mender' ? 2 : 4, dt)) { t.down = 0; t.hp = t.max * .4; t.gx = t.x; t.gz = t.z; t.gl = t.l; trust(S, t, 3); bond(S, u, t, 8); xp(S, u, 8); if (t.house === S.me) say(S, `${first(u)} gets ${first(t)} back up`, t, 'good'); fx(S, 'up', t); } } return; }
+      case 'rest': { const P = K.plan(u.house); if (u.pack) { const s = P.nodes[P.store]; if (go(S, u, s.x, s.z, 1.2, dt, s.l)) unload(S, u); return; }
+        const list = S.units.filter(v => v.house === u.house), i = list.indexOf(u), late = S.e.dark > .95 && S.e.tc > DAY + 110 && P.seat.length > 11, q = P.seat[(late ? i + 6 : i) % P.seat.length], there = go(S, u, q.x, q.z, 1.1, dt, q.l); u.bed = there && late && q.l > (home.l || 0) + .5; if (there) { face(u, home); if (u.lost) refit(S, u); }
+        if (there && rested(S, u)) { const b = u.back; u.back = null; u.bed = false; guard(u); if (b) { u.o = b; if (b.k === 'move') { u.gx = b.x; u.gz = b.z; u.gl = b.l || 0; } } } return; }
+      case 'hunt': return Sim.wild ? Sim.wild.hunt(S, u, dt) : guard(u);
+      case 'snare': return Sim.wild ? Sim.wild.snare(S, u, dt) : guard(u);
+      case 'gather': { const max = Math.round((u.trait === 'forager' ? 24 : 15) * (done(S, u.house, 'sled') ? 1.34 : 1)), n = S.nodes[o.node];
+        if (u.pack && (u.pack.go || u.pack.kind !== o.kind || u.pack.n >= max || n.amt <= .5 && u.pack.n > 0)) { u.pack.go = 1; const P = K.plan(u.house), s = P.nodes[P.store]; if (go(S, u, s.x, s.z, 1.2, dt, s.l)) { unload(S, u); if (o.auto) o.kind = shortest(S, u.house, u); o.node = pickNode(S, u, o.kind); } return; }
+        const p = spot(S, u, n); if (go(S, u, p.x, p.z, elbow(S, u, p, .6), dt)) { if (n.amt <= .5) { o.node = pickNode(S, u, o.kind); return; } face(u, p.face); let g = (.075 + .019 * stat(u, 'craft')) * cond(u) * dt; if (u.house === 'pan' && o.kind === 'food') g *= 1.5; if (o.kind === 'wood') g *= gearOf(u, 'w').chop || 1; if (!sworn(u)) g *= TREAT[home.treat].work * (S.t < (home.fear || 0) ? 1.2 : 1); if (p.i === -1) g *= .55; g = Math.min(n.amt, g);
+          n.amt -= g; u.pack = u.pack || { kind: o.kind, n: 0 }; u.pack.n += g; u.work = S.t; if (o.kind === 'food' && n.look !== 'berries' && (u.skin = (u.skin || 0) + g) > 42) { u.skin = 0; give(S, u.house, 'hide', 1); } if (o.kind === 'food' && (n.look === 'hares' || n.look === 'grouse') && (u.fluff = (u.fluff || 0) + g) > 13) { u.fluff = 0; u.pack.goods = u.pack.goods || {}; const q = n.look === 'hares' ? 'hare' : 'feather'; u.pack.goods[q] = (u.pack.goods[q] || 0) + (q === 'hare' ? 1 : 2); }
+          if (o.kind === 'water' && (u.ore = (u.ore || 0) + g * (gearOf(u, 'w').dig || 1)) > 40) { u.ore = 0; give(S, u.house, 'iron', 1); if (u.house === S.me) { say(S, `${first(u)} brings home a lump of bog iron with the water`, u, S.told ? '' : 'good'); S.told = 1; } }
+          if (p.i >= 0 && (n.cut += g) >= 40) { n.cut = 0; n.gone.push(p.i); const a = Math.atan2(p.face.z - u.z, p.face.x - u.x) + rnd(-.3, .3); fx(S, 'timber', p.face, null, { node: n.id, i: p.i, dx: Math.cos(a), dz: Math.sin(a) }); } } return; }
+      case 'build': { const w = o.work, H = home; if (H.works[w] == null || H.works[w] >= 1) return guard(u); const p = beside(u.house, w, u.look); if (go(S, u, p.x, p.z, elbow(S, u, p, 1), dt, p.l || 0)) { face(u, site(u.house, w)); u.work = S.t; u.hammer = S.t; H.works[w] = Math.min(1, H.works[w] + dt * (.5 + .08 * stat(u, 'craft')) * (sworn(u) ? 1 : TREAT[H.treat].work) / WORKS[w].t); if (H.works[w] >= 1) { guard(u); xp(S, u, 25); renown(S, u.house, 4); if (w === 'gate') H.gate.hp = GATE; fx(S, 'built', p, w); if (u.house === S.me) say(S, `${WORKS[w].n} is finished`, p, 'good'); u.o = { k: 'gather', auto: 1, kind: shortest(S, u.house, u) }; u.o.node = pickNode(S, u, u.o.kind); } } return; }
+      case 'craft': { const R = RECIPES.find(r => r.id === o.item), at = R.need || (['a', 'h', 'f'].includes(ITEMS[R.id].slot) && home.works.tannery >= 1 ? 'tannery' : home.works.forge >= 1 ? 'forge' : null), st = at && home.works[at] >= 1 && SITES[u.house][at], p = st ? beside(u.house, at, 1) : K.plan(u.house).seat[1]; if (go(S, u, p.x, p.z, 1, dt, p.l || 0)) { face(u, st ? site(u.house, at) : home); u.work = u.hammer = S.t; o.p = (o.p || 0) + dt * (.45 + .08 * stat(u, 'craft')) / R.t; u.ch = Math.min(.999, o.p); u.chOn = true; if (o.p >= 1) { u.ch = 0; stash(S, u.house, o.item); xp(S, u, 12); fx(S, 'up', u); if (u.house === S.me) say(S, `${first(u)} has made ${art(ITEMS[o.item].n)}`, u, 'good'); guard(u); } } return; }
+      case 'search': { const p = o.secret ? SECRETS.find(s => s.id === o.secret) : L.SPOT[o.place]; if (go(S, u, p.x, p.z, 1.5, dt)) { face(u, p); u.work = S.t; if (channel(u, 9, dt)) { guard(u); S.searched = { id: u.id, place: o.place, secret: o.secret }; } } return; }
+      case 'camp': if (go(S, u, o.x, o.z, 1.4, dt)) { u.at = 0; if (channel(u, 4, dt)) { S.camps.push({ x: o.x, z: o.z, t: 420, h: u.house }); guard(u); } } return;
+      case 'raise': { if (!bears(S, u)) return guard(u); if (go(S, u, 1, .6, 1.3, dt)) { if (channel(u, 3, dt)) { Object.assign(home.std, { st: 'moot', by: null, x: .9, z: 0, l: 0 }); renown(S, u.house, 4); say(S, `The ${HOUSES[u.house].name} standard flies on the Moot`, u, loot(S, u.house)); guard(u); } } return; }
+      case 'claim': if (!S.cache) guard(u); else go(S, u, S.cache.x, S.cache.z, .6, dt, 0, 1); return;
+      case 'std': { const s = home.std; if (s.st === 'carried') { const c = get(S, s.by); if (c.house === u.house) guard(u); else if (hostile(S, u.house, c.house)) strike(S, u, c, dt); else guard(u); return; }
+        if (s.st === 'trophy') { if (go(S, u, s.x, s.z, 1.2, dt)) { const g = nearFoe(S, u, 6.5); if (g) return strike(S, u, g, dt); if (channel(u, 2, dt)) { take(S, u, u.house); say(S, `${first(u)} wins back the ${HOUSES[u.house].name} standard`, u, loot(S, u.house)); u.o = { k: 'plant' }; } } return; }
+        if (go(S, u, s.x, s.z, 1.1, dt, s.l)) { take(S, u, u.house); guard(u); } return; }
+      case 'plant': if (!bears(S, u)) return guard(u); if (go(S, u, home.sx, home.sz, 1, dt)) { Object.assign(home.std, { st: 'home', by: null, x: home.sx, z: home.sz, l: 0 }); u.o = { k: 'rest' }; } return;
+      case 'steal': { const h = o.house, s = S.house[h].std; if (carrying(S, u) === h) { u.o = { k: 'haul' }; return; } if (s.st === 'trophy' || !hostile(S, u.house, h)) return guard(u); if (s.st === 'carried') { const c = get(S, s.by); if (hostile(S, u.house, c.house)) strike(S, u, c, dt); else guard(u); return; }
+        if (go(S, u, s.x, s.z, 1.2, dt, s.l, 1)) { const g = nearFoe(S, u, 6.5); if (g) return strike(S, u, g, dt); if (channel(u, 3, dt)) { take(S, u, h); u.o = { k: 'haul' }; } } return; }
+      case 'haul': if (!carrying(S, u)) guard(u); else go(S, u, home.sx, home.sz, 2, dt, 0, 1); return;
+      default: guard(u);
+    }
+  }
+  const list = g => { const w = Object.keys(g).map(k => k === 'hide' ? `${g[k]} ${g[k] === 1 ? 'hide' : 'hides'}` : `${g[k]} ${g[k] === 1 ? GOODS[k].n.toLowerCase() : GOODS[k].p}`); return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0] || ''; };
+  const art = s => (/^[aeiou]/i.test(s) ? 'an ' : 'a ') + s.toLowerCase();
+  const bond = (S, a, b, n) => { const k = pair(a.id, b.id); if (n) S.bond[k] = clamp((S.bond[k] || 0) + n, -100, 100); return S.bond[k] || 0; };
+  function unload(S, u) { give(S, u.house, u.pack.kind, u.pack.n); if (u.pack.goods) { const g = u.pack.goods; for (const k in g) give(S, u.house, k, g[k]); if (u.house === S.me && !S.bothAI && (u.o.k === 'hunt' || u.o.k === 'snare')) say(S, `${first(u)} brings home ${Object.keys(g).length ? list(g) : 'meat'}`, u, 'good'); } if (!sworn(u)) { const H = S.house[u.house]; if (!H.toil) H.toil = { n: S.e.n }; H.toil[u.pack.kind] = (H.toil[u.pack.kind] || 0) + u.pack.n; } fx(S, 'drop', u, u.pack.kind, { house: u.house }); u.pack = null; u.loads++; xp(S, u, 3); }
+  function take(S, u, which) { const mine = carrying(S, u); if (mine) { if (mine === which) return; Object.assign(S.house[mine].std, { st: 'ground', by: null, x: u.x + 2.4, z: u.z }); } Object.assign(S.house[which].std, { st: 'carried', by: u.id, held: 0 }); if (which !== u.house) say(S, `${first(u)} has seized the ${HOUSES[which].name} standard`, u, u.house === S.me ? 'good' : 'alert'); }
+
+  function live(S, u, dt) {
+    const e = S.e, h = S.house[u.house], home = flat(u, h) < h.r, hard = (1 + .13 * (e.m - 1)) * (u.house === S.me ? MODES[S.mode].need : 1), a = gearOf(u, 'a'), c0 = gearOf(u, 'c'), W = h.works, fast = W.bunks >= 1 && u.o.k === 'rest' ? 2 : 1, floor = W.floors >= 1 ? 1.5 : 1;
+    if (u.down) { u.down -= dt; if (u.down <= 0) { u.down = 0; u.hp = u.max * .3; for (const k of ['food', 'water', 'heat']) u[k] = Math.max(u[k], 35); u.o = { k: 'rest' }; if (u.house === S.me) say(S, `${first(u)} staggers up and heads home`, u, ''); } return; }
+    const eat = (sworn(u) ? 1 : TREAT[h.treat].eat) * (W.cellar >= 1 ? .8 : 1); u.food -= .095 * hard * dt; u.water -= .11 * hard * dt;
+    if (home && h.food > 0 && u.food < 96) { const q = Math.min(6 * fast * dt, h.food * 10); u.food += q; h.food = Math.max(0, h.food - q / 10 * eat); } if (home && h.water > 0 && u.water < 96) { const q = Math.min(7 * fast * dt, h.water * 10); u.water += q; h.water = Math.max(0, h.water - q / 10); }
+    const camp = S.camps.find(c => flat(c, u) < 5.2 && (c.h === u.house || !hostile(S, c.h, u.house))), spring = L.BASINS.some(b => flat(b, u) < b.r + 2);
+    if (home && h.lit || camp || spring) u.heat += (home ? 6 * fast * floor : 4) * dt;
+    else { const lee = K.at(u) || S.nodes.some(n => n.kind === 'wood' && flat(n, u) < 9 && n.gone.length < 7), feels = lee ? chill(e.temp, e.wind * .4) : e.feels; let c = clamp(.1 + (-7 - feels) * .0155, .04, .8); if (u.l < .5 && L.y(u.x, u.z) < L.WL) c += .25; if (u.house === 'boreas') c *= .7; if (u.trait === 'iceblood') c *= .5; c *= (a.heat || 1) * (c0.heat || 1) * (gearOf(u, 'w').heat || 1) * (gearOf(u, 'h').heat || 1) * (gearOf(u, 'f').heat || 1) * (W.loom >= 1 ? .9 : 1);
+      if (S.units.some(v => v.trait === 'firekeeper' && v.house === u.house && !v.down && (v === u || D(u, v) < 9))) c = 0; for (const q in S.house) if (S.house[q].works.horn >= 1 && hostile(S, q, u.house) && flat(S.house[q], u) < 30) { c += .35; if (!on(S, u, 'slow')) u.b = { ...u.b, slow: S.t + 1 }; } u.heat -= c * dt; }
+    for (const k of ['food', 'water', 'heat']) u[k] = clamp(u[k], 0, 100); const empty = (u.food <= 0) + (u.water <= 0) + (u.heat <= 0);
+    if (empty) u.hp -= .55 * empty * dt; else if (u.hurt <= 0) u.hp += (home && low(u) > 40 ? (u.house === 'hestia' ? 1.8 : .9) * (W.healer >= 1 ? 2 : 1) * floor : spring ? 1.2 : c0.bed && (camp || u.o.k === 'rest') ? .7 : .06) * (c0.bed && u.o.k === 'rest' ? 2 : 1) * dt;
+    if (S.units.some(v => v !== u && (v.trait === 'mender' || gearOf(v, 'c').mend) && v.house === u.house && !v.down && D(u, v) < 7)) u.hp += .7 * dt; u.hp = Math.min(u.max, u.hp); if (u.hp <= 0) return fall(S, u);
+    // Trust drifts with how life is going; captives follow how the house treats them.
+    if (!sworn(u)) { trust(S, u, (low(u) < 18 ? -.05 : TREAT[h.treat].trust * (u.trust > 75 ? .3 : 1)) * dt); if (e.dark > .9 && u.trust < 22 && S.t > (h.fear || 0) && !u.doom && S.t - (u.taken || 0) > 200 && Math.random() < dt * .0022 && !near(S, u, 6, v => v.house === u.house && sworn(v) && v.o.k === 'idle')) { const was = u.house; join(S, u, u.born, 'sworn', 65); if (was === S.me || u.born === S.me) say(S, `${first(u)} slips away into the night, back to ${HOUSES[u.born].name}`, u, was === S.me ? 'bad' : 'good'); } }
+    else { const goal = 58 + (low(u) > 45 ? 6 : low(u) < 15 ? -45 : 0) + (u.gear.a ? 4 : 0) + (W.bath >= 1 ? 8 : 0) + (S.units.some(v => v.house === u.house && gearOf(v, 'a').regal) ? 9 : 0) + (c0.trust ? 25 : 0) - (a.curse ? 22 : 0) + (u.house === S.me ? 0 : 6); trust(S, u, clamp(goal - u.trust, -1, 1) * .006 * dt); if (u.trust < 6 && count(S, u.house) > 1 && Math.random() < dt * .004) { const to = pickOne(alive(S).filter(x => x !== u.house)); if (to) { const was = u.house; join(S, u, to, 'sworn', 50); if (was === S.me) say(S, `${first(u)} has had enough, and leaves for ${HOUSES[to].name}`, u, 'bad'); } } }
+  }
+
+  /* ---- Fog of war ---- for the player's house: 2.5 m cells, 0 unknown, 1 known, 2 in sight */
+  const FN = 100, FC = 2.5; const Fog = { N: FN, C: FC, a: new Uint8Array(FN * FN), clear() { this.a.fill(0); }, at(x, z) { const i = Math.floor(x / FC + FN / 2), j = Math.floor(z / FC + FN / 2); return i < 0 || j < 0 || i >= FN || j >= FN ? 0 : this.a[j * FN + i]; },
+    out() { let s = '', b = 0, n = 0; for (let i = 0; i < this.a.length; i++) { b = b << 1 | (this.a[i] ? 1 : 0); if (++n === 6) { s += String.fromCharCode(48 + b); b = n = 0; } } return s; }, in(s) { this.a.fill(0); if (s) for (let i = 0; i < this.a.length; i++) { const c = s.charCodeAt(i / 6 | 0) - 48; this.a[i] = c >> 5 - i % 6 & 1; } } };
+  const sight = (S, u) => (19 + (gearOf(u, 'c').sight || 0) + (gearOf(u, 'w').sight || 0) + (gearOf(u, 'a').sight || 0) + (u.trait === 'pathfinder' ? 9 : 0) + Math.min(10, u.l * 1.2 + Math.max(0, L.y(u.x, u.z) - 4) * 1.1)) * S.e.see * (1 - .4 * S.e.dark);
+  function look(S) { const A = Fog.a; for (let i = 0; i < A.length; i++) if (A[i] === 2) A[i] = 1; const mark = (x, z, r, v = 2) => { const c = Math.ceil(r / FC), ci = Math.floor(x / FC + FN / 2), cj = Math.floor(z / FC + FN / 2); for (let j = -c; j <= c; j++) for (let i = -c; i <= c; i++) if ((i * i + j * j) * FC * FC <= r * r) { const a = ci + i, b = cj + j; if (a >= 0 && b >= 0 && a < FN && b < FN) A[b * FN + a] = Math.max(v, A[b * FN + a]); } };
+    for (const h of IDS) if (h === S.me || ally(S, S.me, h) === 'alliance') { for (const u of S.units) if (u.house === h && !u.down && (sworn(u) || h === S.me)) mark(u.x, u.z, sight(S, u)); const H = S.house[h]; if (count(S, h)) mark(H.x, H.z, H.works.beacon >= 1 ? 52 : H.works.tower >= 1 ? 46 : 22); } for (const c of S.camps) if (c.h === S.me) mark(c.x, c.z, 13); if (S.wide > S.t) mark(S.wideAt.x, S.wideAt.z, S.wideAt.r); }
+  const visible = (S, p) => S.bothAI || Fog.at(p.x, p.z) === 2;
+
+  /* ---- Rival houses, minute to minute. When to fight at all is decided in story.js. ---- */
+  /* Rivals arm themselves the way you do: from their own stores, one thing at a time. */
+  const worth = id => (ITEMS[id] || {}).v || 0, SUITS = { bow: u => u.trait === 'hunter' ? 9 : ['pathfinder', 'forager'].includes(u.trait) ? 3 : -9, maul: u => u.trait === 'breaker' ? 9 : u.might - 9, shield: u => u.trait === 'wall' ? 9 : ['banner', 'captain'].includes(u.trait) ? 5 : isBow(u) ? -9 : 0 };
+  const fits = (u, id) => { const it = ITEMS[id], had = u.gear[it.slot], f = SUITS[it.bow ? 'bow' : it.tool === 'maul' ? 'maul' : it.shield ? 'shield' : ''], s = it.shield && f(u) < 5 ? -1 : f ? f(u) : 1 + (it.slot === 'w' ? u.might * .3 : u.grit * .1); return had && worth(had) >= it.v || s < 0 || it.slot === 'w' && isBow(u) && !it.bow ? -1 : s + (had ? 0 : 4); };
+  function kitOut(S, hid, B, mine, crew) {
+    const h = S.house[hid], e = S.e; for (const id of [...h.bag]) { const it = ITEMS[id]; if (!wears(it.slot)) continue; const u = mine.map(u => [u, fits(u, id)]).filter(q => q[1] >= 0).sort((a, b) => b[1] - a[1])[0]; if (u) equip(S, u[0], id); else if (h.bag.length > 14) h.bag.splice(h.bag.indexOf(id), 1); }
+    if (S.t < (B.make || 0) || e.dark > .5 || mine.some(u => u.o.k === 'craft')) return; B.make = S.t + 12; const u = crew.filter(u => ['gather', 'idle'].includes(u.o.k) && !u.pack && sworn(u)).sort((a, b) => stat(b, 'craft') - stat(a, 'craft'))[0]; if (!u) return;
+    const spare = c => can(S, hid, c) && h.wood - (c.wood || 0) > 38 && h.food - (c.food || 0) > 30, want = [], bare = mine.filter(u => !gearOf(u, 'w').tool).length; const add = (id, ok) => { const q = RECIPES.find(q => q.id === id); if (ok && !h.bag.includes(id) && (!q.need || h.works[q.need] >= 1) && spare(q.cost) && mine.some(u => fits(u, id) >= 0)) want.push(q); };
+    const cold = mine.filter(u => !u.gear.a).length, soft = !bare && cold > mine.length * .4; // once everyone can hit back, save up to be hit less
+    add('bow', mine.some(u => u.trait === 'hunter' && !isBow(u))); if (soft) { add('mail', S.e.n > 4); add('hide', 1); add('wolf', 1); add('jerkin', 1); add('harecoat', 1); add('coat', !(h.hide > 2)); } else { add('sword', 1); add('axe', 1); add('maul', mine.some(u => u.trait === 'breaker')); add('spear', bare); add('stake', bare > 1 || h.iron < 1 && bare); add('scale', S.e.n > 9); add('bearcloak', 1); add('lynxcloak', 1); add('wolf', S.e.n > 6); add('boneplate', S.e.n > 6); add('boarspear', 1); add('hornbow', mine.some(u => isBow(u))); } add('shield', mine.some(u => u.trait === 'wall' && u.gear.w && !u.gear.c) || !cold && mine.some(u => ['banner', 'captain'].includes(u.trait) && !u.gear.c));
+    if (!want.length) for (const id of ['tuskhelm', 'antlers', 'wolfhood', 'foxhat', 'harehood', 'boots', 'bracers', 'mittens']) add(id, mine.some(u => !u.gear[ITEMS[id].slot]));
+    const q = want[0]; if (q && pay(S, hid, q.cost)) { order(S, u, { k: 'craft', item: q.id }); B.make = S.t + rnd(240, 400); }
+  }
+  function think(S, hid) {
+    const B = S.brain[hid], h = S.house[hid], e = S.e, lost = h.std.st === 'trophy', mine = S.units.filter(u => u.house === hid && !u.down && sworn(u)), labour = S.units.filter(u => u.house === hid && !u.down && !sworn(u)); if (!mine.length && !labour.length) return;
+    const foes = S.units.filter(u => !u.down && sworn(u) && hostile(S, hid, u.house) && !on(S, u, 'hide')), downFoes = S.units.filter(u => u.down && hostile(S, hid, u.house)), downMine = S.units.filter(u => u.house === hid && u.down), fit = u => u.hp > u.max * .4 && low(u) > 22, byD = p => (a, b) => D(a, p) - D(b, p);
+    const score = u => (u.trait === 'banner' ? 20 : 0) + (u.trait === 'runner' || u.trait === 'pathfinder' ? 8 : 0) + u.swift + u.grit * .5 - u.might * .5 - (isBow(u) ? 15 : 0), holder = mine.find(u => bears(S, u, hid)), thief = foes.find(u => carrying(S, u) === hid), threats = foes.filter(f => flat(f, h) < 27 * e.see + 4 || f === thief), loose1 = h.std.st === 'ground';
+    // Use abilities when they would matter.
+    for (const u of mine) if (S.t > u.ready && Math.random() < .25) { const f = nearFoe(S, u, 9), hurtPals = S.units.filter(v => v.house === hid && D(u, v) < 9 && (v.down || v.hp < v.max * .5)).length, use = { mender: hurtPals > 0, wall: f, banner: f, captain: f, duelist: f, iceblood: f, breaker: f && D(f, u) < 4, hunter: nearFoe(S, u, 22), runner: B.mode === 'raid' && f, pathfinder: f && u.hp < u.max * .5, forager: Math.min(h.food, h.water, h.wood) < 14, firekeeper: B.mode === 'raid' && low(u) < 50 }[u.trait]; if (use) ability(S, u); }
+    if (threats.length || loose1 && Object.keys(S.war).some(k => S.war[k] && k.includes(hid))) {
+      const able = mine.filter(u => fit(u) || flat(u, h) < 12).sort(byD(threats[0] || h.std)).slice(0, threats.length + 2), b = holder || (h.std.st !== 'carried' && [...able].sort((p, q) => score(q) - score(p))[0]); if (b && !holder && b.o.k !== 'std') order(S, b, { k: 'std' });
+      for (const u of able) { if (u === b && (u.o.k === 'std' || u.o.k === 'bind')) continue; if (u === holder) { const d = downFoes.filter(d => D(d, h) < 32).sort(byD(u))[0]; if (d) { order(S, u, { k: 'bind', id: d.id }); continue; } } const t = thief || [...threats].sort(byD(u))[0]; if (t && !(u.o.k === 'attack' && u.o.id === t.id)) order(S, u, { k: 'attack', id: t.id }); }
+      if (B.mode !== 'raid') return;
+    }
+    if (lost && B.mode !== 'raid' && hostile(S, hid, h.std.of)) { B.mode = 'raid'; B.since = 0; B.prey = h.std.of; B.raiders = mine.filter(fit).map(u => u.id); }
+    if (B.mode === 'raid') {
+      B.since += .6; const P = S.house[B.prey], theirs = foes.filter(f => f.house === B.prey), hasLoot = u => { const c = carrying(S, u); return c && c !== hid; }; let R = B.raiders.map(id => get(S, id)).filter(u => u && u.house === hid && !u.down);
+      for (const u of R) if (!fit(u) && !hasLoot(u)) order(S, u, bears(S, u) ? { k: 'plant' } : { k: 'rest' }); R = R.filter(u => fit(u) || hasLoot(u)); B.raiders = R.map(u => u.id); const c = { x: R.reduce((s, u) => s + u.x, 0) / (R.length || 1), z: R.reduce((s, u) => s + u.z, 0) / (R.length || 1) };
+      if (R.length < 2 || foes.filter(f => D(f, c) < 20).length > R.length + 2 || B.since > 200 || !hostile(S, hid, B.prey) || !theirs.length && !downFoes.length && !lost) { for (const u of R) order(S, u, bears(S, u) ? { k: 'plant' } : carrying(S, u) ? { k: 'haul' } : { k: 'rest' }); B.mode = 'work'; B.raiders = []; B.at = 1e9; B.last = S.t; return; }
+      const hauler = R.find(hasLoot), spread = Math.max(...R.map(v => D(c, v)));
+      for (const u of R) { if (['bind', 'steal', 'haul', 'plant'].includes(u.o.k) || u.o.k === 'std' && lost) continue; if (lost && foes.filter(f => D(f, h.std) < 9).length < 2 && D(u, h.std) < 30) { order(S, u, { k: 'std' }); continue; } if (bears(S, u, hid)) { const d = downFoes.filter(d => D(d, u) < 26).sort(byD(u))[0]; if (d) { order(S, u, { k: 'bind', id: d.id }); continue; } }
+        const val = p => D(p, c) + (K.at(p) ? 30 : 0) + (p.house === B.prey ? 0 : 22), t = [...foes].sort((p, q) => val(p) - val(q))[0], s = P.std; if (!hauler && ['home', 'ground'].includes(s.st) && !foes.some(f => D(f, s) < 11) && theirs.length <= 4 && D(u, s) < 45 && u !== holder && hostile(S, hid, B.prey)) { order(S, u, { k: 'steal', house: B.prey }); continue; }
+        if (t && spread > 14 && D(u, t) > 17 && D(u, c) > 9 && u.o.k !== 'attack') { order(S, u, { k: 'move', x: c.x, z: c.z }); continue; } if (t && !(u.o.k === 'attack' && u.o.id === t.id && D(u, t) < 20)) order(S, u, { k: 'attack', id: t.id }); }
+    } else if (B.mode === 'muster') {
+      B.since += .6; const R = B.raiders.map(id => get(S, id)).filter(u => u && u.house === hid && !u.down); if (R.length < 2 || !hostile(S, hid, B.prey)) { B.mode = 'work'; B.raiders = []; B.at = 1e9; return; }
+      if (B.since > 60 || R.every(u => low(u) > 72 && u.hp > u.max * .7)) { B.mode = 'raid'; B.since = 0; if (B.prey === S.me && !S.bothAI && S.house[S.me].works.tower >= 1) say(S, `The watchtower sees ${R.length} ${HOUSES[hid].name} fighters setting out`, h, 'alert'); const p = K.plan(hid).w(0, hid === 'boreas' ? -36 : -21); for (const u of R) if (u.o.k === 'rest') order(S, u, { k: 'move', ...p }); }
+    } else if (S.t > B.at && B.prey && hostile(S, hid, B.prey) && mine.filter(u => u.hp > u.max * .6).length >= 3) {
+      const pool = mine.filter(u => u.hp > u.max * .6), size = Math.min(B.size || 3, pool.length - 1); if (size >= 2) { const b = holder || [...pool].sort((p, q) => score(q) - score(p))[0], rest = pool.filter(u => u !== b).sort((p, q) => stat(q, 'might') - stat(p, 'might')).slice(0, size - 1); B.mode = 'muster'; B.since = 0; B.raiders = [b, ...rest].map(u => u.id); for (const u of rest) order(S, u, { k: 'rest' }); if (!holder && h.std.st === 'home') order(S, b, { k: 'std' }); } else B.at = 1e9;
+    }
+    const crew = mine.filter(u => !B.raiders.includes(u.id));
+    if (downMine.length) { const d = downMine.find(d => !foes.some(f => D(f, d) < 9)), w = u => D(u, d) * (u.trait === 'mender' ? .5 : 1), m = d && crew.filter(fit).sort((p, q) => w(p) - w(q))[0]; if (m && D(m, d) < 60 && !crew.some(u => u.o.k === 'revive')) order(S, m, { k: 'revive', id: d.id }); }
+    if (S.cache && S.t > S.cache.t + 12 && !mine.some(u => u.o.k === 'claim') && D(h, S.cache) < 62 && e.dark < .5) { const u = crew.filter(u => fit(u) && low(u) > 45 && !u.pack).sort((p, q) => q.swift - p.swift)[0]; if (u && !foes.some(f => D(f, S.cache) < 14)) order(S, u, { k: 'claim' }); }
+    const job = Object.keys(h.works).find(w => h.works[w] < 1); if (job && e.dark < .5 && !crew.some(u => u.o.k === 'build')) { const u = crew.filter(u => u.o.k === 'gather' && !u.pack).sort((a, b) => b.craft - a.craft)[0]; if (u) order(S, u, { k: 'build', work: job }); }
+    // One of them goes after meat and skins when nothing is pressing.
+    if (Sim.wild && S.wild && !threats.length && B.mode === 'work' && e.dark < .25 && e.left > 130 && !e.storm && S.t > (B.hunt || 60) && !mine.some(u => u.o.k === 'hunt')) { B.hunt = S.t + rnd(150, 330); const u = crew.filter(u => fit(u) && low(u) > 60 && !u.pack && ['gather', 'idle'].includes(u.o.k) && (isBow(u) || gearOf(u, 'w').reach)).sort((a, b) => (isBow(b) ? 9 : 0) + b.swift - (isBow(a) ? 9 : 0) - a.swift)[0], q = u && Sim.wild.quarry(S, u); if (q && flat(q, h) < 62) order(S, u, { k: 'hunt', id: q.id }); else if (crew.length > 2) { const v = crew.filter(u => u.o.k === 'gather' && !u.pack)[0], n = S.nodes.find(n => n.look === 'hares' && K.ORDER[n.s] === hid); if (v && n && !crew.some(u => u.o.k === 'snare')) order(S, v, { k: 'snare', x: n.x + 6, z: n.z + 4 }); } }
+    kitOut(S, hid, B, mine, crew);
+    for (const u of [...crew, ...labour]) { if (holder === u && u.o.k === 'idle') { order(S, u, { k: 'plant' }); continue; } if (u.o.k !== 'idle' || wantsRest(S, u) || nearFoe(S, u, 13)) continue; order(S, u, e.dark > .6 ? { k: 'rest' } : { k: 'gather', auto: 1 }); }
+  }
+
+  // Used only when the physics engine isn't there: plain movement, bodies kept apart.
+  function drift(S, dt) {
+    const up = S.units.filter(u => !u.down); for (const u of up) { const v = Math.hypot(u.vx, u.vz) * dt; if (v) { const w = u.tl - u.l; u.l = Math.max(0, u.l + (Math.abs(u.grade || 0) > 0 ? clamp(w, -Math.abs(u.grade) * v, Math.abs(u.grade) * v) : w * .2)); } u.x += u.vx * dt; u.z += u.vz * dt; u.kx = u.kz = 0; }
+    for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) { const a = up[i], b = up[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || .01; if (d < .75) { const p = (.75 - d) * .25; a.x -= dx / d * p; a.z -= dz / d * p; b.x += dx / d * p; b.z += dz / d * p; } } for (const u of up) Object.assign(u, bank(u));
+  }
+  const bank = L.bank;
+
+  function step(S, dt, phys) {
+    if (S.over) return; S.t += dt; weather(S, dt); const e = S.e = env(S);
+    for (const id of IDS) { const h = S.house[id], ever = h.works.pyre >= 1, burn = (.035 + .13 * e.dark) * (id === 'hestia' ? .6 : 1) * (ever ? .5 : 1) * (h.works.shed >= 1 ? .75 : 1) * (1 + .3 * e.storm); if (h.works.well >= 1 && count(S, id)) h.water = Math.min(cap(h), h.water + .035 * dt); if (h.works.beds >= 1 && count(S, id)) h.food = Math.min(cap(h), h.food + .03 * dt); h.on = count(S, id) > 0; if (id === 'boreas' && h.on) h.water = Math.min(cap(h), h.water + .02 * dt);
+      if (h.lit) { h.wood = Math.max(0, h.wood - burn * dt); if (h.wood <= 0 && !ever || !h.on) { h.lit = false; if (id === S.me && h.on) say(S, 'The hearth has gone out. Fetch wood', h, 'alert'); } } else if ((h.wood > 3 || ever) && h.on) h.lit = true;
+      const g = h.gate, P = K.plan(id); if (h.on && g.hp < GATE && h.wood > 1 && !S.units.some(u => !u.down && hostile(S, u.house, id) && flat(u, P.gatePos) < 9)) { g.hp = Math.min(GATE, g.hp + (h.works.gate >= 1 ? 5 : 2.5) * dt); h.wood -= .08 * dt; if (g.down && g.hp > 90) { g.down = false; if (id === S.me) say(S, 'Your gate is mended', P.gatePos, 'good'); } }
+      if (h.works.tower >= 1 && (h.tcd = (h.tcd || 0) - dt) < 0) { const p = site(id, 'tower'), t = S.units.filter(u => !u.down && hostile(S, id, u.house) && flat(u, p) < 30 * e.see).sort((a, b) => flat(a, p) - flat(b, p))[0]; if (t) { h.tcd = 3.4; loose(S, { id: 'tower' + id, house: id, x: p.x, z: p.z, l: (p.l || 0) + 5.4, might: 3, swift: 5 }, t); } }
+      if (h.works.den >= 1 && (h.dcd = (h.dcd || 0) - dt) < 0) { h.dcd = 1.6; const t = S.units.filter(u => !u.down && hostile(S, id, u.house) && flat(u, h) < 32 && !K.at(u)).sort((a, b) => flat(a, h) - flat(b, h))[0]; h.hunt = t ? t.id : null; if (t) hurt(S, t, 5, { id: 'pack', house: id, name: 'The pack', might: 2, x: t.x, z: t.z, ghost: 1 }, rnd(0, 6)); } }
+    for (const n of S.nodes) n.amt = Math.min(n.max, n.amt + n.grow * dt * (n.kind === 'food' ? 1.25 - e.m * .19 : 1)); for (const c of S.camps) c.t -= dt; S.camps = S.camps.filter(c => c.t > 0);
+    for (const u of S.units) live(S, u, dt); for (const u of S.units) if (!u.down) { act(S, u, dt); if (!u.chOn) u.ch = 0; } fly(S, dt); if (phys) phys.step(S, dt); else drift(S, dt);
+    const up = S.units.filter(u => !u.down);
+    for (const id of IDS) { const s = S.house[id].std; // standards
+      if (s.st === 'carried') { const u = get(S, s.by), c = S.house[u.house]; s.x = u.x; s.z = u.z; s.l = u.l; if (u.house !== id && flat(u, { x: c.sx, z: c.sz }) < 3.5) { const P = K.plan(u.house), p = P.w(...P.prize); Object.assign(s, { st: 'trophy', by: null, of: u.house, x: p.x, z: p.z, l: 0, held: 0 }); u.o = { k: 'rest' }; renown(S, u.house, 8); say(S, `${HOUSES[u.house].name} flies the captured ${HOUSES[id].name} standard`, c, u.house === S.me ? 'good' : id === S.me ? 'alert' : ''); } }
+      else if (s.st === 'trophy') { const h = S.house[id]; if (!count(S, s.of) || !hostile(S, id, s.of)) Object.assign(s, { st: 'home', x: h.sx, z: h.sz, l: 0 }); else if (count(S, id) && (s.held += dt) >= HOLD) { if (id === S.me && !S.bothAI && !S.refused && count(S, id) > 2) { s.held = 0; S.kneel = s.of; continue; } for (const u of S.units) if (u.house === id) { join(S, u, s.of, 'captive', 25); if (s.of === S.me) S.tally.bound++; } renown(S, s.of, 25); say(S, `House ${HOUSES[id].name} kneels to ${HOUSES[s.of].name}`, h, s.of === S.me ? 'good' : 'alert'); s.held = -1e9; } }
+      else if (s.st === 'ground') { const u = up.filter(u => sworn(u) && D(u, s) < 1.6 && !carrying(S, u) && (u.house === id || hostile(S, id, u.house))).sort((a, b) => D(a, s) - D(b, s))[0]; if (u) { take(S, u, id); if (u.house !== id) order(S, u, { k: 'haul' }); } }
+      else if (s.st === 'moot') { s.moot = (s.moot || 0) + dt; if (s.moot > 30) { s.moot = 0; renown(S, id, 1); } const f = up.find(u => sworn(u) && hostile(S, id, u.house) && flat(u, s) < 2.2); if (f) { Object.assign(s, { st: 'ground', x: 2.2, z: 1.4 }); say(S, `${first(f)} throws down the ${HOUSES[id].name} standard at the Moot`, s, id === S.me ? 'alert' : ''); } } }
+    if (!S.cache && S.t > S.cacheAt && e.dark < .3) { const c = L.CAMPS[Math.random() * 3 | 0], a = Math.atan2(c.z, c.x) + rnd(.36, .62) * (Math.random() < .5 ? -1 : 1), r = rnd(18, 34); S.cache = { ...bank({ x: Math.cos(a) * r, z: Math.sin(a) * r }), n: 22, t: S.t }; say(S, 'A runaway supply sled is coming down the valley', S.cache, 'alert'); }
+    if (S.cache && S.t > S.cache.t + 3) { const c = S.cache, u = up.find(u => D(u, c) < 1.9); if (u) { for (const k of ['food', 'water', 'wood']) give(S, u.house, k, c.n); give(S, u.house, 'iron', 2); say(S, `${first(u)} claims the supply sled for ${HOUSES[u.house].name}`, u, loot(S, u.house)); fx(S, 'up', c); S.cache = null; S.cacheAt = S.t + rnd(500, 900); } }
+    if ((S.seen -= dt) < 0 && !S.bothAI) { S.seen = .4; look(S); for (const g of L.REGIONS) if (!S.found[g.id] && Fog.at(L.SPOT[g.id].x, L.SPOT[g.id].z) === 2) { S.found[g.id] = S.t; renown(S, S.me, 3); S.place = g.id; } for (const q of SECRETS) if (!S.found[q.id]) { const u = S.units.find(u => u.house === S.me && !u.down && flat(u, q) < (u.trait === 'pathfinder' ? 13 : 8) + (gearOf(u, 'c').sight ? 4 : 0)); if (u) { S.found[q.id] = S.t; say(S, `${first(u)} has noticed something`, q, 'good'); } } }
+    for (const id of IDS) if (id !== S.me || S.bothAI) { const B = S.brain[id]; if ((B.think -= dt) <= 0) { B.think = .6; think(S, id); } }
+    // When strangers with weapons reach your walls, whoever is resting or on routine work turns out without being told.
+    if (!S.bothAI && (S.alarm = (S.alarm || 0) - dt) < 0) { S.alarm = .7; const H = S.house[S.me], th = up.filter(f => sworn(f) && hostile(S, S.me, f.house) && !on(S, f, 'hide') && flat(f, H) < 26); if (th.length) { let n = 0; for (const u of up) if (u.house === S.me && sworn(u) && u.hp > u.max * .45 && low(u) > 18 && (u.o.k === 'rest' || u.o.k === 'gather' && u.o.auto || u.o.k === 'idle' || u.o.k === 'build' || u.o.k === 'craft') && flat(u, H) < 55) { const t = th.slice().sort((a, b) => D(a, u) - D(b, u))[0]; u.back = ['gather', 'build', 'craft'].includes(u.o.k) ? { ...u.o } : { k: 'rest' }; u.pack = null; u.bed = false; u.o = { k: 'attack', id: t.id }; n++; } if (n && S.t - (S.rang || -999) > 60) { S.rang = S.t; say(S, 'The bell is ringing. Your people are turning out to defend the walls', H, 'alert'); } } }
+    for (const f of S.fx) f.t += dt; S.fx = S.fx.filter(f => f.t < 1.4); if (!S.bothAI && !count(S, S.me)) S.over = { win: alive(S).sort((a, b) => count(S, b) - count(S, a))[0], how: 'fallen' };
+  }
+  return { wild: null, LIE, done, list, unload, __hurt: hurt, __strike: strike, DAY, NIGHT, CYCLE, DOWN, HOLD, GATE, BAG, IDS, HOUSES, TRAITS, needs, shielded, armed, MODES, TREAT, SECRETS, Fog, newGame, step, order, env, get, stat, armour, gearOf, isBow, on, sworn, bears, carrying, hostile, ally, pair, count, alive, D, flat, low, cond, first, art, spot, bank, chill, nearFoe, say, beside, fx, give, stash, pay, can, cap, renown, trust, xp, equip, unequip, use, ability, oath, release, join, bond, site, shortest, visible, sight, look, room, rnd, pickOne, guard, MOVES, PART, gait: pace, __go: go, __fall: fall, __perish: perish, __spot: spot, __drift: drift };
+})();
+if (typeof module !== 'undefined') module.exports = Sim;
