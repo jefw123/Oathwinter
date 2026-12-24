@@ -44,6 +44,12 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #ctl button[aria-pressed=true]{background:var(--gold);color:#25142d}
 #res{grid-area:res;display:grid;grid-template-columns:repeat(3,1.2fr) 1fr 1fr;gap:4px}
 #res button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:0 4px;border-radius:17px;background:#25142dea;font-weight:800;font-size:17px;font-variant-numeric:lining-nums tabular-nums;box-shadow:inset 0 0 0 1.5px var(--plum3)}
+#res button{position:relative}
+#res.pick button:not(.no)::after{content:"";position:absolute;inset:-1px;border-radius:18px;border:2.5px solid var(--gold);pointer-events:none;opacity:.12;animation:nudge 2.4s ease-in-out infinite;animation-delay:calc(var(--i)*.13s)}
+@keyframes nudge{45%{opacity:1}}
+#res.pick button.on{background:var(--snow);color:#25142d}#res.pick button.on.low{background:#8a231c;color:var(--text)}#res.pick button.on::after{opacity:1;animation:none}
+#res.pick button.no{opacity:.45}
+@media(prefers-reduced-motion:reduce){#res.pick button:not(.no)::after{opacity:.8}}
 #res button>svg{width:18px;height:18px}
 #res button u{width:9px;height:9px;flex:none}
 #res button u svg{width:9px;height:9px;display:block}
@@ -60,12 +66,17 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 @keyframes glow{50%{box-shadow:0 0 0 5px #ffd9a055}}
 #left{position:absolute;left:8px;top:4px;right:122px;display:grid;gap:6px;justify-items:start;pointer-events:none!important}
 #left>*{pointer-events:auto}
-#sides{display:flex;gap:5px}
-#sides button{min-width:54px;min-height:38px;padding:0 11px 0 8px;border-radius:19px;display:flex;align-items:center;gap:5px;font-weight:800;font-size:17px;color:#fff;font-variant-numeric:lining-nums tabular-nums;box-shadow:var(--lift),0 0 0 2px var(--plum)}
-#sides button svg{width:18px;height:18px}
-#sides button.war{box-shadow:0 0 0 2px var(--plum),0 0 0 5px var(--bad)}
-#sides button.pact{box-shadow:0 0 0 2px var(--plum),0 0 0 5px var(--good)}
-#sides button.out{opacity:.4}
+/* The houses live behind your own crest, beside the speed */
+#ctl #bHouses{position:relative;padding:0}
+.crest{width:30px;height:30px;border-radius:50%;background:var(--h,var(--mine));display:grid;place-items:center;color:#fff;flex:none}
+.crest svg{width:18px;height:18px}
+#bHouses.war .crest{box-shadow:0 0 0 2px var(--plum2),0 0 0 4.5px var(--bad)}
+#bHouses.dot::after{content:"";position:absolute;top:4px;right:3px;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--plum2)}
+#pop button.hs{display:grid;grid-template-columns:38px 1fr auto;gap:0 11px;align-items:center;min-height:56px;padding:5px 12px 5px 8px;font-weight:500;min-width:258px}
+#pop .hs .crest{width:38px;height:38px}#pop .hs .crest svg{width:23px;height:23px;color:#fff}
+#pop .hs b{font-weight:800;font-size:18px;line-height:1.1;display:block}#pop .hs small{font-size:14px;line-height:1.15;color:var(--soft);display:block}
+#pop .hs em{font-style:normal;text-align:right;font-size:14px;line-height:1.05;color:var(--soft)}#pop .hs em b{font-size:23px;line-height:1;color:var(--text);font-variant-numeric:lining-nums tabular-nums}
+#pop .hs.war small{color:var(--bad)}#pop .hs.pact small{color:var(--good)}#pop .hs.out{opacity:.5}
 #letter{background:var(--snow);color:#25142d;display:flex;align-items:center;gap:9px;text-align:left;padding:4px 14px 4px 4px;border-radius:12px;max-width:100%;animation:bob 2.4s ease-in-out infinite;box-shadow:0 3px 14px #25142d59}
 #letter canvas{width:46px;height:40px;border-radius:8px;flex:none}
 #letter b{display:block;font:800 21px/1.15 "Grenze Gotisch",Georgia,serif}
@@ -101,12 +112,13 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #cAble{flex:none;max-width:44%;background:var(--mine);position:relative;overflow:hidden;font-weight:800;font-size:15px;line-height:1.08;display:flex;align-items:center;gap:6px;padding:0 12px 0 9px;border-radius:12px;box-shadow:var(--lift)}
 #cAble i{position:absolute;inset:0 auto 0 0;width:var(--v,0%);background:#0006}
 #cAble>:not(i){position:relative}
-#cmd{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px 6px 5px}
+#cmd{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 6px 5px}
 #cmd button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;font-weight:700;min-height:44px;padding:3px 1px;line-height:1.02;box-shadow:var(--lift)}
 #cmd button svg{width:18px;height:18px;color:var(--gold)}
-#cmd button[hidden]{display:none}#cmd.many{grid-template-columns:repeat(3,1fr)}#cmd.war{grid-template-columns:repeat(4,1fr)}#cmd.war #c-fight{grid-column:span 2}
+#cmd button[hidden]{display:none}#cmd #c-fight{grid-column:span 2}#cmd.many,#cmd.six{grid-template-columns:repeat(3,1fr)}#cmd.war{grid-template-columns:repeat(4,1fr)}#cmd.many #c-fight{grid-column:auto}
 #cmd button.on{background:var(--snow);color:#25142d}
 #cmd button.on svg{color:var(--mine)}
+#app:not(.people) #roster{display:none}
 #roster::-webkit-scrollbar{display:none}
 #roster{display:flex;gap:4px;padding:3px 8px 4px;overflow-x:auto;scrollbar-width:none;justify-content:safe center;touch-action:pan-x}
 #bAll{flex:none;width:46px;padding:0;font-size:14px;font-weight:700;position:sticky;left:-8px;z-index:1;box-shadow:0 0 0 3px var(--plum)}
@@ -137,17 +149,17 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #gods button{padding:3px 1px 6px;min-height:0;font-size:14px;font-weight:700;line-height:1.1;display:grid;justify-items:center;gap:3px;border-radius:12px;box-shadow:inset 0 -3px 0 var(--h)}
 #gods canvas{width:50px;height:44px;border-radius:9px;background:var(--plum3)}
 #sky .pri{min-height:50px;font-size:18px}
-.sky #bar,.sky #cmd,.sky #roster,.sky #tabs,.sky #res,.sky #sides,.sky #mini,.sky #side{display:none!important}
+.sky #bar,.sky #cmd,.sky #roster,.sky #tabs,.sky #res,.sky #mini,.sky #side{display:none!important}
 .sky #left{right:8px}
 @media(min-width:820px){#app:not(.land) #top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 12px 12px}#app:not(.land) #res{display:flex;order:1;gap:6px}#app:not(.land) #res button{padding:0 14px}#app:not(.land) #ctl{order:2}#app:not(.land) #day,#app:not(.land) #ctl{flex:none}.sky #ctl{margin-left:auto}}
 </style>
 <div id="hud">
   <header id="top">
     <button id="day" aria-label="Time and weather"><span class="ring"></span><span><b></b><small></small></span></button>
-    <div id="ctl"><button id="bSpeed" aria-label="Game speed">1×</button><button id="bPause" aria-label="Pause"></button><button id="bFull" aria-label="Full screen"></button><button id="bHelp" aria-label="Menu and help"></button></div>
+    <div id="ctl"><button id="bHouses" aria-haspopup="true"></button><button id="bSpeed" aria-label="Game speed">1×</button><button id="bPause" aria-label="Pause"></button><button id="bFull" aria-label="Full screen"></button><button id="bHelp" aria-label="Menu and help"></button></div>
     <div id="res"></div></header>
   <div id="mid">
-    <div id="left"><div id="sides"></div><button id="letter" hidden><canvas></canvas><span><b></b><small></small></span></button><div id="log" aria-live="polite"></div></div>
+    <div id="left"><button id="letter" hidden><canvas></canvas><span><b></b><small></small></span></button><div id="log" aria-live="polite"></div></div>
     <canvas id="mini" role="button" tabindex="0" aria-label="Open the map"></canvas>
     <div id="side"><button id="bOly"></button><button id="bIdle" hidden></button></div>
     <div id="flag" hidden></div><div id="stay" hidden><span></span><button>Stop it</button></div><div id="pop" hidden></div>
@@ -356,8 +368,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .land #res button{min-height:32px;padding:0 9px;font-size:16px}
 .land #ctl{order:2;margin-left:auto}.land.open #sky{visibility:hidden}.land #ctl button{min-height:36px}
 .land #mid{position:absolute;inset:44px 0 0}
-.land #left{left:calc(var(--l) + 66px);top:2px;right:44%}
-.land #sides button{min-height:34px;min-width:50px;font-size:16px}
+.land #left{left:calc(var(--l) + 2px);top:2px;right:44%}.land.people #left{left:calc(var(--l) + 66px)}
 .land #log button{max-width:340px;font-size:14px;padding:4px 10px 4px 7px}
 .land #mini{top:2px;right:var(--r);width:88px;height:88px}
 .land #side{top:2px;right:calc(var(--r) + 98px)}
@@ -379,7 +390,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .land #cmd{position:absolute;right:var(--r);bottom:calc(max(4px,var(--sb)) + 55px);width:326px;gap:4px;padding:0}
 .land #cmd button{min-height:44px;font-size:14px;flex-direction:column;gap:1px;background:#382042f5}
 .land #cmd button.on{background:var(--snow)}
-.land #bar{position:absolute;left:calc(var(--l) + 68px);right:calc(var(--r) + 298px);bottom:max(4px,var(--sb));padding:0;gap:5px}
+.land:not(.people) #bar{left:calc(var(--l) + 2px)}.land #bar{position:absolute;left:calc(var(--l) + 68px);right:calc(var(--r) + 298px);bottom:max(4px,var(--sb));padding:0;gap:5px}
 .land #who{min-height:48px;max-height:48px;overflow:hidden;background:#25142df0;border-radius:14px;padding:2px 8px;font-size:14px;gap:8px}
 .land #who .ic{width:32px;height:32px}.land #who strong{font-size:16px}.land #who small{font-size:14px}.land #who em.b{padding:7px 12px}
 .land #cAble{max-width:46%;font-size:14px;border-radius:14px}

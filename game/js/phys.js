@@ -78,7 +78,7 @@ const dx = x / sp, dz = z / sp;
       const q = Math.hypot(x, z) || 1; x = x / q * sp * k; z = z / q * sp * k;
       m.stuck = Math.hypot(v.x, v.z) < sp * k * .2 ? m.stuck + H : 0; if (m.stuck > .7) { m.stuck = 0; m.dodge = inside ? .7 : 1.1; m.side = Math.random() < .5 ? 1 : -1; }
       if ((m.wt = (m.wt || 0) + H) > 1.5) { const still = Math.hypot(p.x - (m.tx ?? 1e9), p.z - (m.tz ?? 1e9)) < .4; m.wt = 0; m.tx = p.x; m.tz = p.z; m.tries = still ? (m.tries || 0) + 1 : 0; // a caught heel: step clear, back onto the route
-        if (inside && m.tries > 1) { const P = K.plan(inside), n = P.nodes[K.nearest(P, u)], d = Math.hypot(n.x - p.x, n.z - p.z), q = Math.min(1, 1 / (d || 1)); m.tries = 0; if (u.nav) u.nav.at = n.id; m.b.setTranslation(v3(p.x + (n.x - p.x) * q, L.y(n.x, n.z) + n.l + .95, p.z + (n.z - p.z) * q), true); } }
+        if (inside && m.tries > 1) { const P = K.plan(inside), n = P.nodes[K.nearest(P, u)], d = Math.hypot(n.x - p.x, n.z - p.z), q = Math.min(1, 1 / (d || 1)); m.tries = 0; if (u.nav) { u.nav.at = n.id; u.nav.ox = u.nav.oz = 0; } m.b.setTranslation(v3(p.x + (n.x - p.x) * q, L.y(n.x, n.z) + n.l + .95, p.z + (n.z - p.z) * q), true); } }
     } else { m.stuck = 0; m.wt = 0; m.tx = null; }
     if (inside) for (const o of S.units) { if (o === u || o.down || Math.abs(o.l - u.l) > .7) continue; const ox = p.x - o.x, oz = p.z - o.z, d = Math.hypot(ox, oz); if (d < .62 && d > .001) { const k = (.62 - d) * (sp > .1 ? 1.5 : .5), q = 1 / d; x += (ox * q + (sp > .1 ? -z / sp * .7 : 0)) * k; z += (oz * q + (sp > .1 ? x / sp * .7 : 0)) * k; } }
     const wet = !high && ground < L.WL, ice = ices.some(n => (n.x - p.x) ** 2 + (n.z - p.z) ** 2 < n.r * n.r), mu = ice ? .22 : wet ? .6 : .65; // boots on lake ice, on wet stone, on packed snow
@@ -94,7 +94,7 @@ const dx = x / sp, dz = z / sp;
   }
   function tick(S) {
     for (const u of S.units) { let m = men.get(u.id) || body(u); if (u.down) { if (m.b.isEnabled()) m.b.setEnabled(false); } else { if (!m.b.isEnabled()) { m.b.setEnabled(true); m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + u.l + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); drop(u.id); } const within = !!K.at(u); if (m.h !== u.house || m.within !== within) { m.h = u.house; m.within = within; m.c.setCollisionGroups(within ? who(u) & ~UN : who(u)); } drive(S, u, m); shove(m); } }
-    for (const h in gate) { const o = S.house[h].gate, shut = !o.down && S.t - o.pass > .7; if (gate[h].isEnabled() !== shut) gate[h].setEnabled(shut); }
+    for (const h in gate) { const shut = Sim.barred(S, h); if (gate[h].isEnabled() !== shut) gate[h].setEnabled(shut); }
     for (const r of rags.values()) for (const k in r.parts) { const s = SEG[k]; water(r.parts[k], s.half ? s.half * 2 + s.r : .2, s.r || s.ball, s.mass * r.M); }
     for (const b of bits) for (const k in b.parts) { const p = b.parts[k]; if (!p.isSleeping()) { water(p, .3, .06, 2); wake(p.translation()); } }
     for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }

@@ -17,7 +17,7 @@ const Duo = (() => {
 
   /* ---- What has changed ---- */
   const TOP = ['v', 'kit', 'mode', 'nights', 'house', 'units', 'dead', 'nodes', 'arrows', 'cache', 'camps', 'brain', 'war', 'pact', 'rel', 'bond', 'snow', 'moot', 'wx', 'wild', ...Sim.SEAT.filter(k => !['seen', 'gone', 'maimed', 'searched', 'arrived', 'place', 'finder', 'alarm', 'fighting'].includes(k))];
-  const SKIP = { unit: new Set('nav kx kz brake tl left grade chOn ore leapt went back hop push combo wd wa'.split(' ')), saga: new Set('queue said talkIn camp half pol last'.split(' ')), gods: new Set('q hits news slow chat move lastHit seenWar'.split(' ')), brain: new Set('think at since make hunt raiders gave'.split(' ')), beast: new Set('nx t hw hu wx wz tx tz'.split(' ')), wild: new Set('tk hk jg n news'.split(' ')), mv: new Set() }, NONE = new Set();
+  const SKIP = { unit: new Set('nav kx kz brake tl left grade chOn ore leapt went back hop push combo wd wa hd sp ht'.split(' ')), saga: new Set('queue said talkIn camp half pol last'.split(' ')), gods: new Set('q hits news slow chat move lastHit seenWar'.split(' ')), brain: new Set('think at since make hunt raiders gave'.split(' ')), beast: new Set('nx t hw hu wx wz tx tz'.split(' ')), wild: new Set('tk hk jg n news'.split(' ')), mv: new Set() }, NONE = new Set();
   const KIND = { units: 'unit', dead: 'unit', A: 'beast', saga: 'saga', gods: 'gods', wild: 'wild', brain: 'brains', mv: 'mv' }, FINE = { snow: 3, vx: 1, vz: 1, food: 1, water: 1, heat: 1, wood: 1, trust: 1, hp: 1, amt: 0, grow: 3, xp: 0, joy: 0, held: 0, tcd: 0, dcd: 0, warmed: 0, t: 2, cd: 1, hurt: 1, swing: 1, grace: 1, shadow: 1, wr: 1, down: 1 };
   const num = (k, x) => { if (k === 'cd' || k === 'hurt' || k === 'swing' || k === 'tcd' || k === 'dcd') x = Math.max(-1, x); if (!Number.isFinite(x)) return x > 0 ? 1e9 : x < 0 ? -1e9 : 0; const f = FINE[k], m = f === 0 ? 1 : f === 1 ? 10 : f === 3 ? 1000 : 100; return Math.round(x * m) / m; };
   const refs = new WeakMap(), plain = x => x !== null && typeof x === 'object', keyed = a => a.length > 0 && plain(a[0]) && a[0].id !== undefined && plain(a[a.length - 1]) && a[a.length - 1].id !== undefined;
@@ -66,7 +66,7 @@ const Duo = (() => {
   let seq = 0; const waits = new Map();
   // Do something. The answer comes straight back when the match runs here, and a moment later when it runs on the other phone.
   function act(name, args, then) { if (role === 'guest' && phase === 'play') { const i = ++seq; if (then) waits.set(i, then); send({ k: 'a', i, n: name, v: args }); return; } const r = ACTS[name](Game.S, ...args); if (then) then(r); return r; }
-  const own = { order: Sim.order, ability: Sim.ability }, hook = on => { Sim.order = on ? (S, u, o) => act('order', [u.id, o]) : own.order; Sim.ability = on ? (S, u) => { act('ability', [u.id]); return true; } : own.ability; };
+  const own = { order: Sim.order, ability: Sim.ability }, hook = on => { Sim.order = on ? (S, u, o) => { if (!Sim.may(u, o)) return false; act('order', [u.id, o]); return true; } : own.order; Sim.ability = on ? (S, u) => { act('ability', [u.id]); return true; } : own.ability; };
 
   /* ---- The phone that joined ---- */
   const track = new Map(); let top = 0, clk = 0, eyes = 0;

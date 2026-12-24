@@ -216,6 +216,7 @@ const FEMALE = new Set([0, 3, 5, 8, 9, 10, 13, 15, 17]), ear = (x, z) => ({ v: d
 const snd = (k, p, v = 1, o = {}) => { const e = ear(p.x, p.z); return Music.play(k, e.v * v, { pan: e.pan, ...o }); }, voice = (u, m, f) => u && FEMALE.has(u.look) ? f : m, whoIs = id => id && id[0] === '@' ? null : Sim.get(S, id) || (S.dead || []).find(u => u.id === id);
 Folk.on.step = (u, v, inside) => { if (cam.d < 42) snd('step', u, (inside ? .16 : .26) * (v > 2.4 ? 1.5 : 1), { gap: .06, vary: .25 }); };
 Folk.on.scoop = u => snd('water', u, .5);
+Castle.onGate = (p, open) => { if (playing) snd('gate', p, open ? .16 : .34, { r: open ? 1.3 : .82, gap: .5 }); };
 Folk.on.arc = (u, M, tool, st, rage) => Fury.arc(u, M, tool, st, rage);
 Folk.on.drip = (x, y, z) => { Fury.spurt(x, y, z, Math.random() * TAU, 2, 1.1); if (Math.random() < .3) Fury.splat(x, z, .10 + Math.random() * .12); };
 Folk.on.chop = u => { const v = dist(u.x, u.z); if (!snd('chop', u, .8)) { Music.noise(1900, .09, .35 * v, 'bandpass'); Music.beep(150, .07, 'square', .05 * v, 90); } for (let i = 0; i < 4; i++) World.puff({ x: u.x + Math.cos(u.at || 0) * .8, y: L.y(u.x, u.z) + 1, z: u.z + Math.sin(u.at || 0) * .8, vx: (Math.random() - .5) * 3, vy: 1.5 + Math.random(), vz: (Math.random() - .5) * 3, buoy: -7, life: .7, size: .07, grow: 0, a: 1, c: [.85, .66, .42], w: .1, drag: .3 }); };

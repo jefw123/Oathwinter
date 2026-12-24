@@ -167,6 +167,25 @@ const Keep = (() => {
   // Which stronghold a point is in, counting the causeway up the crag.
   function at(p) { for (let s = 0; s < 3; s++) { const c = L.CAMPS[s], dx = p.x - c.x, dz = p.z - c.z, d = dx * dx + dz * dz; if (d < RK * RK) return ORDER[s]; if (s === 1 && d < 1100) { const a = dx * c.r.x + dz * c.r.z, b = dx * c.o.x + dz * c.o.z; if (Math.abs(a) < 2.8 && b < 0 && b > -28.5) return 'boreas'; } } return null; }
   function nearest(p, q) { let b = 0, bd = 1e9; const l = q.l || 0; for (const n of p.nodes) { const dl = Math.abs(n.l - l), d = Math.hypot(n.x - q.x, n.z - q.z) + dl * (dl > .2 ? 7 : 1.5); if (d < bd) { bd = d; b = n.id; } } return b; }
-  return { ORDER, plan, at, nearest, RK, Builder };
+  /* The floors as they can really be walked: every storey as squares of 20 cm, shut where a wall, a post or a railing stands, or where there is no floor.
+     With this, somebody crossing a yard or a hall goes straight for the furthest stop they can see, instead of walking from post to post. */
+  const FC = .2, FH = 18.8, FN = Math.ceil(FH * 2 / FC);
+  function floors(P) {
+    if (P.floor) return P.floor; const lv = [...new Set(P.nodes.filter(n => !/^(s|ws|st)\d/.test(n.room) && n.room !== 'br' && !n.out).map(n => Math.round(n.l * 20) / 20))].sort((a, b) => a - b), bad = lv.map(() => new Uint8Array(FN * FN)), sup = lv.map(l => l < .1 ? null : new Uint8Array(FN * FN)), Q = P.B.solid, cell = v => Math.floor((v + FH) / FC);
+    for (let i = 0; i < Q.length; i += 3) { const A = Q[i], B = Q[i + 1], C = Q[i + 2], u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], up = n[1] / (Math.hypot(...n) || 1) > .7, m = Math.max(1, Math.ceil(Math.max(Math.hypot(...u), Math.hypot(...v), Math.hypot(B[0] - C[0], B[1] - C[1], B[2] - C[2])) / .15));
+      for (let p = 0; p <= m; p++) for (let q = 0; q <= m - p; q++) { const s = p / m, t = q / m, x = cell(A[0] + u[0] * s + v[0] * t), y = A[1] + u[1] * s + v[1] * t, z = cell(A[2] + u[2] * s + v[2] * t); if (x < 0 || z < 0 || x >= FN || z >= FN) continue; const c = z * FN + x; for (let k = 0; k < lv.length; k++) { const h = y - lv[k]; if (h > .3 && h < 1.6) bad[k][c] = 1; else if (up && sup[k] && h > -.3 && h <= .3) sup[k][c] = 1; } } }
+    const near = []; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.hypot(a, b) * FC < .36) near.push(a * FN + b);
+    const ok = lv.map((l, k) => { const o = new Uint8Array(FN * FN); for (let c = FN * 3; c < FN * (FN - 3); c++) { let y = 1; for (const d of near) if (bad[k][c + d] || sup[k] && !sup[k][c + d]) { y = 0; break; } o[c] = y; } return o; });
+    return P.floor = { lv, ok };
+  }
+  const local = (P, p) => { const c = L.CAMPS[P.s], x = p.x - c.x, z = p.z - c.z; return [x * c.r.x + z * c.r.z, x * c.o.x + z * c.o.z]; };
+  // Is it a clear walk from one point to another on the same floor? `things` are round obstacles [a, b, radius]. The last bit may be tight: seats and stores are against walls.
+  function clear(P, l, A, B, things, slack = .15) {
+    const F = floors(P), k = F.lv.findIndex(q => Math.abs(q - l) < .09); if (k < 0) return false; const [a, b] = local(P, A), [c, e] = local(P, B), da = c - a, db = e - b, d = Math.hypot(da, db); if (d < .05) return true; const n = Math.ceil(d / .16), ok = F.ok[k];
+    for (let i = 1; i <= n; i++) { const t = i / n; if (t * d < .3 || d - t * d < slack) continue; const x = Math.floor((a + da * t + FH) / FC), z = Math.floor((b + db * t + FH) / FC); if (x < 0 || z < 0 || x >= FN || z >= FN || !ok[z * FN + x]) return false; }
+    if (things) for (const [x, z, r] of things) { const f = Math.max(0, Math.min(1, ((x - a) * da + (z - b) * db) / (d * d))), g = Math.hypot(a + da * f - x, b + db * f - z); if (g < r && d - f * d > slack && Math.hypot(a - x, b - z) > g + .05) return false; }
+    return true;
+  }
+  return { ORDER, plan, at, nearest, clear, floors, local, RK, Builder };
 })();
 if (typeof module !== 'undefined') module.exports = Keep;
