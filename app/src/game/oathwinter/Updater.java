@@ -15,7 +15,8 @@ import org.json.JSONObject;
  * If a new version fails to start three times running, the app goes back to the copy it shipped with.
  */
 final class Updater {
-    static final int SHELL = 2;
+    static final int SHELL = 3;
+    static final String NAME = "1.2";
     static String FROM = "https://raw.githubusercontent.com/jefw123/Oathwinter/";
     private static final String BRANCH = "main";
     private static final long MAX = 40L * 1024 * 1024;
@@ -29,7 +30,7 @@ final class Updater {
     }
 
     private final Context ctx; private final File dir, blobs, active, next; private final SharedPreferences prefs; private final News news;
-    private volatile Set_ shipped, now; private volatile String state = "ok", notes = "", shellUrl = null; private volatile int pct = 0, nextV = 0; private volatile boolean busy = false; private volatile long checked = 0;
+    private volatile Set_ shipped, now; private volatile String state = "ok", notes = "", shellUrl = null, why = ""; private volatile int pct = 0, nextV = 0; private volatile boolean busy = false; private volatile long checked = 0;
 
     Updater(Context c, News n) {
         ctx = c.getApplicationContext(); news = n; dir = new File(ctx.getFilesDir(), "up"); blobs = new File(dir, "b"); blobs.mkdirs();
@@ -78,17 +79,17 @@ final class Updater {
     String info() {
         try {
             JSONObject o = new JSONObject(); Set_ s = now == null ? shipped : now;
-            o.put("v", s.v); o.put("state", state); o.put("pct", pct); o.put("notes", notes); if (nextV > 0) o.put("next", nextV); if (shellUrl != null) o.put("shell", true); o.put("app", SHELL); return o.toString();
+            o.put("v", s.v); o.put("state", state); o.put("pct", pct); o.put("notes", notes); if (nextV > 0) o.put("next", nextV); if (shellUrl != null) o.put("shell", true); o.put("app", SHELL); o.put("name", NAME); if ("offline".equals(state)) o.put("why", why); return o.toString();
         } catch (Exception e) { return "{}"; }
     }
 
     String shell() { return shellUrl; }
 
-    void checkIfStale() { if (System.currentTimeMillis() - checked > 45 * 60 * 1000L) check(); }
+    void checkIfStale() { if (System.currentTimeMillis() - checked > 10 * 60 * 1000L) check(); }
 
     synchronized void check() {
         if (busy) return; busy = true; checked = System.currentTimeMillis(); if (!"ready".equals(state)) set("checking");
-        Thread t = new Thread("updates") { public void run() { try { look(); } catch (Exception e) { set(next.exists() ? "ready" : "offline"); checked = 0; } finally { busy = false; } } }; t.setPriority(Thread.MIN_PRIORITY); t.start();
+        Thread t = new Thread("updates") { public void run() { try { look(); } catch (Exception e) { why = e instanceof java.net.UnknownHostException ? "no internet" : String.valueOf(e.getMessage()); set(next.exists() ? "ready" : "offline"); checked = 0; } finally { busy = false; } } }; t.setPriority(Thread.MIN_PRIORITY); t.start();
     }
 
     private void set(String s) { state = s; news.changed(); }

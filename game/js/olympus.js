@@ -85,7 +85,7 @@ const Olympus = (() => {
   /* ---- Every frame ---- */
   let pawnT = 0, lastN = -1, castT = null; const where = {}, dirV = V(0, 0, 0);
   function update(S, dt, cam, cam3, seen, playing) {
-    if (!built) return; const t = U.uTime.value, G0 = S.gods, below = cam3.position.y < O.y - 30, want = aloft || below ? 1 : 0; uVis.value += (want - uVis.value) * Math.min(1, dt * (below || aloft ? 30 : 6)); if (Math.abs(want - uVis.value) < .01) uVis.value = want; const on = uVis.value > .01; root.visible = on; uWarm.value = .10 + .24 * U.uNight.value + .10 * (S.wx.cover || 0); glow.visible = on; glow.material.opacity = uVis.value * (.10 + .34 * U.uNight.value) * (aloft ? .35 : 1); if (castT !== aloft) { castT = aloft; for (const o of solids) o.castShadow = aloft; walkers.castShadow = trays.castShadow = aloft; }
+    if (!built) return; const t = U.uTime.value, G0 = S.gods, below = playing && cam3.position.y < O.y - 30, want = aloft || below ? 1 : 0; uVis.value += (want - uVis.value) * Math.min(1, dt * (below || aloft ? 30 : 6)); if (Math.abs(want - uVis.value) < .01) uVis.value = want; const on = uVis.value > .01; root.visible = on; uWarm.value = .10 + .24 * U.uNight.value + .10 * (S.wx.cover || 0); glow.visible = on; glow.material.opacity = uVis.value * (.10 + .34 * U.uNight.value) * (aloft ? .35 : 1); if (castT !== aloft) { castT = aloft; for (const o of solids) o.castShadow = aloft; walkers.castShadow = trays.castShadow = aloft; }
     const show = playing && G0 && G0.show, near = on && aloft;
     if (!G0) { clouds.visible = on; for (let i = 1; i < 9; i++) uA.value[i].w = 0; servants(t, near, false); return; }
     // seats over the fight: far side from you, near the top of the picture, in a shallow bow

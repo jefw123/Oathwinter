@@ -261,21 +261,31 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <section id="atlas" class="sheet dim" hidden><div><canvas></canvas><aside><p id="aKey"></p><p class="soft">Tap anywhere to go there</p><button id="aX">Close map</button></aside></div></section>
 
 <style>
-#start h1{font-size:clamp(52px,14vw,76px);margin-top:-8px}
-#start header p{font-size:17px;line-height:1.28;color:var(--soft);margin-top:3px}
+#start{touch-action:none;display:block;--fl:0px;--fr:100%;--fm:50%}
+#start>*{z-index:1}#start::before,#start::after{content:"";position:absolute;z-index:0;inset:0 0 auto;height:44%;background:linear-gradient(#25142da6,#25142d66 50%,#25142d00);pointer-events:none;transition:opacity .5s}
+#start::after{inset:auto 0 0;height:44%;background:linear-gradient(#25142d00,#25142dd9 62%,#25142d)}
+#ttl{position:absolute;inset:calc(var(--st) + 26px) 0 auto;text-align:center;pointer-events:none;transition:opacity .35s,transform .5s}
+#ttl h1{font-size:min(35vw,19vh);line-height:.74;letter-spacing:-.012em;padding-bottom:.12em}
+#ttl h1 span{display:block;background:linear-gradient(#fff 22%,#ffe9cd 48%,#ffb46b 74%,#e2603a 96%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #170b1d) drop-shadow(0 5px 20px #170b1dcc);padding:0 .06em .13em;margin-bottom:-.13em}
+#ttl p{font-size:18px;font-weight:700;margin-top:4px;text-shadow:0 1px 6px #170b1d,0 0 2px #170b1d}
+#start.picked #ttl,#start.picked #pick{opacity:0;visibility:hidden;transform:translateY(-14px)}#start.picked::after{opacity:0}#start.picked::before{opacity:.35}
+.arr{position:absolute;top:calc(var(--fm) - 32px);left:calc(var(--fl) + 10px);width:64px;height:64px;border-radius:50%;background:#25142dd9;display:grid;place-items:center;padding:0;box-shadow:0 0 0 2.5px var(--c,var(--gold)),0 4px 18px #170b1d99;transition:top .4s,left .4s}
+#hR{left:calc(var(--fr) - 74px)}.arr svg{width:28px;height:28px}.arr:active{background:var(--snow);color:#25142d}
+#pick{position:absolute;inset:auto 14px calc(10px + var(--sb));display:grid;gap:9px;max-width:480px;margin:0 auto;transition:opacity .3s,transform .4s}
+#hCard{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:13px;text-align:left;background:var(--mine);border-radius:18px;padding:11px 15px 11px 13px;min-height:78px;box-shadow:var(--lift),0 6px 24px #170b1d99;transition:background .5s}
+#hCard svg{width:42px;height:42px}#hCard b{display:block;font:800 36px/.95 "Grenze Gotisch",Georgia,serif}#hCard small{display:block;font-size:16px;font-weight:700;line-height:1.15;margin-top:2px}#hCard em{font-style:normal;font-weight:800;font-size:17px;display:flex;align-items:center;gap:7px}#hCard em svg{width:19px;height:19px;transform:scaleX(-1)}
+#pips{display:flex;justify-content:center;gap:7px}#pips i{width:9px;height:9px;border-radius:5px;background:var(--soft);opacity:.55;transition:width .3s}#pips .on{width:28px;opacity:1;background:var(--text)}
+#bResume{background:var(--snow);color:#25142d;font-weight:800;font-size:19px;min-height:56px;border-radius:15px;box-shadow:0 6px 24px #170b1d80;line-height:1.1}#bResume small{display:block;font-size:15px;font-weight:600}
+#opts{position:absolute;inset:auto 0 0;animation:rise .25s ease-out}#opts[hidden]{display:none}
+#opts header{display:flex;align-items:center;gap:10px}#opts h2{font-size:40px}#oX{width:46px;min-height:46px;padding:0;display:grid;place-items:center;border-radius:50%}#oX svg{width:22px;height:22px}#oI svg{width:34px;height:34px;display:block;color:var(--gold)}
 .box{background:var(--plum);padding:18px 16px calc(14px + var(--sb));max-height:72%;display:flex;flex-direction:column;gap:12px;border-radius:22px 22px 0 0;box-shadow:0 -8px 34px #170b1d80}
 .body{overflow-y:auto;display:grid;gap:10px;align-content:start}
-.houses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-#gift{font-size:16px;line-height:1.3;min-height:5.3em}
+#gift{font-size:17px;line-height:1.32;min-height:5.3em}#gift b{display:block;font-size:18px}
 #gift b{font-weight:800}
-.houses button{padding:10px 4px 11px;border-radius:14px;opacity:.72;box-shadow:var(--lift)}
-.houses button[aria-checked=true]{opacity:1;box-shadow:inset 0 0 0 3px var(--text)}
-.houses h2{font-size:24px;display:grid;justify-items:center;gap:3px}
-.houses h2 svg{width:30px;height:30px}
 .go{display:flex;gap:8px}
 .go button{flex:1;font-weight:800;font-size:18px;min-height:54px;line-height:1.1;border-radius:14px;box-shadow:var(--lift)}
 .go small{display:block;font-size:14px;font-weight:500}
-@media(min-width:820px){#start{flex-direction:row;justify-content:flex-start;pointer-events:none}#start .box{pointer-events:auto;width:470px;max-height:none;height:100%;padding:28px 26px;border-radius:0}#start .body{flex:0 1 auto}}
+@media(min-width:820px){#ttl h1{font-size:min(17vw,24vh)}#ttl h1 span{display:inline-block}#ttl h1 span+span{margin-left:-.06em}#opts{width:470px;height:100%;max-height:none;border-radius:0 22px 22px 0;padding:28px 26px}#opts .body{flex:0 1 auto}#ttl p{font-size:21px}}
 .dim{background:#170b1dd9;justify-content:center;align-items:center;padding:calc(12px + var(--st)) 12px calc(12px + var(--sb))}
 .box2{background:var(--plum);border-radius:20px;padding:18px;max-width:520px;width:100%;max-height:100%;overflow-y:auto;display:grid;gap:14px;box-shadow:inset 0 0 0 1.5px var(--plum3)}
 .box2 h2{font-size:38px}
@@ -301,13 +311,15 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 #load{background:var(--plum);justify-content:center;align-items:center;gap:12px;text-align:center;padding:20px;z-index:9}
 #load h1{font-size:64px}#load i{display:block;width:220px;height:6px;border-radius:3px;background:var(--plum3);overflow:hidden}#load i::before{content:"";display:block;height:100%;width:var(--p,4%);background:var(--gold);transition:width .3s}
 </style>
-<section id="start" class="sheet"><div class="box">
-  <header><h1>Oathwinter</h1><p>One long winter, three houses, and something with wings by your door. Keep your people alive, and decide what kind of house you are.</p></header>
-  <div class="body"><div class="houses" role="radiogroup" aria-label="Your house"></div><p id="gift"></p>
-    <div class="seg" id="sLen" role="radiogroup" aria-label="How long"></div><div class="seg" id="sMode" role="radiogroup" aria-label="How hard"></div></div>
-  <div class="go"><button id="bResume" class="pri" hidden></button><button id="bBegin" class="pri">Begin</button></div>
-  <div class="foot"><button id="bMove" class="lnk">Move a winter from another device</button><button id="bVer" class="lnk" hidden></button></div>
-</div></section>
+<section id="start" class="sheet">
+  <header id="ttl"><h1 aria-label="Oathwinter"><span aria-hidden="true">Oath</span><span aria-hidden="true">winter</span></h1><p>One long winter. Three houses.</p></header>
+  <button id="hL" class="arr" aria-label="Previous house"></button><button id="hR" class="arr" aria-label="Next house"></button>
+  <div id="pick"><button id="hCard"></button><div id="pips" aria-hidden="true"></div><button id="bResume" hidden></button>
+    <div class="foot"><button id="bMove" class="lnk">Move a winter from another device</button><button id="bVer" class="lnk" hidden></button></div></div>
+  <div id="opts" class="box" hidden role="dialog" aria-label="Your house"><header><button id="oX" aria-label="Back to the houses"></button><i id="oI"></i><h2 id="oN"></h2></header>
+    <div class="body"><p id="gift"></p><div class="seg" id="sLen" role="radiogroup" aria-label="How long"></div><div class="seg" id="sMode" role="radiogroup" aria-label="How hard"></div></div>
+    <div class="go"><button id="bBegin" class="pri">Begin</button></div></div>
+</section>
 <section id="help" class="sheet dim" hidden><div class="box2" role="dialog" aria-label="Menu and help"><h2>Menu</h2>
   <div class="in"><div class="set" id="sets"></div><h3 class="sub">How to play</h3><div id="rules"></div></div>
   <div class="go"><button id="bQuit">Save and leave</button><button id="bClose" class="pri">Back to the valley</button></div></div></section>
@@ -319,7 +331,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 #move{z-index:8}#mText{width:100%;font:500 14px/1.3 ui-monospace,Menlo,monospace;background:var(--ink);color:var(--soft);border:0;border-radius:12px;padding:10px;resize:none;-webkit-user-select:text;user-select:text;word-break:break-all}
 .lnk{background:none!important;box-shadow:none!important;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font-size:15px;min-height:40px;justify-self:center;margin:0 auto}
 .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:0 22px;margin:-6px 0 -4px}.foot .lnk{margin:0}.lnk[hidden]{display:none}.lnk.now{color:var(--gold);font-weight:800}
-.land .foot{flex-wrap:nowrap;margin:-4px 0 -6px;gap:0 14px}.land .foot .lnk{min-height:34px;font-size:14px;white-space:nowrap}.land.menu #start header p{display:none}
+.land .foot{flex-wrap:nowrap;margin:-4px 0 -6px;gap:0 14px}.land .foot .lnk{min-height:34px;font-size:14px;white-space:nowrap}
 .ver{display:grid;gap:7px}.ver p{margin:0}.app #bFull,.app claude-share{display:none!important}
 /* A phone on its side: people under the left thumb, orders under the right, the valley in between */
 .land{--l:max(6px,env(safe-area-inset-left,0px));--r:max(6px,env(safe-area-inset-right,0px))}
@@ -366,9 +378,11 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .land #panel>.inner,.land #panel.tall>.inner{width:min(440px,56vw);max-width:none;margin:0;height:100%;max-height:none;border-radius:18px 0 0 18px;padding-right:env(safe-area-inset-right,0px)}
 .land #pHead{padding:7px 8px 3px 16px}.land #pHead::before{display:none}.land #pHead h2{font-size:26px}.land #pHead button{width:40px;min-height:40px}
 .land.open #cmd,.land.open #tabs,.land.open #mini,.land.open #side,.land.open #ctl{visibility:hidden}
-.land #start{flex-direction:row;justify-content:flex-start;pointer-events:none}
-.land #start .box{pointer-events:auto;width:min(480px,58vw);max-height:none;height:100%;padding:10px 14px max(10px,var(--sb)) max(14px,env(safe-area-inset-left,0px));gap:8px;border-radius:0 18px 18px 0}
-.land #start .body{flex:1 1 auto;gap:8px}.land #start h1{font-size:40px;margin:-4px 0 0}.land #start header p{font-size:15px;line-height:1.2;margin:0}.land #gift{font-size:15px;min-height:0}.land .houses button{padding:4px}.land .houses h2{font-size:20px;grid-auto-flow:column;align-items:center;justify-content:center}.land .houses h2 svg{width:22px;height:22px}.land .go button{min-height:46px}
+.land #start::before{inset:0 auto 0 0;width:58%;height:auto;background:linear-gradient(90deg,#25142df5,#25142dcc 55%,#25142d00)}.land #start::after{display:none}
+.land #ttl{inset:8px auto auto max(18px,env(safe-area-inset-left,0px));text-align:left}.land #ttl h1{font-size:min(27vh,112px)}.land #ttl h1 span{display:block;margin-left:0!important}.land #ttl p{font-size:16px;margin-top:0}
+.land #pick{inset:auto auto max(8px,var(--sb)) max(16px,env(safe-area-inset-left,0px));width:min(320px,40vw);margin:0;gap:6px}.land #hCard{min-height:58px;padding:6px 12px;border-radius:15px}.land #hCard svg{width:32px;height:32px}.land #hCard b{font-size:28px}.land #hCard small{font-size:14px}.land #hCard em{font-size:16px}.land #hCard em svg{width:16px;height:16px}.land #pips{display:none}.land #bResume{min-height:44px;font-size:17px;border-radius:13px}.land #bResume small{display:inline;margin-left:7px;font-size:15px}
+.land #opts{width:min(460px,56vw);height:100%;max-height:none;padding:8px 14px max(10px,var(--sb)) max(14px,env(safe-area-inset-left,0px));gap:8px;border-radius:0 18px 18px 0;inset:0 auto 0 0}
+.land #opts .body{flex:1 1 auto;gap:8px}.land #opts h2{font-size:32px}.land #gift{font-size:16px;min-height:0}.land .go button{min-height:46px}
 .land .dim{padding:8px max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px))}
 .land .box2{max-width:780px;padding:12px 18px;gap:10px}.land .box2 h2{font-size:28px}.land .set{grid-template-columns:1fr 1fr;gap:8px 20px}.land .set p{grid-column:1/3}.land .set div.r{grid-template-columns:84px 1fr}.land #rules{grid-template-columns:1fr 1fr;align-items:start}
 .land #atlas>div{grid-auto-flow:column;align-items:center;gap:22px}.land #atlas canvas{width:calc(100vh - 24px)}.land #atlas aside{max-width:170px}.land #aKey{display:grid;justify-items:start}
