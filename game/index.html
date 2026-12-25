@@ -61,9 +61,9 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #mini{position:absolute;right:8px;top:2px;width:104px;height:104px;border-radius:50%;border:3px solid var(--plum);box-shadow:0 0 0 1.5px #ffd9a08c;touch-action:manipulation;cursor:pointer}
 #side{position:absolute;right:8px;top:116px;width:104px;display:grid;gap:6px;justify-items:stretch}
 #side button{min-height:42px;border-radius:21px;background:var(--plum);font-weight:800;font-size:15px;line-height:1.1;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--lift)}
-#side #bOly{background:linear-gradient(#ffedcd,#edbd78);color:#3a1d2c}
-#side #bOly.live{animation:glow 2.2s ease-in-out infinite}
-@keyframes glow{50%{box-shadow:0 0 0 5px #ffd9a055}}
+#ctl #bOly{padding:0}#bOly .crest{background:linear-gradient(#ffedcd,#edbd78);color:#3a1d2c}
+#bOly.live .crest{animation:glow 2.2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 5px #ffd9a08c}}
 #left{position:absolute;left:8px;top:4px;right:122px;display:grid;gap:6px;justify-items:start;pointer-events:none!important}
 #left>*{pointer-events:auto}
 /* The houses live behind your own crest, beside the speed */
@@ -156,12 +156,12 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 <div id="hud">
   <header id="top">
     <button id="day" aria-label="Time and weather"><span class="ring"></span><span><b></b><small></small></span></button>
-    <div id="ctl"><button id="bHouses" aria-haspopup="true"></button><button id="bSpeed" aria-label="Game speed">1×</button><button id="bPause" aria-label="Pause"></button><button id="bFull" aria-label="Full screen"></button><button id="bHelp" aria-label="Menu and help"></button></div>
+    <div id="ctl"><button id="bOly" aria-label="Olympus"></button><button id="bHouses" aria-haspopup="true"></button><button id="bSpeed" aria-label="Game speed">1×</button><button id="bPause" aria-label="Pause"></button><button id="bFull" aria-label="Full screen"></button><button id="bHelp" aria-label="Menu and help"></button></div>
     <div id="res"></div></header>
   <div id="mid">
     <div id="left"><button id="letter" hidden><canvas></canvas><span><b></b><small></small></span></button><div id="log" aria-live="polite"></div></div>
     <canvas id="mini" role="button" tabindex="0" aria-label="Open the map"></canvas>
-    <div id="side"><button id="bOly"></button><button id="bIdle" hidden></button></div>
+    <div id="side"><button id="bIdle" hidden></button></div>
     <div id="flag" hidden></div><div id="stay" hidden><span></span><button>Stop it</button></div><div id="pop" hidden></div>
   </div>
   <footer id="deck"><div id="sky" hidden></div><div id="bar"><button id="who"></button></div><div id="cmd" aria-label="Orders"></div><div id="roster"><button id="bAll">All</button></div><nav id="tabs"></nav></footer>
@@ -417,7 +417,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <script src="lib/three.min.js"></script>
 <script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script>
 <script src="js/sim.js"></script><script src="js/story.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/works.js"></script><script src="js/phys.js"></script>
-<script src="js/view.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script><script src="js/yards.js"></script><script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/folk.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
+<script src="js/view.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script><script src="js/yards.js"></script><script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/folk.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
 <script src="js/net.js"></script><script src="js/music.js"></script><script src="js/main.js"></script><script src="js/ui.js"></script>
 </body>
 </html>
