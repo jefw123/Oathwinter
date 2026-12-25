@@ -1,7 +1,7 @@
 {
- "v": 17,
+ "v": 18,
  "notes": "Bodies in the Choosing take a blow where it lands, stumble, buckle and fall with real weight. The faces over everyone's heads are alive: they work, talk, flinch, sleep, shiver and sweat",
- "at": "96c408f528fb9b663eab722e0bc722cf6cd1b4ea",
+ "at": "8e48997d1ac10f34d2eab99d014b0b1f0d26f892",
  "shell": 4,
  "needs": 1,
  "files": {
@@ -71,7 +71,7 @@
   "js/castle.js": "73feae20fa3fa5bf74c6882cc640d70a7e87c953d09ff672061bc72a96e98c1a",
   "js/choosing.js": "635aea8c04acbe3b7aa07175b6ba8b4b97129aef0d0fbc95a2d1a3665d5ac7b9",
   "js/den.js": "e8a91098a201627e39a5fd5dab37a83052a3f69b239b93bca67628479b1e49f9",
-  "js/faces.js": "408d584cfbdb7d505682a3ff27ccb1ad4814ef9725a14dbcc6b76d22d2badbf7",
+  "js/faces.js": "a997b5b92b1d5feeb851790e3b315e09950a32101cc5ed3827aa25910d6ad733",
   "js/fauna.js": "b4f874df864c7350623a07a98fa885bf24256b668f21f820491ff785798f58d1",
   "js/fireside.js": "3cbf3a84adc63a3693312557845239267b298bac9dfe73ed8883a56f6ff42b18",
   "js/flora.js": "a71460204ba160c8b4155176df9bc0679aaf14aaa0742d3d7e42b95a55472e6a",
