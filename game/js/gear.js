@@ -17,7 +17,7 @@ const Gear = (() => {
     sword:     { slot: 'w', n: 'Grey-steel sword', d: 'Plain, straight and well kept', m: 3, tool: 'sword', v: 34 },
     maul:      { slot: 'w', n: 'Quarry maul', d: 'Slow. Breaks gates twice as fast', m: 4, sw: -1, gate: 2, tool: 'maul', v: 30 },
     bow:       { slot: 'w', n: 'Yew bow', d: 'Shoots across a river, wind allowing', m: 1, bow: 1, tool: 'bow', v: 30 },
-    glaive:    { slot: 'w', n: 'River glaive', d: 'A long blade for holding a ford', m: 3, reach: .8, tool: 'spear', v: 38 },
+    glaive:    { slot: 'w', n: 'River glaive', d: 'A long blade for holding a ford', m: 3, reach: .8, tool: 'spear', mesh: 'glaive', v: 38 },
     thorn:     { slot: 'w', n: 'Thornwhisper', d: 'A bow from the Old Wood that never creaks', m: 4, bow: 1, tool: 'bow', fine: 1, v: 80 },
     rime:      { slot: 'w', n: 'Rimebite', d: 'Every cut lets the cold in', m: 4, chill: 14, tool: 'sword', fine: 1, v: 85 },
     cinder:    { slot: 'w', n: 'Cinderbrand', d: 'Still warm from a fire long out', m: 5, heat: .7, tool: 'axe', fine: 1, v: 85 },
