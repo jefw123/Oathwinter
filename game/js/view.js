@@ -93,7 +93,7 @@ const View = (() => {
           float sn=smoothstep(${o.card ? '.62,.80' : o.sky ? '.66,.98' : '.60,.78'},up*${o.card ? '.72' : '1.'}+(nn-.5)*${o.sky ? '1.25' : '.55'}+(uSnow-.3)*${(o.snow * .5).toFixed(3)}${o.card ? '-abs(vK.y-.5)*.42' : ''})${o.sky ? '*vSky' : ''}; gSnw=max(gSnw,sn*${Math.min(1, o.snow + .1).toFixed(2)}); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.93,.98),gSnw); }` : ''}
         ${o.weather || ''} ${o.cap ? 'if(!gl_FrontFacing) diffuseColor.rgb=vec3(.045,.038,.045);' : ''} ${o.frag || ''}`);
       if (o.relief) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(normalize(mix(gRn,normalize(vWN)*(gl_FrontFacing?1.:-1.),gSnw*.75)),0.)).xyz);').replace('void main() {', 'uniform vec4 uAcc;\nvoid main() {');
-      if (o.light) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + o.light);
+      if (o.cap) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'if(!gl_FrontFacing) outgoingLight=vec3(.060,.046,.046)*(.45+.55*(1.-uNight));\n#include <opaque_fragment>').replace(/gl_FragColor=vec4\(outgoingLight,/, 'if(!gl_FrontFacing) outgoingLight=vec3(.060,.046,.046)*(.45+.55*(1.-uNight)); gl_FragColor=vec4(outgoingLight,'); if (o.light) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + o.light);
       if (o.more) o.more(s);
     };
     m.customProgramCacheKey = () => JSON.stringify([o.relief, o.weather, m.alphaTest, o.nearTo, o.clear, o.blade, o.snow, o.sway, o.pow, o.flutter, o.near, o.card, o.sky, o.cap, o.frag, o.light, !!o.more, o.id, o.uvk, o.leaf, o.rim, o.air, o.bark]);

@@ -60,6 +60,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #mid>*{pointer-events:auto}
 #mini{position:absolute;right:8px;top:2px;width:104px;height:104px;border-radius:50%;border:3px solid var(--plum);box-shadow:0 0 0 1.5px #ffd9a08c;touch-action:manipulation;cursor:pointer}
 #side{position:absolute;right:8px;top:116px;width:104px;display:grid;gap:6px;justify-items:stretch}
+#storeys{position:absolute;left:8px;bottom:12px;display:grid;gap:3px;justify-items:start}#storeys button{min-height:36px;padding:0 13px;border-radius:18px;background:#25142dc4;font-size:14.5px;font-weight:700;color:var(--soft);box-shadow:none}#storeys button.on{background:var(--gold);color:#25142d;font-weight:800}#app.open:not(.land) #storeys{display:none}
 #side button{min-height:42px;border-radius:21px;background:var(--plum);font-weight:800;font-size:15px;line-height:1.1;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--lift)}
 #ctl #bOly{padding:0}#bOly .crest{background:linear-gradient(#ffedcd,#edbd78);color:#3a1d2c}
 #bOly.live .crest{animation:glow 2.2s ease-in-out infinite}
@@ -162,6 +163,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
     <div id="left"><button id="letter" hidden><canvas></canvas><span><b></b><small></small></span></button><div id="log" aria-live="polite"></div></div>
     <canvas id="mini" role="button" tabindex="0" aria-label="Open the map"></canvas>
     <div id="side"><button id="bIdle" hidden></button></div>
+    <div id="storeys" role="group" aria-label="Floors" hidden></div>
     <div id="flag" hidden></div><div id="stay" hidden><span></span><button>Stop it</button></div><div id="pop" hidden></div>
   </div>
   <footer id="deck"><div id="sky" hidden></div><div id="bar"><button id="who"></button></div><div id="cmd" aria-label="Orders"></div><div id="roster"><button id="bAll">All</button></div><nav id="tabs"></nav></footer>
@@ -376,7 +378,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .land #log button{max-width:340px;font-size:14px;padding:4px 10px 4px 7px}
 .land #mini{top:2px;right:var(--r);width:88px;height:88px}
 .land #side{top:2px;right:calc(var(--r) + 98px)}
-.land #side button{min-height:38px}
+.land #side button{min-height:38px}.land #storeys{left:calc(var(--l) + 2px);bottom:62px}.land #storeys button{min-height:32px;font-size:14px}
 .land #flag{bottom:62px;max-width:46%;font-size:15px;padding:6px 14px}
 .land #stay{bottom:62px;font-size:15px;padding:4px 4px 4px 14px}.land #stay button{min-height:40px}
 .land #deck{position:absolute;inset:44px 0 0;max-width:none;background:none;padding:0;border-radius:0;box-shadow:none;pointer-events:none}
