@@ -122,7 +122,9 @@ const Land = (() => {
   // Cached half-metre grid for the many lookups made each frame.
   const G = 140, S = 2, N = G * 2 * S + 1; let grid = null;
   function build() { grid = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) grid[j * N + i] = H(i / S - G, j / S - G); }
+  let pit = null; // a level floor laid over the valley for a while: the room where the Choosing is held { x, z, r, y }
   function y(x, z) {
+    if (pit && Math.abs(x - pit.x) < pit.r && Math.abs(z - pit.z) < pit.r) return pit.y;
     if (!grid) build(); const u = (x + G) * S, v = (z + G) * S; if (u < 0 || v < 0 || u >= N - 1 || v >= N - 1) return H(x, z);
     const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return lerp(lerp(grid[k], grid[k + 1], a), lerp(grid[k + N], grid[k + N + 1], a), b);
   }
@@ -132,6 +134,7 @@ const Land = (() => {
      pine on dry rises, juniper and heather in the open. */
   // Nearest point someone can stand: inside the valley, out of deep water, or on the island and its causeways.
   function bank(p) {
+    if (pit) return { x: p.x, z: p.z };
     let { x, z } = p; const r = hyp(x, z); if (r > R) { x *= R / r; z *= R / r; }
     if (r < 10.6) { const m = moot(x, z), o = CAUSE[m.s]; if (r < 5 || m.lat < 1.36 && r > 3) return { x, z }; if (m.lat < 2.3 || r >= 7.4 && m.lat < 3.2) { const f = x * o.x + z * o.z, k = (x * -o.z + z * o.x > 0 ? 1 : -1) * 1.12; return { x: o.x * f - o.z * k, z: o.z * f + o.x * k }; } if (r < 7.4) return { x: x / r * 4.85, z: z / r * 4.85 }; }
     const q = river(x, z); if (q.d < 4.7 && !fordAt(x, z)) { const t = phi(q.a, q.r) + q.side * 4.72 / q.r; x = Math.cos(t) * q.r; z = Math.sin(t) * q.r; } return { x, z };
@@ -176,6 +179,6 @@ const Land = (() => {
   const around = n => (SRC[n.look].b || []).map(([a, b, r]) => ({ x: n.x + a * Math.cos(n.yaw) + b * Math.sin(n.yaw), z: n.z - a * Math.sin(n.yaw) + b * Math.cos(n.yaw), r })); // what stands in the way there
   // Where someone sits to fish: a little back from the middle of the stool, facing the hole.
   const perch = n => { const Q = SRC[n.look], N = NODES[n.id]; if (!Q.seat || !N) return null; const [a, b] = Q.seat, k = 1 + .235 / hyp(a, b), c = Math.cos(N.yaw), s = Math.sin(N.yaw); return { x: n.x + (a * c + b * s) * k, z: n.z + (b * c - a * s) * k, f: n }; };
-  return { perch, around, OLD, safe, TAU, clamp, lerp, smooth, hash, noise, fbm, ridge, R, WL, ARMS, FLOW, phi, arm, river, sector, FORDS, fordAt, CAMPS, REGIONS, REG, SPOT, at, COLS, PILLARS, SHIP, ELDER, MOUNDS, BASINS, MERES, CAUSE, moot, local, toLocal, NODES, SRC, tall, named, the, stand, H, y, slope, bank, layout, build };
+  return { perch, around, OLD, safe, TAU, clamp, lerp, smooth, hash, noise, fbm, ridge, R, WL, ARMS, FLOW, phi, arm, river, sector, FORDS, fordAt, CAMPS, REGIONS, REG, SPOT, at, COLS, PILLARS, SHIP, ELDER, MOUNDS, BASINS, MERES, CAUSE, moot, local, toLocal, NODES, SRC, tall, named, the, stand, H, y, slope, bank, layout, build, get pit() { return pit; }, set pit(v) { pit = v; } };
 })();
 if (typeof module !== 'undefined') { globalThis.hyp = hyp; module.exports = Land; }

@@ -1,8 +1,8 @@
-/* People's bodies. One set of clothes, armour and hair, modelled in Blender, fits all eighteen: each garment vertex is tied to the
+/* People's bodies. One set of clothes, armour and hair, modelled in Blender, fits all twenty-four: each garment vertex is tied to the
    skin beneath it, so it follows whoever wears it. This file loads that data, dresses a person, and draws them at three levels of detail.
    Made by tools-blender: bodies.py, wear.py, heads2.py, pack.py, paint.py, tiles.py, clips.py. */
 const Body = (() => {
-  const T = THREE, SLOTS = 14, FACE = 512, TILE = 256, LOOKS = 18;
+  const T = THREE, SLOTS = 14, FACE = 512, TILE = 256, LOOKS = 24;
   let D, J, M, tex, ready = false; const nrm = new Map();
   const picture = async url => { const im = new Image(); im.src = url; await im.decode(); return im; };
   const pixels = im => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; c.width = c.height = 0; return d; };
@@ -40,25 +40,36 @@ const Body = (() => {
 
   /* ---- The look of skin, hair, cloth, leather and steel ---- */
   function material() {
-    const u = { uT: { value: Array.from({ length: SLOTS }, () => new T.Color(1, 1, 1)) }, uLook: { value: 0 }, uF: { value: new T.Vector4(0, 0, 1, 0) }, uW: { value: new T.Vector4(0, 0, 0, 0) }, uPaint: { value: new T.Color() }, uFury: { value: new T.Color('#ff7a3a') }, uNear: { value: 1 }, uDull: { value: 0 }, uFold: { value: tex.fo }, uTile: { value: tex.tl }, uFace: { value: tex.fc }, uMark: { value: tex.mk } };
+    const u = { uT: { value: Array.from({ length: SLOTS }, () => new T.Color(1, 1, 1)) }, uLook: { value: 0 }, uF: { value: new T.Vector4(0, 0, 1, 0) }, uW: { value: new T.Vector4(0, 0, 0, 0) }, uPaint: { value: new T.Color() }, uFury: { value: new T.Color('#ff7a3a') }, uNear: { value: 1 }, uDull: { value: 0 }, uGash: { value: [new T.Vector4(), new T.Vector4()] }, uGz: { value: new T.Vector4() }, uHeat: { value: 0 }, uFold: { value: tex.fo }, uTile: { value: tex.tl }, uFace: { value: tex.fc }, uMark: { value: tex.mk } };
     const m = View.std({ side: T.DoubleSide, roughness: .8, metalness: 0 }, { id: 'body', rim: 1, frag: `
       int s0=int(vS.x+.5),s1=int(vS.y+.5); bool face=vS.w>.5, eye=s0==12; vec4 td=texture(uTile,vec3(vT.x,-vT.y,vS.z)); vec3 fo=face?vec3(.5,.5,1.):texture2D(uFold,vA).rgb; vec4 mk=vec4(0.);
       float ao=fo.b, bR=.88, bM=0.; vec3 base=mix(uT[s0],uT[s1],vC.a)*vC.rgb*2.; float grain=td.r*2.;
       if(face){ vec3 fu=vec3(vA.x,1.-vA.y,uLook); base=texture(uFace,fu).rgb; mk=texture(uMark,fu); base=mix(base,uPaint*(.82+.3*grain),mk.g*uF.z); bR=mix(.50,.85,mk.g*uF.z); bR=mix(bR,.9,mk.b); }
       else if(s0==0){ base*=.88+.12*grain; bR=.55; }
+      if(abs(uHeat)>.02&&(face||s0<2)){ float hot=max(uHeat,0.),cold=max(-uHeat,0.),lum=dot(base,vec3(.30,.52,.18)); // what the cold and the fire do to a face
+        if(face){ vec2 q=vec2(vA.x,1.-vA.y); q.x=.5+abs(q.x-.5); vec2 c1=(q-vec2(.635,.55))/vec2(.075,.12),n1=(q-vec2(.5,.52))/vec2(.034,.065),e1=(q-vec2(.843,.47))/vec2(.045,.11),f1=(q-vec2(.5,.245))/vec2(.17,.07),t1=(q-vec2(.70,.36))/vec2(.05,.12),l1=(q-vec2(.5,.645))/vec2(.080,.056),u1=(q-vec2(.5,.585))/vec2(.06,.022);
+          float ck=exp(-dot(c1,c1)),ns=exp(-dot(n1,n1)),er=exp(-dot(e1,e1)),fh=exp(-dot(f1,f1)),tp=exp(-dot(t1,t1)),lp=smoothstep(1.05,.7,length(l1)),ul=exp(-dot(u1,u1)),n=vn(vP.xy*310.+vP.z*270.),by=exp(-pow((q.y-.325)/.028,2.))*smoothstep(.53,.56,q.x)*smoothstep(.72,.66,q.x);
+          base=mix(base,base*vec3(1.30,.66,.54)+vec3(.018,0.,0.),hot*clamp(ck*1.25+ns*.85+er*1.0+fh*.45+.20,0.,1.)); float bd=smoothstep(.70,.80,n)*clamp(fh*1.5+tp*1.2+ns*.7+ul*1.3+ck*.4,0.,1.)*hot; bR=mix(bR,.24,hot*.75); bR=mix(bR,.04,bd); base*=1.-bd*.18; base+=bd*.05;
+          base=mix(base,mix(vec3(lum),base,.42)*vec3(.80,.95,1.20),cold*.78); base=mix(base,base*vec3(1.55,.70,.76)+vec3(.030,.0,.006),cold*clamp(ns*1.25+er*1.15+ck*.55,0.,1.)*.72); base=mix(base,vec3(.155,.135,.235)*(.55+1.6*lum),cold*lp*.72);
+          float fr=cold*cold*smoothstep(.42,.66,vn(vP.xy*230.+vP.z*90.))*clamp(by*1.3+mk.b*.75,0.,1.); base=mix(base,vec3(.80,.88,.97),fr*.85); bR=mix(bR,.95,fr); }
+        else if(s0==1){ float fr=cold*cold*smoothstep(.44,.80,vn(vP.xy*70.+vP.z*60.)*.55+vn(vP.xy*230.+vP.z*170.)*.45); base=mix(base,vec3(.74,.83,.93),fr*.80); base*=1.-hot*.30; bR=mix(bR,.38,hot*.6); }
+        else { base=mix(base,base*vec3(1.16,.84,.76),hot*.6); bR=mix(bR,.32,hot*.6); base=mix(base,mix(vec3(lum),base,.55)*vec3(.88,.96,1.14),cold*.6); } }
       else if(eye){ vec2 e=(vC.rg*2.-.5)*2.; float r=length(e); if(vC.b<.25) r=1.; vec3 ir=uT[12]*(.65+.7*vn(vec2(atan(e.y,e.x)*9.,r*7.))); base=vec3(.70,.66,.62)*(1.-.35*smoothstep(.35,1.,abs(e.x)))*(1.-.45*smoothstep(.05,.42,e.y)); base=mix(ir*.22,base,smoothstep(.355,.395,r)); base=mix(ir,base,smoothstep(.29,.36,r)); base=mix(vec3(.008),base,smoothstep(.125,.160,r)); bR=.06; }
       else if(s0==1){ base*=.34+.70*grain; bR=.80; }
       else base*=mix(1.,grain,s0==11?.6:1.);
       if(s0==6||s0==7){ bM=.92*(1.-uDull); bR=mix(.34+.30*(1.-td.r)+.12*vn(vP.xy*30.),.72,uDull); } else if(s0==10){ bM=.7; bR=.55; } else if(s0==5) bR=.56; else if(s0==8) bR=1.;
       if(!eye&&s0!=13){ float n1=vn(vP.xy*11.+vP.z*7.)*.6+vn(vP.zy*27.)*.4, low=smoothstep(.72,.02,vP.y); // the winter shows: mud from the boots up, soot, old blood, settled snow
         float g=clamp(uW.x*(low*1.05*(.55+n1)+smoothstep(.45,.85,n1)*(face?.50:.55)),0.,.82); base=mix(base,base*.30+vec3(.040,.031,.024),g); bR=mix(bR,.95,g); bM*=1.-g*.6;
-        float bl=uW.y*smoothstep(.60,.70,vn(vP.xy*8.+uLook*3.7+vP.z*5.)*.65+vn(vP.xy*31.)*.35+uW.y*.10); base=mix(base,vec3(.110,.010,.008)*(.6+.6*n1),bl*.85); bR=mix(bR,.42,bl);
+        if(uW.y>.01){ float k=uW.y, a=vn(vP.xy*4.2+uLook*3.7+vP.z*3.)*.62+vn(vP.xy*vec2(29.,5.)+vP.z*17.)*.24+vn(vP.xy*61.+vP.z*53.)*.14, sk=smoothstep(.86-.44*k,1.08-.38*k,a+.14*smoothstep(.7,1.45,vP.y)-(face?.06:0.)), sp=smoothstep(.77-.12*k,.82-.12*k,vn(vP.xy*83.+vP.z*71.+uLook)*.62+vn(vP.xy*31.+vP.z*23.)*.38), th=smoothstep(.35,1.,sk), bl=max(sk,sp*.85)*smoothstep(0.,.25,k); base=mix(base,mix(base*vec3(.55,.05,.04)+vec3(.060,.0020,.0015),vec3(.046,.0016,.0012),th),bl*mix(.50+.25*k,.95,th)); bR=mix(bR,mix(.50,.24,th),bl); bM*=1.-bl; }
+        for(int i=0;i<2;i++){ float gz=i==0?uGz.x:uGz.y, gt=i==0?uGz.z:uGz.w; if(gz==0.||vP.z*gz<-.015||abs(vP.x)>.24) continue; vec2 a=uGash[i].xy,b=uGash[i].zw,q=vP.xy; q.y+=(vn(q*70.)-.5)*.014; float h=clamp(dot(q-a,b-a)/dot(b-a,b-a),0.,1.); vec2 c=a+(b-a)*h; float w=.0125*sin(3.1416*mix(.05,.95,h))+.0015, d=length(q-c), core=smoothstep(w,w*.6,d), lip=smoothstep(w*3.2,w*.8,d);
+          float x=clamp((q.x-a.x)/(b.x-a.x),0.,1.), dy=mix(a.y,b.y,x)-q.y, in_=step(a.x-.01,q.x)*step(q.x,b.x+.01), L=gt*(.05+.55*pow(vn(vec2(q.x*46.,uLook*7.+gz)),1.6)+.16*vn(vec2(q.x*150.,3.))), run=in_*smoothstep(-.004,.006,dy)*smoothstep(L+.02,L-.03,dy)*smoothstep(.0,.10,gt);
+          float m=max(max(run*.94,lip*.9),core); base=mix(base,mix(vec3(.075,.0028,.0020),vec3(.030,.0012,.0010),smoothstep(.0,.12,dy)*.5),max(run*.94,lip*.9)); base=mix(base,mix(vec3(.24,.022,.016),vec3(.020,.0010,.0010),smoothstep(w*.7,.0,d)),core); bR=mix(bR,.17,m); bM*=1.-m; }
         float sn=uW.z*smoothstep(.42,.80,vWN.y*(gl_FrontFacing?1.:-1.)+(n1-.5)*.9)*(s0==0?.25:1.); base=mix(base,vec3(.86,.90,.96),sn); bR=mix(bR,.95,sn); bM*=1.-sn; }
       diffuseColor.rgb=base; vec3 strand=vec3(0.);`, more: s => {
         Object.assign(s.uniforms, u);
         s.vertexShader = s.vertexShader.replace('varying vec3 vW;', `varying vec3 vW; attribute vec2 aA,aT; attribute vec4 aC,aS,aLid,aJaw; uniform vec4 uF; varying vec2 vA,vT; varying vec4 vC; flat varying vec4 vS; varying vec3 vP;`)
           .replace('#include <skinning_vertex>', `transformed+=aLid.xyz*(uF.x/4000.)+aJaw.xyz*(uF.y/3000.); vA=aA; vT=aT/256.*(aS.z==2.||aS.z==8.?2.:1.); vC=aC; vS=aS; vP=position;\n#include <skinning_vertex>`);
-        s.fragmentShader = s.fragmentShader.replace('clamp(dot(normalize(cameraPosition-vW),normalize(vWN)),0.,1.)', 'abs(dot(normalize(cameraPosition-vW),normalize(vWN)))').replace('*rm*.5+uSunCol*rm*.12', '*rm*.26*ao+uSunCol*rm*.07*ao').replace('varying vec3 vW;', `varying vec3 vW; uniform highp sampler2DArray uTile,uFace,uMark; uniform sampler2D uFold; uniform vec3 uT[${SLOTS}],uPaint; uniform float uLook,uNear,uDull; uniform vec4 uF,uW; uniform vec3 uFury; varying vec2 vA,vT; varying vec4 vC; flat varying vec4 vS; varying vec3 vP;
+        s.fragmentShader = s.fragmentShader.replace('clamp(dot(normalize(cameraPosition-vW),normalize(vWN)),0.,1.)', 'abs(dot(normalize(cameraPosition-vW),normalize(vWN)))').replace('*rm*.5+uSunCol*rm*.12', '*rm*.26*ao+uSunCol*rm*.07*ao').replace('varying vec3 vW;', `varying vec3 vW; uniform highp sampler2DArray uTile,uFace,uMark; uniform sampler2D uFold; uniform vec3 uT[${SLOTS}],uPaint; uniform float uLook,uNear,uDull; uniform vec4 uGash[2],uGz; uniform float uHeat; uniform vec4 uF,uW; uniform vec3 uFury; varying vec2 vA,vT; varying vec4 vC; flat varying vec4 vS; varying vec3 vP;
             mat3 tb(vec3 p,vec3 N,vec2 uv){ vec3 a=dFdx(p),b=dFdy(p); vec2 s0=dFdx(uv),s1=dFdy(uv); vec3 q1=cross(b,N),q0=cross(N,a); vec3 T=q1*s0.x+q0*s1.x,B=q1*s0.y+q0*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d<=0.?0.:inversesqrt(d); return mat3(T*k,B*k,N); }`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=bR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=bM;')
           .replace('#include <normal_fragment_maps>', `if((s0==1||s0==8)&&!gl_FrontFacing) normal=-normal; // hair and fur are lit as one soft mass

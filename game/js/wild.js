@@ -22,6 +22,7 @@ const Wild = (() => {
   const rim = (S, near) => { let b = null, bs = -1; for (let i = 0; i < 14; i++) { const p = near ? spot(near.x, near.z, 34, 58) : spot(0, 0, 62, 97), s = random() * .4 + (M.spied(S, p) ? 0 : 1) + min(1, min(...S.units.filter(u => !u.down).map(u => dist(u, p)), 40) / 40); if (s > bs) { bs = s; b = p; } } return b; };
 
   function make(S, k, p, o = {}) { const W = S.wild, T = SP[k], s = o.s || rnd(.93, 1.06), hp = Math.round(T.hp * (o.hp || s ** 1.5)); const a = { id: '@' + (W.n = (W.n || 0) + 1), beast: 1, k, x: p.x, z: p.z, l: 0, yaw: rnd(-PI, PI), vx: 0, vz: 0, wx: 0, wz: 0, hp, max: hp, s, down: 0, house: 'wild', act: '', nx: random() * .4, t: rnd(1, 6), st: 'calm', ...o }; W.A.push(a); return a; }
+  const friend = u => u.house === 'pan' || u.trait === 'wolfkin'; // whom the animals of the valley pay no mind
   const kin = (W, k) => W.A.filter(a => a.k === k), by = (S, id) => S.wild && S.wild.A.find(a => a.id === id) || null;
 
   function init(S) {
@@ -79,7 +80,7 @@ const Wild = (() => {
   function alarm(S, H, a, by_) { const q = by_ ? atan2(H.z - by_.z, H.x - by_.x) : random() * TAU; H.scare = max(H.scare, 5); let g = null; for (const o of [0, .6, -.6, 1.2, -1.2, 2]) { const x = H.x + cos(q + o) * 40, z = H.z + sin(q + o) * 40; if (open(x, z)) { g = { x, z }; break; } } g = g || spot(H.x, H.z, 26, 50); H.gx = g.x; H.gz = g.z; H.t = 30; H.md = 'run'; }
   function herd(S, dt) { const W = S.wild, H = W.herd, D = kin(W, 'deer'); if (!D.length) return; H.x = D.reduce((s, d) => s + d.x, 0) / D.length; H.z = D.reduce((s, d) => s + d.z, 0) / D.length; H.scare = max(0, H.scare - dt); H.t -= dt; const noon = S.e.tc > 150 && S.e.tc < 230 || S.e.dark > .8;
     if (H.t < 0) { H.md = H.md === 'run' ? 'graze' : noon && random() < .7 ? 'rest' : random() < .5 ? 'walk' : 'graze'; H.t = H.md === 'rest' ? rnd(40, 80) : rnd(22, 48); if (H.md === 'walk') { const p = spot(H.x, H.z, 16, 40); H.gx = p.x; H.gz = p.z; } }
-    if (H.scare < 2.5) for (const d of D) { const p = scent(d, SP.deer.see); if (p) { if (p.u.house !== 'pan' || dist(p, d) < 3) { alarm(S, H, d, p); break; } } } }
+    if (H.scare < 2.5) for (const d of D) { const p = scent(d, SP.deer.see); if (p) { if (!friend(p.u) || dist(p, d) < 3) { alarm(S, H, d, p); break; } } } }
   function deer(S, a, W) { const H = W.herd, i = a.i || 0, run = H.scare > 0 || H.md === 'run' && dist(a, { x: H.gx, z: H.gz }) > 9, n = kin(W, 'deer'), ph = H.md === 'walk' ? 1.1 + (i % 9) * 1.9 : 0, dx = H.gx - H.x, dz = H.gz - H.z, dl = hyp(dx, dz) || 1; // on the move they go in file, treading one path
     if (a.bleed && a.hp < a.max * .5 && !run) { a.wx = a.wz = 0; }
     if (run) { const gx = H.gx + cos(i * 2.4) * 3.2, gz = H.gz + sin(i * 2.4) * 3.2; to(a, gx, gz, SP.deer.r * (a.s < .8 ? .94 : 1), 3); if (a.from && S.t < a.ft) { const f = by(S, a.from); if (f) { const q = atan2(a.z - f.z, a.x - f.x); a.wx = a.wx * .5 + cos(q) * 5; a.wz = a.wz * .5 + sin(q) * 5; } } shove(a, n, 1.9, 2); a.act = ''; return; }
@@ -88,7 +89,7 @@ const Wild = (() => {
     if (a.st === 'step') { if (to(a, a.tx, a.tz, SP.deer.w) < .8) a.st = 'graze'; a.act = ''; } else halt(a, { graze: 'graze', dig: 'dig', lie: 'lie', stand: '' }[a.st] || 'graze'); const near = n.find(b => b !== a && dist(a, b) < 1.4); if (near && a.act !== 'lie') shove(a, n, 1.8, .8); }
 
   /* ---- Boar ---- they root in a family; the old one turns round */
-  function sounder(S, dt) { const W = S.wild, H = W.sound, D = kin(W, 'boar'); if (!D.length) return; H.x = D.reduce((s, d) => s + d.x, 0) / D.length; H.z = D.reduce((s, d) => s + d.z, 0) / D.length; H.scare = max(0, H.scare - dt); H.t -= dt; if (H.t < 0) { H.t = rnd(30, 60); const p = spot(H.x, H.z, 8, 26); H.gx = p.x; H.gz = p.z; } if (!H.scare) for (const d of D) { const p = scent(d, SP.boar.see); if (!p) continue; if (dist(p, d) < 4.2 && !d.i && p.u.house !== 'pan') { d.mad = p.u.id; d.mt = 6; } if (p.u.house !== 'pan') { const q = atan2(H.z - p.z, H.x - p.x), g = spot(H.x + cos(q) * 26, H.z + sin(q) * 26, 0, 12); H.gx = g.x; H.gz = g.z; H.scare = 6; H.t = 40; } break; } }
+  function sounder(S, dt) { const W = S.wild, H = W.sound, D = kin(W, 'boar'); if (!D.length) return; H.x = D.reduce((s, d) => s + d.x, 0) / D.length; H.z = D.reduce((s, d) => s + d.z, 0) / D.length; H.scare = max(0, H.scare - dt); H.t -= dt; if (H.t < 0) { H.t = rnd(30, 60); const p = spot(H.x, H.z, 8, 26); H.gx = p.x; H.gz = p.z; } if (!H.scare) for (const d of D) { const p = scent(d, SP.boar.see); if (!p) continue; if (dist(p, d) < 4.2 && !d.i && !friend(p.u)) { d.mad = p.u.id; d.mt = 6; } if (!friend(p.u)) { const q = atan2(H.z - p.z, H.x - p.x), g = spot(H.x + cos(q) * 26, H.z + sin(q) * 26, 0, 12); H.gx = g.x; H.gz = g.z; H.scare = 6; H.t = 40; } break; } }
   function boar(S, a, W) { const H = W.sound; if (a.mad) return charge(S, a); const gx = H.gx + cos((a.i || 0) * 2.2) * 2.4, gz = H.gz + sin((a.i || 0) * 2.2) * 2.4, d = dist(a, { x: gx, z: gz }), D = kin(W, 'boar'); if (H.scare) { to(a, gx, gz, SP.boar.r); shove(a, D, 1.3); a.act = ''; return; } if (d > 5) { to(a, gx, gz, d > 12 ? SP.boar.t : SP.boar.w); a.act = ''; return; } a.t -= .25; if (a.t < 0) { a.t = rnd(4, 11); a.st = S.e.dark > .7 ? pick(['lie', 'lie', 'root']) : pick(['root', 'root', 'root', 'sniff', 'lie', 'walk']); const q = random() * TAU; a.tx = a.x + cos(q) * 2; a.tz = a.z + sin(q) * 2; } if (a.st === 'walk') { to(a, a.tx, a.tz, .8); a.act = ''; } else halt(a, { root: 'eat', sniff: 'sniff', lie: 'lie' }[a.st] || 'eat'); shove(a, D, 1.2, .8); }
   // A boar runs straight through you, then turns; a lynx or a bear stays.
   function charge(S, a) { const T = SP[a.k], u = M.get(S, a.mad); a.mt -= .25; if (!u || u.down || K.at(u) || a.mt < 0 || dist(a, u) > 26) { a.mad = null; a.act = ''; a.scare = 0; return; } const d = dist(a, u); look(a, u); if (a.bt > 0) return; a.act = 'snarl';
@@ -96,10 +97,10 @@ const Wild = (() => {
 
   /* ---- The bear ---- asleep under the snow until somebody is careless */
   function bear(S, a) { const near = folk.filter(p => dist(p, a) < 24).sort((p, q) => dist(p, a) - dist(q, a))[0];
-    if (a.st === 'mad') { charge(S, a); if (!a.mad) { if (near && dist(near, a) < 10 && near.u.house !== 'pan') { a.mad = near.u.id; a.mt = 8; } else a.st = 'home'; } return; }
-    if (a.st === 'wake') { a.t -= .25; halt(a, 'rear'); if (near) look(a, near); if (a.t < 0) { if (near && dist(near, a) < 9.5 && near.u.house !== 'pan') { a.st = 'mad'; a.mad = near.u.id; a.mt = 10; } else a.st = 'home'; } return; }
-    if (a.st === 'home') { a.act = ''; if (to(a, a.hx, a.hz, SP.bear.w * 1.3, .8) < 1) { a.t -= .25; halt(a, 'lie'); if (a.t < -14) a.st = 'sleep'; } if (near && dist(near, a) < 7 && near.u.house !== 'pan') { a.st = 'wake'; a.t = 2; M.fx(S, 'roar_', a, 'bear'); } return; }
-    halt(a, 'sleep'); if (near && near.u.house !== 'pan' && dist(near, a) < 6.2 * near.f || S.units.some(u => u.hurt > 1 && !K.at(u) && dist(u, a) < 14)) { a.st = 'wake'; a.t = 2.6; M.fx(S, 'roar_', a, 'bear'); if (near) M.tell(S, near.u.house, `${first(near.u)} has woken the bear. Back away, slowly`, a, 'alert'); } }
+    if (a.st === 'mad') { charge(S, a); if (!a.mad) { if (near && dist(near, a) < 10 && !friend(near.u)) { a.mad = near.u.id; a.mt = 8; } else a.st = 'home'; } return; }
+    if (a.st === 'wake') { a.t -= .25; halt(a, 'rear'); if (near) look(a, near); if (a.t < 0) { if (near && dist(near, a) < 9.5 && !friend(near.u)) { a.st = 'mad'; a.mad = near.u.id; a.mt = 10; } else a.st = 'home'; } return; }
+    if (a.st === 'home') { a.act = ''; if (to(a, a.hx, a.hz, SP.bear.w * 1.3, .8) < 1) { a.t -= .25; halt(a, 'lie'); if (a.t < -14) a.st = 'sleep'; } if (near && dist(near, a) < 7 && !friend(near.u)) { a.st = 'wake'; a.t = 2; M.fx(S, 'roar_', a, 'bear'); } return; }
+    halt(a, 'sleep'); if (near && !friend(near.u) && dist(near, a) < 6.2 * near.f || S.units.some(u => u.hurt > 1 && !K.at(u) && dist(u, a) < 14)) { a.st = 'wake'; a.t = 2.6; M.fx(S, 'roar_', a, 'bear'); if (near) M.tell(S, near.u.house, `${first(near.u)} has woken the bear. Back away, slowly`, a, 'alert'); } }
 
   /* ---- Fox, lynx, hare, stoat ---- */
   function small(S, a, W) { const T = SP[a.k], p = a.scare > 0 ? null : scent(a, T.see); if (a.k === 'lynx' && a.mad) return charge(S, a); if (p && !(p.u.house === 'pan' && dist(p, a) > 2)) { a.scare = a.k === 'hare' ? 2.2 : 3.5; a.sx = p.x; a.sz = p.z; a.zig = 0; } if (!(a.scare > 0)) for (const b of W.A) if ((b.k === 'wolf' || b.k === 'lynx' && a.k !== 'lynx' || b.k === 'fox' && a.k !== 'fox' && a.k !== 'lynx' || b.k === 'hound') && !b.in && dist(a, b) < (b.st === 'stalk' ? 2.4 : 6)) { a.scare = 2.5; a.sx = b.x; a.sz = b.z; break; }
@@ -117,10 +118,10 @@ const Wild = (() => {
 
   /* ---- Wolves ---- */
   const tame = (S, h) => { const g = h === S.me ? S.saga : S.seats && S.seats[h] && S.seats[h].saga; return !!(g && g.flags && g.flags.pup); };
-  const guarded = (S, u) => u.house === 'pan' || ['a', 'h'].every(s => ['wolf', 'wolfhood'].includes(u.gear && u.gear[s])) || gearOf(u, 'a').kin || tame(S, u.house) || warm(u) || S.units.filter(v => v !== u && !v.down && v.house === u.house && dist(u, v) < 9).length >= 2 || L.CAMPS.some(c => dist(c, u) < 25);
+  const guarded = (S, u) => u.house === 'pan' || u.trait === 'wolfkin' || ['a', 'h'].every(s => ['wolf', 'wolfhood'].includes(u.gear && u.gear[s])) || gearOf(u, 'a').kin || tame(S, u.house) || warm(u) || S.units.filter(v => v !== u && !v.down && v.house === u.house && dist(u, v) < 9).length >= 2 || L.CAMPS.some(c => dist(c, u) < 25);
   function pack(S, P, dt) { const W = S.wild, e = S.e, m = W.A.filter(a => a.pk === P.id); if (!m.length) return; m.sort((a, b) => (b.great || 0) - (a.great || 0) || b.s - a.s); const A = m[0], c = { x: m.reduce((s, a) => s + a.x, 0) / m.length, z: m.reduce((s, a) => s + a.z, 0) / m.length }; P.x = c.x; P.z = c.z; P.t -= dt; P.hun = min(100, P.hun + dt * .11); P.mor = min(1, P.mor + dt * .004); const st = s => { P.st = s; for (const a of m) { a.st = s; a.nx = 0; if (!(a.bt > 0)) a.act = ''; } }, night = e.dark > .42;
     if (P.mor < .35 && P.st !== 'flee') { st('flee'); P.t = 30; const q = P.man && M.get(S, P.man); if (q) M.tell(S, q.house, P.lone ? 'The wolf has had enough' : 'The pack breaks and runs', c, 'good'); P.man = P.prey = null; }
-    if (P.st === 'rest') { const p = folk.find(p => dist(p, c) < 12 * p.f + 3); if (p && p.u.house !== 'pan') { P.h = spot(P.h.x, P.h.z, 24, 52, 12); st('shift'); P.t = 40; } else if (night && P.t < 0) { st('gather'); P.t = 5; } }
+    if (P.st === 'rest') { const p = folk.find(p => dist(p, c) < 12 * p.f + 3); if (p && !friend(p.u)) { P.h = spot(P.h.x, P.h.z, 24, 52, 12); st('shift'); P.t = 40; } else if (night && P.t < 0) { st('gather'); P.t = 5; } }
     else if (P.st === 'shift') { if (dist(c, P.h) < 5 || P.t < 0) { st('rest'); P.t = 20; } }
     else if (P.st === 'gather') { if (P.t < 0) { st('howl'); P.t = P.lone ? 6 : 9; m.forEach((a, i) => { a.hw = S.t + i * rnd(.5, 1.1); a.hu = a.hw + rnd(4, 6); }); M.fx(S, 'howl', A, m.length, { lone: P.lone }); const o = W.packs.find(q => q !== P && ['rest', 'travel'].includes(q.st) && W.A.some(a => a.pk === q.id)); if (o && random() < .8) { const b = W.A.find(a => a.pk === o.id); b.hw = S.t + rnd(6, 9); b.hu = b.hw + 5; b.sing = 1; } if (!W.heard && !S.bothAI) { W.heard = 1; M.shout(S, 'Wolves are calling to each other. They go about at night, and they can tell when someone is alone', c, 'hint'); } } }
     else if (P.st === 'howl') { if (P.t < 0) { st('travel'); P.t = rnd(50, 90); aim(S, P, W); } }
@@ -150,6 +151,12 @@ const Wild = (() => {
       case 'ring': { const u = M.get(S, P.man); if (!u) return; const R = lerp(5.2, 9, clamp(P.t / 14, 0, 1)), q0 = atan2(a.z - u.z, a.x - u.x), want = i * TAU / n + S.t * .16, q = q0 + clamp(turn(want - q0), -.5, .5); look(a, u); const d = to(a, u.x + cos(q) * R, u.z + sin(q) * R, dist(a, u) > 14 ? 5 : 1.9, .4); a.act = d < 1.2 && dist(a, u) < 8 ? 'snarl' : 'stalk'; return; }
       case 'fight': { const u = M.get(S, P.man); if (!u) return; look(a, u); const d = dist(a, u), turns = 2 + (n > 5 ? 1 : 0), go = (Math.floor(S.t / 2.6) + i) % n < turns || n <= turns; if (S.t < (a.back || 0)) { off(a, u.x, u.z, 4); a.act = ''; return; } if (go) { to(a, u.x, u.z, T.r * .9, 1.0); a.act = 'snarl'; if (d < 1.7 && S.t > (a.cd || 0)) { a.cd = S.t + 2.1; lunge(S, a, u, .46); a.back = S.t + .7 + random(); } } else { const q = atan2(a.z - u.z, a.x - u.x) + .4; to(a, u.x + cos(q) * 4.6, u.z + sin(q) * 4.6, 3, .3); a.act = 'snarl'; } return; }
       case 'flee': { const f = folk.slice().sort((p, q) => dist(p, a) - dist(q, a))[0]; a.act = 'fear'; if (f && dist(f, a) < 22) off(a, f.x, f.z, T.r, (i - n / 2) * .2); else to(a, P.h.x, P.h.z, 4.5, 3); return; } } }
+
+  // Somebody the wolves know has called them: the pack comes out of the trees and goes for whoever they point at.
+  function call(S, u, t) { const W = S.wild, q = atan2(t.z - u.z, t.x - u.x); let P = W.packs.filter(p => !['fight', 'flee', 'ring'].includes(p.st) && W.A.some(a => a.pk === p.id)).sort((a, b) => (a.lone || 0) - (b.lone || 0))[0], m;
+    if (P) { m = W.A.filter(a => a.pk === P.id); const far = m.every(a => !M.visible || !M.human(S, u.house) || !M.visible(S, a)); m.forEach((a, i) => { if (dist(a, t) > 24 && far) { const p = spot(t.x + cos(q) * 17, t.z + sin(q) * 17, 0, 5); a.x = p.x + (i % 3 - 1) * 1.6; a.z = p.z + (i / 3 | 0) * 1.6; a.nx = 0; } a.hw = 0; a.act = ''; }); }
+    else { const id = 90 + (W.called = (W.called || 0) + 1); P = { id, h: spot(0, 0, 74, 97, 14), hun: 60 }; W.packs.push(P); m = [0, 1, 2].map(i => { const p = spot(t.x + cos(q) * 17, t.z + sin(q) * 17, 0, 5); return make(S, 'wolf', { x: p.x, z: p.z }, { pk: id, s: rnd(.92, 1.04) }); }); }
+    Object.assign(P, { st: 'fight', t: 26, man: t.id, prey: null, mor: 1, manAt: S.t + 200 }); for (const a of m) a.st = 'fight'; M.fx(S, 'howl', m[0], m.length, {}); return true; }
 
   /* ---- Jackals ---- they wait for quiet, then come down in ones and twos */
   const bodies = S => (S.dead || []).filter(d => !d.hung && S.t - d.dead > 16 && S.t - d.dead < M.LIE - 8 && !K.at(d));
@@ -184,7 +191,7 @@ const Wild = (() => {
   const CATCH = { hare: [5, { hare: 1 }], stoat: [1, { ermine: 1 }], fox: [3, { fox: 1 }], grouse: [4, { feather: 3 }] };
 
   /* ---- People at it ---- */
-  const load = (S, u) => Math.round((u.trait === 'forager' ? 24 : 15) * (S.house[u.house].works.sled >= 1 ? 1.34 : 1));
+  const load = (S, u) => Math.round((u.trait === 'colossus' ? 30 : u.trait === 'forager' ? 24 : 15) * (S.house[u.house].works.sled >= 1 ? 1.34 : 1));
   // The nearest thing worth going after; never a wolf or the bear unless you say so.
   function quarry(S, u, p = u, kind) { const W = S.wild; if (!W) return null; const bow = M.isBow(u), worth = { deer: 0, boar: M.gearOf(u, 'w').tool ? 8 : 60, hare: 14, fox: 12, lynx: 16, jackal: 14, stoat: 60, wolf: kind ? 0 : 1e3, bear: kind ? 0 : 1e3 }; let b = null, bs = 400; for (const c of W.C) if ((c.skin || c.meat > 4) && c.k !== 'hound') { const s = dist(c, p) * .6 - 20 + (warmWolf(W, c) ? 60 : 0); if (s < bs && dist(c, p) < 70) { bs = s; b = c; } } for (const a of W.A) { if (a.k === 'hound' || kind && a.k !== kind) continue; const s = dist(a, p) + dist(a, S.house[u.house]) * .3 + worth[a.k] * (bow ? .7 : 1) + (K.ORDER.some(h => h !== u.house && dist(a, S.house[h]) < 26) ? 50 : 0) - (a.hit ? 25 : 0); if (s < bs) { bs = s; b = a; } } return b; }
   const warmWolf = (W, c) => W.A.some(a => a.k === 'wolf' && dist(a, c) < 12);
@@ -221,6 +228,6 @@ const Wild = (() => {
   const ours = (S, id) => { const u = id && M.get(S, id); return !!u && !u.beast && u.house === S.me; };
   const menace = (S, a) => { if (a.in || a.k === 'hound') return false; const P = a.pk && S.wild.packs.find(p => p.id === a.pk); return ours(S, a.mad) || a.bt > 0 && ours(S, a.vic) || !!P && (P.st === 'ring' || P.st === 'fight') && ours(S, P.man); };
   const called = a => a.great ? 'the grey wolf' : a.k === 'bear' ? 'the bear' : M.art(SP[a.k].n);
-  return { menace, called, SP, init, tick, by, hit, die, make, quarry, threat, tell, limit, CATCH, open, spot, load, NAME, none, state: S => S.wild };
+  return { call, menace, called, SP, init, tick, by, hit, die, make, quarry, threat, tell, limit, CATCH, open, spot, load, NAME, none, state: S => S.wild };
 })();
 if (typeof module !== 'undefined') module.exports = Wild;

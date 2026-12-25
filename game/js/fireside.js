@@ -1735,6 +1735,447 @@ const Fireside = (() => {
 `;
 
   /* What each of them asks you, once, by the fire. &? the question, &1 an answer | what it does | what happens then, and under it what they say about it to somebody else some nights later. */
+  // Six who came out of the Choosing without belonging to any house, told in the same way
+  const STRAY = String.raw`
+@o0 Three days on the floe
+=1
++ What happened to your hand?
+- What hand?
++ The one with three fingers on it.
+- Oh. That hand. Ice.
+=2
+- The floe came off the shelf in the night. Me on it, and the net. And a seal.
++ {ask}
+- We kept to our own ends.
+=3
+- Second day the fingers went black. I'd a gutting knife.
++ {sad}
+- It's only gutting. You start at the thin end.
+=4
++ And the seal?
+- Looked at me the whole time. Not unkindly.
+- I gave it the fingers. It had been very patient.
++ {quiet}
+=5
+- Third night we bumped up against the harbour wall. The seal got off first.
++ What did they say, in the village?
+- 'Where's the net?'
++ {laugh}
+- I went back for the net.
+=6
+- There's a thing I left out. I could have eaten that seal.
++ Why didn't you?
+- It could have had me, and it didn't. You don't forget who sat on the ice with you.
+- I've been looking round this fire. That's all. I've just been looking round.
+?e
++ Aren't you cold?
+- No.
++ You're blue.
+- I'm from the north. That's the colour.
+?m
++ Aren't you cold?
+- A bit.
++ Do you want the blanket?
+- I said a bit. I didn't say I was dying.
+?l
++ You've got the blanket on.
+- It was there.
++ It suits you.
+- Say that again and I'll put you through the wall. ... Thanks.
+!dead There's a way you coil the rope when a boat comes back light. I did it tonight without thinking.
+!won I don't remember the middle of it. I remember the noise stopping.
+!taken Give me a rope, a knife and a dark night. I'm not joking. I don't joke.
+!back You took your time. Sit. You smell like their soup.
+!captive I gave them my gloves. I've only the eight to keep warm.
+!exec I've gutted ten thousand fish. That wasn't like that. I thought it might be.
+!wolves Let them sing. Seals are worse. Seals sing flat.
+!bear We looked at each other. It thought better of it. So did I.
+!storm Call that wind? You can still see your own feet.
+!hungry I ate a boot, one February. Left one. You want to leave the eyelets.
+!plenty I don't trust it. I'm eating it, mind. I just don't trust it.
+!build It's straight, it's up, and nobody lost a finger. I'd have noticed.
+!place Old places all smell the same. Wet stone and somebody's bad idea.
+!war Good. I was getting stiff.
+!truce Fine. I'll sharpen things slowly, then.
+!half Half. The second half's the one that drowns you.
+!last I can smell the sea. It's forty miles off. I can smell it.
+!sad You look like a dropped plate. Shove over. No, I'm not talking. I'm just sitting.
+!chose {x} hit like a mast coming down. I've still got the ear ringing. I hope it never stops.
+!after Eight fingers, and a whole room of people who keep their hands in their pockets when I walk in. Suits me.
+
+@o1 The pie on the sill
+=1
++ Is that my ring?
+- Is it? So it is. Here. I was only seeing if I still could.
++ {laugh}
+- I've got your other one as well.
+=2
+- I took purses till I was twenty. Then I opened one, and there was a letter in it.
++ What did it say?
+- Enough to buy a house with. Paper weighs nothing. I never carried coin again.
+=3
+- There was a widow on Tallow Street who left her window on the latch. Every month, the same night.
++ {ask}
+- With a candle lit, and a purse on the sill. And a plate.
+=4
+- A plate with a slice of pie on it. I thought it was a trap. I watched that pie for an hour.
++ {go}
+- It was just pie.
+=5
+- The fourth month there was a chair as well. So I sat in it. Down she came in her nightcap, and said, 'You're the only one who visits.'
++ {quiet}
+- I never took the purse again. I took the pie.
+=6
+- When she died there was something for me in the will. She'd never had my name. It said, 'To whoever comes in by the window.'
++ What was it?
+- The key to the front door.
++ {sad}
+- I've still got it. It's the only thing I own that I didn't steal.
+?e
++ What have you got in your pocket?
+- Which pocket?
++ That one. In your coat.
+- This isn't my coat.
+?m
++ What's in your pocket tonight?
+- Your spoon.
++ Can I have it back?
+- I've polished it. It was a disgrace.
+?l
++ Go on, then. What's in your pocket?
+- Nothing.
++ Nothing?
+- I know. I keep checking. I think I must be ill.
+!dead I went through the pockets. Not to take anything. I wanted to know what was in them. A bit of string, and a good button.
+!won They never saw me. That's not a boast. I'd rather like one of them to have looked round.
+!taken I know eleven ways into a locked house. Give me till Thursday.
+!back There you are! I've had your blanket. I'd got quite attached to it. No, take it.
+!captive They keep their hand on their left pocket. I haven't said anything. I'm trying to be good.
+!exec I've always made a point of leaving before the end. I see now why that was.
+!wolves One of them came right up to the wall and looked at me. Professional courtesy, I expect.
+!bear I have robbed a magistrate in his bath. I would not go near that animal for money.
+!storm Lovely night for it. No footprints by morning. Oh, don't look like that, I'm only saying.
+!hungry There's always food in a house. It's just been put somewhere clever. Give me ten minutes.
+!plenty I put something BACK in the store today. I didn't know my own hand.
+!build It's got two windows and a loose slate. I'm only pointing it out. I've been asked to be useful.
+!place They'd hidden it behind the third stone. It's always the third stone.
+!war I don't fight wars. I go round behind them, and see what's been left out.
+!truce Peace! Everyone relaxes. Everyone puts things down. Oh, I do miss work.
+!half I've never stayed in one place this long. I've started having a favourite cup.
+!last When it opens I could be three valleys off by dark. I've got as far as thinking it, and then I think about supper.
+!sad You've lost something. I'd know that face anywhere, I've caused it often enough. Come here. We'll find it.
+!chose {x} said 'please.' Just the once, very quietly. I've stolen a great many things. I can't seem to put that one down.
+!after I always knew the way out of a house. I've started standing in it.
+
+@o2 Button
+=1
++ Did you really turn the mill?
+- Only the one winter. The ox was poorly.
++ {ask}
+- His name was Button.
+=2
+- Eleven years he'd been on that wheel. Same circle. He'd worn a path you could lie down in.
++ And you just took over?
+- Well, there's folk want bread. Somebody has to go round.
+=3
+- You'd be surprised how much you can think about. I thought about soup, mostly.
++ {laugh}
+- There's a place on the north side where you see the hill through the door. Once every turn. I used to look forward to that.
+=4
+- He got better in the spring. The miller said, 'Good. You can put him back in.'
++ And did you?
+- I'd been round for five months with his harness on. I knew what it weighed.
+=5
+- I told the miller he was dead.
++ {laugh}
+- I'd got him in the orchard, behind the hedge. He lowed all through dinner. I said it was me.
+=6
+- He had four summers in that orchard. He still walked in circles. But he'd stop any time he liked, and eat an apple.
++ {quiet}
+- I've put one by for him every autumn since. It's a silly thing. It's in my coat. Do you want half?
+?e
++ Are you all right on that stool?
+- I'm not really on it. I'm sort of near it.
++ It'll hold.
+- That's what they said about the last one.
+?m
++ Are you all right on that stool?
+- Somebody's put a new plank in it.
++ You looked worried.
+- Was that you? That's very ... hang on. I've got something in my eye.
+?l
++ You're sitting down properly.
+- I've stopped listening for it to crack.
++ {laugh}
+- I think it's got used to me.
+!dead I carried them up. I didn't want anyone else to have the weight.
+!won I said sorry to every one of them. I don't think they heard. It was quite loud.
+!taken Did they have a coat on? When they went? I keep trying to remember if they had a coat on.
+!back I'm not going to squeeze. I'm just going to stand here with my arms out, and you can decide.
+!captive They flinch when I stand up. So I've been doing everything sitting down.
+!exec I went and stood in the snow a while. I'm all right. Is there any soup?
+!wolves They're only hungry. It makes anyone sound like that.
+!bear Now that is a big lad. I felt quite small. It was nice.
+!storm I've got my back against the door. You all go to sleep. I'm comfy.
+!hungry I've had plenty. No, I have. Look, I'm enormous. You have it.
+!plenty There's pudding. I'm not crying. It's just there's pudding.
+!build I held it up while they did the pegs. That's my favourite sort of job. You just stand there and people are pleased.
+!place I bumped my head on something six hundred years old. I said sorry to it.
+!war I'd sooner not. But if it's them or the little ones ... if it's them or you lot, then I know which.
+!truce Oh, good. Oh, that is good. I'll put my hammer somewhere I'll forget it.
+!half I've grown a bit, I think. The door's lower.
+!last There'll be lambs. Did you know that? There'll be lambs, over the hill, right now, not knowing anything.
+!sad Here. Lean on that. No, on my arm. It's what it's for.
+!chose {x} only came up to here on me. I tried to be quick. I've got big hands. I tried to be quick.
+!after They gave me the big chair. I sat in it hard, and it broke. I didn't say anything to it.
+
+@o3 Mostly the dogs
+=1
+- There were three of them. Biscuit, Bishop, and Mrs Pym.
++ Mrs Pym was a dog?
+- Mrs Pym was in CHARGE.
+=2
+- I learnt to walk holding on to Bishop. I learnt to talk from Gran. That's why I swear.
++ {laugh}
+- I learnt to bite from Biscuit. Nobody ever asked where I'd learnt that.
+=3
+- One winter a wolf got into the yard. Everybody ran. Mrs Pym went out and sat down in front of it.
++ {ask}
+- So I went out and sat down too. That's what you do, when she sits.
+=4
+- We all looked at each other for AGES. Then it yawned! It was just tired! It slept in the log store till Tuesday!
++ {doubt}
+- Gran put a plate out.
+=5
+- They don't last very long, dogs. It's the only thing wrong with them.
++ {sad}
+- Mrs Pym went last. She did the round of the whole house first, every room. Then she lay down across the door.
+=6
+- I still sit on the floor, have you noticed? Gran used to say, 'There's a chair, child.'
++ Why do you, then?
+- Because that's where everybody WAS.
+- You can sit down here too, if you want. Mind the draught, though. That's Biscuit's side.
+?e
++ There's a bed up there, you know.
+- What if I fall out of it?
++ It's two feet off the ground!
+- That's two feet more than here!
+?m
++ What are you sniffing at?
+- Snow. Tomorrow, after dinner. Also, somebody's been at the honey.
++ ... It wasn't me.
+- It was a BIT you.
+?l
++ What are you sniffing at now?
+- Nothing. It just smells like here.
++ What does here smell like?
+- You lot. Smoke. That terrible soup. I'd know it with my eyes shut.
+!dead I went and sat by the door. Somebody ought to. In case.
+!won I bit one! I'm not proud! I'm a bit proud!
+!taken I can still smell them on the blanket. Nobody wash that blanket.
+!back I KNEW it was you! I knew from the top of the hill! You've got a walk!
+!captive I shared my bread and they shared theirs. That's it, now. That's how it works. We're stuck with them.
+!exec Dogs don't do that. They get cross, and then it's over, and somebody gets licked.
+!wolves There's a young one that sings a bit late. He's showing off. The old one's telling him so.
+!bear She's all right! She's just had a horrible morning! Give her a minute!
+!storm Everybody in a heap. No, I'm serious. That's how you do a storm. A HEAP.
+!hungry My tummy sounds like Bishop dreaming.
+!plenty I'm so full I could lie down in a sunbeam. Has anyone seen a sunbeam?
+!build I've slept in it already! I found the warm corner! It's behind the post!
+!place Something lived in there for years. A fox, I think, and then the fox's children. It was still sort of cosy.
+!war All right. But we stay together. Nobody goes off on their own. That's how they get you.
+!truce Does that mean I can go and say hello? They've got a dog. I've SEEN it.
+!half It's halfway! We should do a lap! I'm doing a lap!
+!last The ground's waking up. Put your nose down there. No, right down. There!
+!sad I'm just going to put my chin on your knee. You don't have to do anything.
+!chose I smelt that {x} was frightened. I've never told anyone. I was frightened too, so it was hard to say whose it was.
+!after Mrs Pym never bit anyone until she had to. After that nobody had to be told twice. I get that, now.
+
+@o4 The good lock
+=1
+- A horseshoe is a simple thing. A curve, and a promise.
++ And the keys?
+- Who told you about the keys?
+=2
+- I made the lock for every rich house in that town. Good ones. I was extremely proud of them.
++ {ask}
+- So I'd go round at night, and see if they were as good as I thought.
+=3
++ And were they?
+- Not one. You cannot imagine the disappointment.
+- I never took a thing. I left a note, once. It said, 'Oil this.'
+=4
+- So I made one that I couldn't open. Eleven levers. It took three years. I sold it to a man I didn't like.
++ {go}
+- He locked his wife in with it.
++ {quiet}
+=5
+- She knocked on the wall of the forge. I stood at that door with every tool I had, and the lock beat me. My own lock.
++ What did you do?
+- I took out the wall.
++ {laugh}
+- It was his wall. I enjoyed it very much.
+=6
+- I've not made a lock since. People ask. I say I've lost the knack.
++ Have you?
+- Of course I haven't. I made the latch on that door. Have you looked at it?
++ There isn't a lock on it.
+- No. It's the best one I ever made.
+?e
++ That's my knife you're sharpening.
+- It's an insult with a handle.
++ I've had it for years.
+- Yes. It told me.
+?m
++ You've done my knife again.
+- I did everyone's. I couldn't sleep.
++ Why not?
+- I could hear them being blunt.
+?l
++ There's a mark on my knife, under the handle. A little hammer.
+- Is there?
++ It's yours, isn't it?
+- I only sign things that are going somewhere I approve of. Pass me that whetstone.
+!dead I made the nails for it. If a thing has to be done it can at least be done with good nails.
+!won That blade held its edge through the lot. I don't say it to be cheerful. I say it because it's true.
+!taken Iron collars. I looked at one once. Shoddy work. I could have it off in the time it takes to sneeze.
+!back Hold still. Let me see that collar. Ha! There. I'll make you a buckle out of it.
+!captive I've filed the inside of that collar smooth. Nobody asked me to. It was offending me.
+!exec I put an edge on that axe last week. I should like to have been told what for.
+!wolves Good hinges on that gate. I did them myself. Let them howl.
+!bear You want to know what I thought? I thought, what a hinge that jaw is.
+!storm Listen. Nothing's rattling. Do you know how rare that is? That's me, that is.
+!hungry I can make a hook out of anything. Find me a fish that deserves it.
+!plenty A full store and a dry forge. I could be a very bearable man, given another week of this.
+!build Go and lean on it. Go on. Lean on it properly. You see?
+!place They knew their business, whoever they were. That iron's four hundred years old and it still wanted to be useful.
+!war Then bring me every blade in the house. I won't have us embarrassed.
+!truce Excellent. Now I can do the gate properly.
+!half Halfway, and not one thing I've made has broken. I keep a list. It's a very short list.
+!last The iron's stopped biting my fingers in the morning. It's warmer. Iron always tells you first.
+!sad You're ringing false. I can hear it from here. Sit. We'll find the crack.
+!chose I found the flaw in {x} inside a minute. There's always one. I'd give a good deal not to have looked.
+!after A lock is a question. I used to tease the answer out, ever so gently. One can also simply kick the door.
+
+@o5 One stroke
+=1
+- Forty times I rang it. One stroke for every year they'd had.
++ {quiet}
+- You get to know the rope. It has a wet end and a dry end.
+=2
+- The longest was ninety-six. It took from noon until they lit the lamps.
++ Didn't your arms ache?
+- By the sixties, people had started coming up the tower to take a turn.
+=3
+- They cross the road from a bell-ringer. It isn't unkindness. It's arithmetic.
++ {ask}
+- They think that if I don't see them, I can't count them.
+=4
+- A woman came to the tower door. She said, 'Would you ring one for somebody who's only gone away?'
++ {go}
+- So I rang twenty-six, for a man who'd gone to sea. And on the Sunday he walked into church.
+=5
+- He was very angry. He'd heard himself the whole way up the hill, and he'd counted. 'You gave me one too many,' he said.
++ {laugh}
+- I told him it was on account.
+=6
+- The night before I left I went up and rang it once more. Just the one stroke.
++ Who was it for?
+- Nobody. I wanted to hear it when nobody had died.
++ What did it sound like?
+- It sounded like a bell.
+?e
++ What's that you're humming?
+- I wasn't aware that I was.
++ It's a funeral one.
+- They're the only ones I know.
+?m
++ You're humming again.
+- Does it trouble you?
++ It goes up at the end now.
+- Does it? How irregular.
+?l
++ That's a dance. You're humming a dance!
+- I'm humming it slowly.
++ {laugh}
+- Kindly don't tell anyone.
+!dead I haven't a bell. So I'll say it, once for each year, very quietly. You needn't stay. It's a good number. It ought to have been higher.
+!won They were somebody's. I'd only like that said, once, by somebody. There. It's said.
+!taken I don't ring for people who've only gone away. I've learnt that.
+!back Ah. Good. I hadn't started counting.
+!captive They asked me if I was the one who'd ring for them. I said I hoped to be very bad at it.
+!exec I've stood at forty of those. I have never before been standing on that side of one.
+!wolves They hold the note until the next one has it. We used to try for that. We never managed it.
+!bear It doesn't know what it is, you know. It only knows it's awake. I envied it, rather.
+!storm I used to ring in weather like this, so that people could walk towards it. Bang on something. You never know.
+!hungry Hunger's a slow bell. One learns to listen for the gaps.
+!plenty I sat down to that table and nobody moved their chair. I thought you should know that I noticed.
+!build Knock on it. No, there. You hear? That's a good low note. That'll stand.
+!place Somebody had scratched a row of lines on the wall in there. It stopped at sixty-one. I put in one more, so it wouldn't end on theirs.
+!war Then learn each other's ages. I mean it kindly. I'd need to know.
+!truce How very quiet it is. I'd forgotten there was a kind that doesn't mean anything.
+!half Ten strokes. And ten to come. I've never before counted something I was hoping would finish.
+!last They'll be able to hear bells, over the hill, when the wind goes round. I should like to stand and hear one I'm not holding.
+!sad You have the look of the third row. That's where they sit, the ones who can't say it. I'll sit here. I'm used to the third row.
+!chose I know how old {x} was. I asked, before. One ought to know. I've said the number every night since.
+!after I've rung for forty people. It's a different note when you've sent them yourself. Lower. I find it suits me.
+`;
+  // What each of them says, once, about whoever they walked out over. {x} is that person's name.
+  const CHOSE = String.raw`
+@h0
+!chose It was eleven breaths. {x}'s, not mine. I wish I'd not been able to count, just for that.
+!after I used to count the bowls. I count the knives as well, now. I like it that they come out even.
+@h1
+!chose I have fought eleven duels, with rules. {x} and I had a floor and a locked door. I don't count that one. I find it counts me.
+!after You'd bow, before. You'd both bow. It's quicker without. I didn't expect to like how much quicker.
+@h2
+!chose I built bridges so that people could cross. {x} was on the other side of that room. I keep looking for how it might have been done.
+!after Stone tells you where it will give. People do too, it turns out. I'd have been happy never to learn that. I think I would.
+@h3
+!chose I ran the whole of that room and there wasn't any more of it. {x} wasn't slow. The room was just very small.
+!after I ran into that room. I don't think it was me who ran out. She's faster. I'm trying to get used to her.
+@h4
+!chose I know where everything is, you see. I knew exactly where to put it so that {x} wouldn't feel much. I've never hated knowing something before.
+!after I know where to cut so that it holds, and I know where to cut so that it doesn't. It used to be two different kinds of knowing.
+@h5
+!chose I closed {x}'s eyes. The door had opened by then, and I made it wait.
+!after My mother said the fire takes whatever it's given, and never says thank you. I understand the fire better than I did.
+@b0
+!chose There was a moss on that floor I'd never seen. It was under {x}. I didn't take any.
+!after There's one lichen that only grows on bone. I always thought that was sad. Now I think it's got a point.
+@b1
+!chose {x} fell. ... No. I'll not say that one. Not that one.
+!after They looked at me different when I came up. Good. I looked at them different an' all.
+@b2
+!chose I sang to {x}, after. I got right to the end of the verse. It's the only time I've ever remembered it.
+!after I've written a new verse. Nobody's asked to hear it. They can all hear me humming it.
+@b3
+!chose It was warm, that's what I noticed. All over my hands. {x} was so much warmer than I am.
+!after The lake took the cold off me. That room took something else. I've been through all my pockets, and I can't work out what.
+@b4
+!chose I set {x}'s arm straight before I left. It was broken. It didn't matter any more. I set it anyway.
+!after Somebody asked if I was all right, and I said, 'Which of us?' It just came out.
+@b5
+!chose {x} asked me for one word. I couldn't think of it. I've thought of it since.
+!after I used to ask what a thing would cost. I know what it costs. I find that I can afford it.
+@p0
+!chose I told the bees about {x}. There aren't any bees here. I told them all the same.
+!after A new queen kills the others before they're out of the comb. Every hive there's ever been. I never used to tell people that part.
+@p1
+!chose I've shot a hundred things from forty yards. {x} was as close as you are. You can hear them, at that distance.
+!after My arm doesn't shake any more. It always shook, a bit. I'd got fond of it.
+@p2
+!chose I didn't look down. I never look down. I had to step over {x} to get to the door, and I looked down.
+!after I held on to the rail going up there today. Habit. Then I let go of it. Nothing happened.
+@p3
+!chose I've drawn that room. I didn't mean to. I put {x} on it as if it was a landmark.
+!after There's a blank bit on the map where that room is. I keep putting the pen to it. I keep not minding.
+@p4
+!chose I said the words over {x}. All of them, in the right order. I don't believe a single one, and I said them twice.
+!after I asked to be forgiven. It was very quiet. So I've stopped asking, and I've slept like a child.
+@p5
+!chose Everything has a price, I always say so. Nobody told me what {x}'s was until I'd paid it.
+!after People move up on the bench for me now. I always used to have to make them laugh first.`;
   const ASKS = String.raw`
 @h0
 &? Maren doesn't look up from stacking the bowls. “If it comes to it,” she says. “Who eats last?”
@@ -1988,6 +2429,90 @@ const Fireside = (() => {
 - Somebody very nearly sold me their seat out of here. Two furs and a song.
 + There isn't a seat.
 - No. But they didn't ask that until they'd sold it. Never mind. I'll teach them.
+@o0
+&? Brannagh is warming the bad hand in the good one. “Say the ice breaks,” she says. “You can haul one of us out and the rope won't take two. Do you tell the other one, or just let them find out?”
+&1 I tell them, and I look at them while I do | t9 g1 | “Huh,” says Brannagh. She looks at the hand for some time. “Nobody ever has. It'd be something, though.”
+- I asked if I'd be told, if the rope wouldn't take two. 'I'd look at you while I said it.' That's what I got.
++ That's horrible.
+- It isn't. I've been left on ice by people who waved.
+&2 I'd try the rope with two | t7 a2 | “It won't hold.” She shrugs. “I know. It's what I'd do as well. We'd both be very wet.”
+- I was told the rope would take two. It won't.
++ So why are you smiling?
+- I'm not. It's the cold.
+&3 Whoever's more use comes up | t3 s1 | “Good,” she says at once. Then she looks at her three fingers, and seems to be adding something up.
+- 'Whoever's more use.' That was the answer.
++ And what did you say?
+- Nothing. I've been getting up earlier.
+@o1
+&? Sabine turns a coin over and over along her knuckles until it isn't there. “If something went missing from the stores,” she says, “and it was me. Purely as an example. What would happen?”
+&1 I'd ask what you needed it for | t9 g1 | The coin comes back. She looks at it as if it had said something. “Well, that's no good,” says Sabine. “How is one supposed to steal from that?”
+- I asked what would happen if I stole from the stores. 'I'd ask what you needed it for.' I ask you!
++ So did you take anything?
+- I couldn't. It's like picking the pocket of somebody who's already holding it out.
+&2 I'd count your fingers for you | t4 a1 | “Ten,” she says, delighted. “All my own. I'd hate to spoil the set.” The coin goes into the common jar.
+- I've been threatened by experts, you know. This one said, 'I'd count your fingers for you.' It was almost affectionate.
++ Were you frightened?
+- I put a coin in the jar. I've never been so frightened in my life.
+&3 It already has, hasn't it | t6 s1 | A long silence. Then a ring, two buttons, a thimble and half a candle appear on the hearth. “I was going to say something,” says Sabine.
+- I'd barely opened my mouth, and I was told, 'It already has, hasn't it?'
++ What had you taken?
+- That isn't the point. The point is, somebody was looking. Nobody's ever looked before.
+@o2
+&? Goran has been trying to say something since supper. “If I hurt somebody by accident,” he says to his hands. “One of ours. Would you tell me? Or would everyone just go quiet?”
+&1 I'd tell you, and we'd put it right | t9 a1 | He lets out a breath that moves the fire. “That'd be good,” says Goran. “It's the going quiet I can't do with.”
+- I was promised something. If I hurt anybody by accident, I'll be told. Straight out.
++ Would you want to be?
+- You don't know what it's like, being the last to find out you're frightening.
+&2 You won't. I've watched you with a bowl | t8 a1 | He looks at the bowl. It's a very small bowl. “I do hold it with two fingers,” he admits.
+- 'I've watched you with a bowl.' That's what was said. I didn't know anyone was watching.
++ What do you do with a bowl?
+- Hold it like an egg. I thought everybody did.
+&3 I'd put you somewhere you couldn't | t-5 s1 | “Oh,” says Goran. “No, that's fair. That's sensible.” He moves his stool a little further from the others.
+- I sit here now. It's all right. I can still hear everyone.
++ Come over to this side, you great lump.
+- I was told ... are you sure? I'll be careful. I'll be ever so careful.
+@o3
+&? Wren is on the floor with her back against your chair. “If one of us went bad,” she says. “Like a dog does. Properly bad. Would you send them off? Or would you keep them in and just be careful?”
+&1 Keep them in, and be careful | t9 a2 g1 | She doesn't say anything for a while. The back of her head leans against your knee. “Gran did that,” she says. “She had a big scar from it. She used to show people.”
+- We keep people in! Even the bad ones! I asked!
++ And what if they bite?
+- Then you've got a scar and a dog! It's still two things!
+&2 Send them off, with food | t4 | “With food,” says Wren. She thinks about it. “All right. That's sad. But all right. With a blanket?”
+- If one of us goes bad they get sent off. But with food. And a blanket. I added the blanket.
++ Did anyone agree to a blanket?
+- Nobody said no to the blanket.
+&3 End it quickly. That's kinder | t-3 s1 | “People always say that,” says Wren. She gets up, and goes and lies down across the door.
+- I asked, and I was told, 'Quickly. It's kinder.'
++ Maybe it is.
+- Mrs Pym bit a man once, you know. She was RIGHT. He was awful. If they'd been quick we'd never have found out.
+@o4
+&? Ansel sets a small iron box on the hearth. It has no keyhole. “There's a thing in here that would frighten the others,” he says. “I made it. It works. Do I tell them, or do I melt it down?”
+&1 Tell them. Let them choose | t7 a2 | “You trust them with it.” He turns the box over. “You know, I hadn't thought of that. I'd only thought of two people. You and me.”
+- I showed them all the box. They were sick of it in five minutes. They wanted to know if I could make a better ladle.
++ And can you?
+- It is the finest ladle in the north. I resent it deeply.
+&2 Melt it down | t6 g1 | He nods, and doesn't move. Then he puts the whole box in the fire, and holds his hand up against the glare. “Eleven weeks,” says Ansel. “Pretty thing, isn't it, when it goes?”
+- I melted something down, on orders. The best thing I'd made in years.
++ Do you miss it?
+- It's four door hinges now. They don't squeak. I go and open the doors, sometimes.
+&3 Give it to me, and say nothing | t5 s2 | He pushes it across the stones with one finger. “I hoped you wouldn't say that,” says Ansel, “and I made it to fit your hand.”
+- I made something once, and gave it to somebody to keep.
++ What does it do?
+- Nothing, yet. That's what I listen for, at night. Nothing. So far so good.
+@o5
+&? Ezra has stopped humming. “I should like to know,” he says, “for the usual reasons. If I'm called on to do it. How would you want yours rung?”
+&1 One stroke for each of us who came home | t9 a2 g1 | “For who came home,” says Ezra slowly. “In all my years.” He takes out a stub of pencil, finds he has nothing to write on, and writes it on his cuff.
+- I asked how the bell was to be rung, if it came to that. 'One stroke for each of us who came home.'
++ That's not how you do it, is it?
+- No. It's how I shall be doing it from now on.
+&2 I'd sooner you didn't have to | t6 a1 | “Everybody would,” says Ezra. There's something about his mouth that in another man would be a smile. “I'll see what I can arrange.”
+- 'I'd sooner you didn't have to.' I've had forty people's instructions. That's the only one I've ever hoped to follow.
++ And will you?
+- I've been practising not ringing it. I find I've a gift.
+&3 Loudly, so they hear it in the other houses | t4 s1 | “Vanity,” says Ezra, writing it down. “It's the commonest one there is. I had a miller who wanted cannon.”
+- I'm to ring it loudly, if it comes to it. So the others hear.
++ That's a bit grand.
+- They nearly always ask for that. And then nobody's ever there to see that I did it.
 `;
 
   /* How each kind of person listens. Two or three ways of saying each thing. */
@@ -2002,7 +2527,7 @@ const Fireside = (() => {
 
   /* ---- Reading the books ---- */
   const nice = s => s.replace(/(^|[\s(\u2026\u201c])'/g, '$1\u2018').replace(/'/g, '\u2019').replace(/\.\.\./g, '\u2026');
-  const WHO = {}, PAIR = {}; { let cur = null, part = null, pair = null; for (const raw of (BOOK + LATER + ASKS).split('\n')) { const s = raw.trim(); if (!s) continue; const c = s[0], rest = nice(s.slice(1).trim()), own = () => { part = []; if (s.endsWith('^')) part.own = 1; return part; };
+  const WHO = {}, PAIR = {}; { let cur = null, part = null, pair = null; for (const raw of (BOOK + LATER + STRAY + CHOSE + ASKS).split('\n')) { const s = raw.trim(); if (!s) continue; const c = s[0], rest = nice(s.slice(1).trim()), own = () => { part = []; if (s.endsWith('^')) part.own = 1; return part; };
     if (c === '@') { const [, id, id2, title] = s.match(/^@(\w\d)(?:\+(\w\d))?\s*(.*)$/); if (id2) { cur = null; pair = PAIR[id + id2] || (PAIR[id + id2] = []); pair.push(part = []); } else { pair = part = null; cur = WHO[id] || (WHO[id] = { title: nice(title), tale: [], ask: {}, on: {}, q: null }); } }
     else if (c === '=') cur.tale.push(own()); else if (c === '?') cur.ask[s[1]] = own(); else if (c === '!') { const [, k, t] = s.match(/^!(\w+)\s+(.*)$/); cur.on[k] = nice(t); }
     else if (s.startsWith('&?')) cur.q = { text: nice(s.slice(2).trim()), o: [] }; else if (c === '&') { const [label, fx, reply] = s.slice(2).split('|').map(x => x.trim()); cur.q.o.push({ label: nice(label), fx, reply: nice(reply), later: part = [] }); }
@@ -2010,10 +2535,10 @@ const Fireside = (() => {
 
   /* ---- Who's talking ---- a: whoever began it, b: whoever they're talking to, ids: everyone with a line in it, who: which of them says each line, end: when each line is over, tone: how it's said. */
   const any = l => l[Math.random() * l.length | 0], NAMES = {}; let NRX = null;
-  const temperOf = u => { const p = u && Sim.HOUSES[u.born].people[+u.id[1]]; return p && EAR[p[7]] ? p[7] : 'warm'; }, away = u => u.house !== u.born;
+  const K = u => Sim.pid(u), temperOf = u => { const p = u && Sim.persona(u); return p && EAR[p[7]] ? p[7] : 'warm'; }, away = u => u.house !== u.born;
   const long = t => Math.max(2.4, Math.min(11, 1.6 + t.length * .056)); // seconds on screen, so there's time to read it
   // Everyone a line mentions has to be here and alive, or it would sound very odd
-  function here(S, lines, own) { if (!NRX) { for (const h in Sim.HOUSES) Sim.HOUSES[h].people.forEach((p, i) => { NAMES[p[0].split(' ')[0]] = h[0] + i; }); NRX = new RegExp('\\b(' + Object.keys(NAMES).join('|') + ')\\b', 'g'); } for (const [, t] of lines) for (const m of t.matchAll(NRX)) { const id = NAMES[m[1]]; if (id !== own && !S.units.some(u => u.id === id && u.house === S.me)) return false; } return true; }
+  function here(S, lines, own) { if (!NRX) { for (const h in Sim.HOUSES) Sim.HOUSES[h].people.forEach((p, i) => { NAMES[p[0].split(' ')[0]] = h[0] + i; }); Sim.STRAYS.forEach((p, i) => { NAMES[p[0].split(' ')[0]] = 'o' + i; }); NRX = new RegExp('\\b(' + Object.keys(NAMES).join('|') + ')\\b', 'g'); } for (const [, t] of lines) for (const m of t.matchAll(NRX)) { const id = NAMES[m[1]]; if (id !== own && !S.units.some(u => K(u) === id && u.house === S.me)) return false; } return true; }
   // others: anyone else round the fire, who may put a word in where a line is left to the listener
   function make(S, a, b, part, x = {}, others = []) { const ids = [a.id, b.id], cast = [a, b], used = [], tone = [], who = [], lines = part.map(([w, t], i) => { const m = t.match(/^\{(\w+)\}$/); if (!m) { who.push(w); tone.push(''); return t; } let n = w; if (w && others.length && i < part.length - 1 && Math.random() < .45) { const c = any(others); n = ids.indexOf(c.id); if (n < 0) { n = ids.push(c.id) - 1; cast.push(c); } } const l = EAR[temperOf(cast[n])][m[1]], q = l.filter(s => !used.includes(s)), s = any(q.length ? q : l); used.push(s); who.push(n); tone.push(m[1]); return s; });
     let t = 0; return { a: a.id, b: b.id, ids, lines, who, tone, end: lines.map(s => t = Math.round((t + long(s)) * 100) / 100), t: 0, ...x }; }
@@ -2035,24 +2560,27 @@ const Fireside = (() => {
   /* Pick something for the people within earshot to say. fire: they're sitting round it at night, which is when stories get told and questions get asked. */
   function choose(S, near, fire) { const F = book(S), day = S.e.n, N = S.nights, CY = Sim.CYCLE, sworn = u => u.st === 'sworn', told = k => F.said[k], fresh = (k, d) => told(k) == null || day - told(k) >= d, bag = { ev: [], tale: [], ask: [], pair: [], back: [], low: [] }; if (F.n !== day) { F.n = day; F.tonight = 0; }
     const pals = a => near.filter(b => b !== a && Sim.D(a, b) < (fire ? 7.5 : 5.5)), add = (k, w, f) => bag[k].push([w, f]), cap = N < 12 ? 5 : 3;
-    for (const a of near) { const w = WHO[a.id], bs = pals(a); if (!w || !bs.length) continue; const partner = () => { const l = bs.filter(b => b.id !== F.last), s = l.filter(sworn); return any(s.length ? s : l.length ? l : bs); }, rest = b => bs.filter(c => c !== b), ease = sworn(a) || a.trust > 40, again = F.last === a.id ? .2 : 1, gone = away(a);
+    for (const a of near) { const me = K(a), w = WHO[me], bs = pals(a); if (!w || !bs.length) continue; const partner = () => { const l = bs.filter(b => b.id !== F.last), s = l.filter(sworn); return any(s.length ? s : l.length ? l : bs); }, rest = b => bs.filter(c => c !== b), ease = sworn(a) || a.trust > 40, again = F.last === a.id ? .2 : 1, gone = away(a);
       // what has just happened
-      if (!(gone && (a.id === 'p0' || a.id === 'p2'))) for (const k in F.ev) if (w.on[k] && S.t - F.ev[k] < CY * (AGE[k] || .8) && fresh(a.id + k, GRAVE[k] ? 5 : 12) && (ease || PLAIN.includes(k)) && here(S, [[0, w.on[k]]], a.id)) add('ev', (GRAVE[k] || 1) * (S.t - F.ev[k] < CY * .4 ? 1.6 : 1) * again, () => { const b = partner(), wb = WHO[b.id], P = [[0, w.on[k]]]; F.said[a.id + k] = day; if (wb && wb.on[k] && fresh(b.id + k, 12) && Math.random() < .5 && (sworn(b) || b.trust > 40) && here(S, [[0, wb.on[k]]], b.id)) { F.said[b.id + k] = day; P.push([1, wb.on[k]]); } else P.push([1, '{ev}']); return make(S, a, b, P, { k: 'ev' }); });
-      { const sad = bs.find(b => sworn(b) && b.trust < 34); if (sad && sworn(a) && fresh(a.id + 'sad', 6)) add('low', again, () => { F.said[a.id + 'sad'] = day; return make(S, a, sad, [[0, w.on.sad], [1, '{quiet}']], { k: 'ev' }); }); }
+      if (!(gone && (me === 'p0' || me === 'p2'))) for (const k in F.ev) if (w.on[k] && S.t - F.ev[k] < CY * (AGE[k] || .8) && fresh(me + k, GRAVE[k] ? 5 : 12) && (ease || PLAIN.includes(k)) && here(S, [[0, w.on[k]]], me)) add('ev', (GRAVE[k] || 1) * (S.t - F.ev[k] < CY * .4 ? 1.6 : 1) * again, () => { const b = partner(), kb = K(b), wb = WHO[kb], P = [[0, w.on[k]]]; F.said[me + k] = day; if (wb && wb.on[k] && fresh(kb + k, 12) && Math.random() < .5 && (sworn(b) || b.trust > 40) && here(S, [[0, wb.on[k]]], kb)) { F.said[kb + k] = day; P.push([1, wb.on[k]]); } else P.push([1, '{ev}']); return make(S, a, b, P, { k: 'ev' }); });
+      { const sad = bs.find(b => sworn(b) && b.trust < 34); if (sad && sworn(a) && fresh(me + 'sad', 6)) add('low', again, () => { F.said[me + 'sad'] = day; return make(S, a, sad, [[0, w.on.sad], [1, '{quiet}']], { k: 'ev' }); }); }
+      // the one they walked out over
+      { const c = (S.choice || []).find(c => c.w === me); if (fire && c && c.l && w.on.chose && sworn(a) && !told(me + 'chose')) add('ev', 3.2, () => { F.said[me + 'chose'] = day; return make(S, a, partner(), [[0, w.on.chose.replace(/\{x\}/g, c.l)], [1, '{quiet}']], { k: 'ev' }); });
+        if (fire && c && a.sav && w.on.after && sworn(a) && told(me + 'chose') && day - F.said[me + 'chose'] > 1.5 && !told(me + 'after')) add('ev', 2.4, () => { F.said[me + 'after'] = day; return make(S, a, partner(), [[0, w.on.after], [1, '{quiet}']], { k: 'ev' }); }); }
       if (fire && ease) {
         // a piece of their story: one a night from each of them, and only so many in an evening. A piece that can't be told any more is passed over.
-        let i = F.tale[a.id] || 0; const can = p => !(p.own && gone) && here(S, p, a.id); while (i < w.tale.length && !can(w.tale[i]) && day > need(i, N) + 1) F.tale[a.id] = ++i;
-        if (i < w.tale.length && day >= need(i, N) && F.night[a.id] !== day && F.tonight < cap && can(w.tale[i])) add('tale', again * (1 + day - need(i, N)), () => { const b = partner(); F.tale[a.id] = i + 1; F.night[a.id] = day; F.tonight++; return make(S, a, b, w.tale[i], { k: 'tale', id: a.id, i }, rest(b)); });
-        const z = (day - 1) / Math.max(1, N - 1), st = z < .34 ? 'e' : z < .7 ? 'm' : 'l'; if (w.ask[st] && !told(a.id + st) && can(w.ask[st])) add('ask', again, () => { F.said[a.id + st] = day; return make(S, a, partner(), w.ask[st], { k: 'ask' }); });
+        let i = F.tale[me] || 0; const can = p => !(p.own && gone) && here(S, p, me); while (i < w.tale.length && !can(w.tale[i]) && day > need(i, N) + 1) F.tale[me] = ++i;
+        if (i < w.tale.length && day >= need(i, N) && F.night[me] !== day && F.tonight < cap && can(w.tale[i])) add('tale', again * (1 + day - need(i, N)), () => { const b = partner(); F.tale[me] = i + 1; F.night[me] = day; F.tonight++; return make(S, a, b, w.tale[i], { k: 'tale', id: me, i }, rest(b)); });
+        const z = (day - 1) / Math.max(1, N - 1), st = z < .34 ? 'e' : z < .7 ? 'm' : 'l'; if (w.ask[st] && !told(me + st) && can(w.ask[st])) add('ask', again, () => { F.said[me + st] = day; return make(S, a, partner(), w.ask[st], { k: 'ask' }); });
         // what they made of the answer you gave them
-        const q = F.q[a.id]; if (q && q.c != null && !q.b && day >= q.n + Math.min(3, Math.ceil(N / 7)) && w.q.o[q.c]) add('back', again, () => { q.b = day; return make(S, a, partner(), w.q.o[q.c].later, { k: 'back' }); }); }
+        const q = F.q[me]; if (q && q.c != null && !q.b && day >= q.n + Math.min(3, Math.ceil(N / 7)) && w.q.o[q.c]) add('back', again, () => { q.b = day; return make(S, a, partner(), w.q.o[q.c].later, { k: 'back' }); }); }
       // the way these two are with each other
-      for (const b of bs) { const key = a.id + b.id, l = PAIR[key]; if (!l || !sworn(a) || !sworn(b)) continue; const i = F.said[key + 'n'] || 0; if (i >= l.length || i && (day - (told(key) || 0) < 3 || day < 1 + N * .55 * i / l.length) || !here(S, l[i], a.id)) continue; add('pair', 1, () => { F.said[key] = day; F.said[key + 'n'] = i + 1; return make(S, a, b, l[i], { k: 'pair' }); }); } }
+      for (const b of bs) { const key = me + K(b), l = PAIR[key]; if (!l || !sworn(a) || !sworn(b)) continue; const i = F.said[key + 'n'] || 0; if (i >= l.length || i && (day - (told(key) || 0) < 3 || day < 1 + N * .55 * i / l.length) || !here(S, l[i], me)) continue; add('pair', 1, () => { F.said[key] = day; F.said[key + 'n'] = i + 1; return make(S, a, b, l[i], { k: 'pair' }); }); } }
     const roll = l => { let z = Math.random() * l.reduce((s, p) => s + p[0], 0); for (const p of l) if ((z -= p[0]) <= 0) return p; return l[l.length - 1]; }, heavy = Math.max(0, ...bag.ev.map(p => p[0]));
     const W = { ev: fire ? 1.4 + heavy * .7 : 3, tale: [6, 3.4, 2, 1.4, 1][F.tonight] || 0, ask: 1.9, pair: fire ? 1.6 : 3, back: 4, low: 2.4 }, kinds = Object.keys(bag).filter(k => bag[k].length && W[k] > 0).map(k => [W[k], bag[k]]); if (!kinds.length) return null; const k = roll(roll(kinds)[1])[1](); F.last = k.a; return k; }
 
   // Now and then somebody has a question for you. One each, once their story has begun, and not two nights running.
-  function wonder(S, near) { const F = book(S), day = S.e.n, N = S.nights, gap = N > 14 ? 2 : 1; if (day < 2 || day - (F.asked || -9) < gap) return null; const l = near.filter(u => u.st === 'sworn' && !away(u) && WHO[u.id] && WHO[u.id].q && !F.q[u.id] && F.tale[u.id] >= 1 && F.tale[u.id] < 6); if (!l.length) return null; const a = any(l); F.asked = day; F.q[a.id] = { n: day }; return a; }
+  function wonder(S, near) { const F = book(S), day = S.e.n, N = S.nights, gap = N > 14 ? 2 : 1; if (day < 2 || day - (F.asked || -9) < gap) return null; const l = near.filter(u => u.st === 'sworn' && !away(u) && WHO[K(u)] && WHO[K(u)].q && !F.q[K(u)] && F.tale[K(u)] >= 1 && F.tale[K(u)] < 6); if (!l.length) return null; const a = any(l); F.asked = day; F.q[K(a)] = { n: day }; return a; }
   const spoken = t => [...t.matchAll(/\u201c([^\u201d]+)\u201d/g)].map(m => m[1]).reduce((a, b) => a.endsWith(',') && b[0] !== b[0].toLowerCase() ? a.slice(0, -1) + '. ' + b : a + ' ' + b);
 
   // Everything told so far, person by person, for reading back

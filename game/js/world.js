@@ -127,5 +127,5 @@ const World = (() => {
     for (let j = 0; j < n; j++) for (let i = 0, o = j * n; i < n; i++) A[o + i] = (a[o + (i > 1 ? i - 2 : 0)] + a[o + (i < m - 1 ? i + 2 : m)] + 4 * (a[o + (i ? i - 1 : 0)] + a[o + (i < m ? i + 1 : m)]) + 6 * a[o + i]) * .03125;
     for (let j = 0; j < n; j++) { const o = j * n, u1 = (j ? j - 1 : 0) * n, u2 = (j > 1 ? j - 2 : 0) * n, d1 = (j < m ? j + 1 : m) * n, d2 = (j < m - 1 ? j + 2 : m) * n; for (let i = 0; i < n; i++) B[o + i] = (A[u2 + i] + A[d2 + i] + 4 * (A[u1 + i] + A[d1 + i]) + 6 * A[o + i]) * .0625; }
     for (let i = 0; i < D.length; i++) { fowV[i] += (B[i] - fowV[i]) * k; D[i] = fowV[i] * 255 + .5; } fowT.needsUpdate = true; }
-  return { fow, ground, stamp, water, dome, flakes, puffs, puff, movePuffs, get sky() { return sky; }, get snow() { return snowPts; }, setAurora: v => aur.value = v };
+  return { fow, ground, stamp, water, dome, flakes, puffs, puff, movePuffs, get smoke() { return [soft, glow]; }, get sky() { return sky; }, get snow() { return snowPts; }, setAurora: v => aur.value = v };
 })();

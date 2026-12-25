@@ -2,7 +2,7 @@
    People standing together at the same work share one badge with a number on it. Tap it to pick them all, and it opens out into faces so you can pick just one.
    Come close enough to see who is who and the portraits fade away. */
 const Tags = (() => {
-  const { clamp, lerp, smooth } = Land, PLUM = '#25142d', R0 = 17, faces = new Map(), moved = new Map(), groups = new Map();
+  const { clamp, lerp, smooth } = Land, PLUM = '#25142d', R0 = 17, moved = new Map(), groups = new Map();
   let shown = [], fan = null, alpha = 1, was = 0, uid = 1;
   // What each person is at: people doing the same thing in the same place can share a badge.
   const JOB = { gather: u => u.o.ore ? 'iron' : u.o.kind, rest: 'rest', attack: 'fight', bind: 'link', revive: 'hp', move: 'walk', visit: 'talk', std: 'std', steal: 'std', haul: 'std', plant: 'std', raise: 'std', claim: 'walk', build: 'hammer', craft: 'hammer', search: 'look', camp: 'camp', hunt: 'hunt', snare: 'snare' };
@@ -10,13 +10,8 @@ const Tags = (() => {
   const job = u => { if (u.bed) return 'moon'; const j = JOB[u.o.k]; return typeof j === 'function' ? j(u) : j || 'people'; }, tint = (k, KIND) => TINT[k] || KIND[k] || '#6d5878';
   const same = (u, me) => u.house !== me ? u.house + (Sim.sworn(u) ? '' : '-') : (Sim.sworn(u) ? '+' : '-') + (Sim.sworn(u) ? job(u) + (u.o.k === 'move' ? Math.round(u.o.x / 5) + ',' + Math.round(u.o.z / 5) : '') : '');
 
-  // Each face is painted once, by the same painter as the cards, and again when they change their clothes.
-  function face(u) {
-    const lk = u.house + u.st + (u.gear.a || '') + u.look; let f = faces.get(u.id); if (f && f.lk === lk) return f.c;
-    f = { lk, c: f ? f.c : null }; faces.set(u.id, f); const cv = document.createElement('canvas'), mine = f;
-    Game.portraits.push(gl => { if (faces.get(u.id) !== mine) return; Folk.portrait(gl, u, cv); const n = 104, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.beginPath(); g.arc(n / 2, n / 2, n / 2 - .5, 0, 7); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 20, 7, 92, 92, 0, 0, n, n); mine.c = c; });
-    return f.c;
-  }
+  // Each face is painted by the same hand as the cards, with the same warmth or frost behind it.
+  const face = u => Faces.disc(u);
 
   const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   const glyph = (g, P2, k, x, y, s, c = '#fff') => { if (!P2[k]) return; g.save(); g.translate(x - 12 * s, y - 12 * s); g.scale(s, s); g.fillStyle = c; g.fill(P2[k]); g.restore(); };
@@ -63,5 +58,5 @@ const Tags = (() => {
   const open = ids => { fan = { ids: new Set(ids), t: was, k: 0 }; }, fold = () => { fan = null; }, stay = () => { if (fan) fan.t = was; };
   // Where someone's words should start: above their portrait.
   const top = u => { if (alpha < .1) return 0; const t = shown.find(t => t.u.includes(u)); return t ? t.y - t.r - 6 : 0; };
-  return { draw, hit, open, fold, stay, top, reset() { faces.clear(); moved.clear(); groups.clear(); shown = []; fan = null; }, get fan() { return fan; }, get shown() { return shown; }, get alpha() { return alpha; }, job };
+  return { draw, hit, open, fold, stay, top, reset() { Faces.reset(); moved.clear(); groups.clear(); shown = []; fan = null; }, get fan() { return fan; }, get shown() { return shown; }, get alpha() { return alpha; }, job };
 })();

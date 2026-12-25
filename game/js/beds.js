@@ -21,7 +21,7 @@ const Beds = (() => {
   const mix = (o, a, b, t) => { for (let i = 0; i < NB; i++) Motion.slerp(o, i * 4, a, i * 4, b, i * 4, t); return o; };
 
   /* ---- Who snores, and what each of them mutters and sees ---- by the number of their face, h0 to p5 */
-  const SNORE = { 7: 1, 2: .85, 14: .55, 6: .42, 17: .32, 1: .25, 12: .22 };
+  const SNORE = { 20: .95, 23: .5, 18: .35, 7: 1, 2: .85, 14: .55, 6: .42, 17: .32, 1: .25, 12: .22 };
   const DREAM = [
     [['Forty-one. Forty-two. No. Again.', 'Shut the gate, the goats\u2026', 'Who moved the seed jars?', 'That won\u2019t last till spring.', 'Thirteen hens. There were thirteen.', 'Count them out loud.'], ['food', 'food', 'sun', 'moon']],
     [['Pick it up. Pick up the sword.', 'I did say yield.', 'Not the fourth one.', 'Your guard is low, boy.', 'I heard you the first time.', 'Eleven\u2026'], ['fight', 'fight', 'hp', 'std']],
@@ -40,7 +40,13 @@ const Beds = (() => {
     [['Don\u2019t look down.', 'Who cut that rope?', 'Check the knots.', 'It\u2019s only a floor. It\u2019s only a floor.', 'I\u2019ll wait here.', 'How high did we say?'], ['snare', 'keep', 'wood', 'mist']],
     [['That hill wasn\u2019t there.', 'North is\u2026 oh, that\u2019s lovely.', 'Fold it the other way.', 'We\u2019ve been here before. No, we haven\u2019t.', 'It\u2019s bigger on the other map.', 'Left at the dead tree. Which dead tree?'], ['look', 'walk', 'star', 'sun']],
     [['For those who have no one\u2026', 'I\u2019m not listening.', 'Light a candle anyway.', 'That wasn\u2019t a prayer.', 'Steady. Steady hands.', 'Is it morning, or is that you?'], ['star', 'sun', 'hp', 'book']],
-    [['Two furs. Final offer.', 'Ha! \u2026ha.', 'You\u2019ll regret that price.', 'Sold.', 'Smile. Then ask for the iron.', 'He owes me a goat.'], ['food', 'pelt', 'std', 'talk']]
+    [['Two furs. Final offer.', 'Ha! \u2026ha.', 'You\u2019ll regret that price.', 'Sold.', 'Smile. Then ask for the iron.', 'He owes me a goat.'], ['food', 'pelt', 'std', 'talk']],
+    [['Haul. Haul, you\u2026', 'Ten fingers. Count again.', 'It\u2019s only ice.', 'Leave the net. Leave it!', 'I\u2019m still on my feet.', 'Cod.'], ['water', 'fight', 'storm', 'food']],
+    [['Third stair creaks.', 'That\u2019s not my purse.', 'Shh. The dog\u2019s awake.', 'I was never here.', 'He keeps the key on the left.', 'Smile at the window. Now run.'], ['moon', 'pack', 'keep', 'mist']],
+    [['Gently, now. Gently.', 'Sorry, old boy.', 'I didn\u2019t mean to break it.', 'Round and round\u2026', 'Is he hurt? I only held him.', 'More bread.'], ['food', 'hammer', 'hp', 'sun']],
+    [['Good dog. Good dog.', 'He\u2019s not a wolf, Gran, he\u2019s shy.', 'I smell it too.', 'Down. Down! \u2026Good.', 'One more scratch.', 'Who\u2019s at the door? Bark if it\u2019s him.'], ['pan', 'hunt', 'moon', 'food']],
+    [['Quarter turn. There.', 'Orange, not red. Orange.', 'That lock was asking for it.', 'My mark goes underneath.', 'Hold the light still.', 'Strike. Strike. Turn.'], ['hammer', 'heat', 'keep', 'iron']],
+    [['Forty\u2026 forty-one.', 'Slower on the rope.', 'She wasn\u2019t ready.', 'Who\u2019s ringing it, then?', 'It tolls for the farrier.', 'Hush. They\u2019re listening.'], ['moon', 'std', 'book', 'mist']]
   ];
   const HUSH = [n => `${n}. Turn over.`, n => `${n}!`, () => 'Somebody push him.', () => 'Is that the wind?', n => `Every night, ${n}.`, () => 'Put a boot on it.'], MARE = ['No!', 'Get back\u2014', 'Who\u2019s there?', '\u2026only a dream.', 'Shut the gate!', 'Where is everyone?'];
 
