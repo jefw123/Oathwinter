@@ -6,8 +6,8 @@ const Tags = (() => {
   let shown = [], fan = null, alpha = 1, was = 0, uid = 1;
   // What each person is at: people doing the same thing in the same place can share a badge.
   const JOB = { gather: u => u.o.ore ? 'iron' : u.o.kind, rest: 'rest', attack: 'fight', bind: 'link', revive: 'hp', move: 'walk', visit: 'talk', std: 'std', steal: 'std', haul: 'std', plant: 'std', raise: 'std', claim: 'walk', build: 'hammer', craft: 'hammer', search: 'look', camp: 'camp', hunt: 'hunt', snare: 'snare' };
-  const TINT = { rest: '#7a68b8', fight: '#d8432c', link: '#8a7a94', hp: '#4fa56d', walk: '#6d5878', talk: '#6d5878', std: '#c9890f', hammer: '#a8703c', look: '#7a4fa8', camp: '#e0702c', hunt: '#8a6a3c', snare: '#8a6a3c', people: '#6d5878', iron: '#6f7b8e' };
-  const job = u => { const j = JOB[u.o.k]; return typeof j === 'function' ? j(u) : j || 'people'; }, tint = (k, KIND) => TINT[k] || KIND[k] || '#6d5878';
+  const TINT = { rest: '#7a68b8', moon: '#4c5aa8', fight: '#d8432c', link: '#8a7a94', hp: '#4fa56d', walk: '#6d5878', talk: '#6d5878', std: '#c9890f', hammer: '#a8703c', look: '#7a4fa8', camp: '#e0702c', hunt: '#8a6a3c', snare: '#8a6a3c', people: '#6d5878', iron: '#6f7b8e' };
+  const job = u => { if (u.bed) return 'moon'; const j = JOB[u.o.k]; return typeof j === 'function' ? j(u) : j || 'people'; }, tint = (k, KIND) => TINT[k] || KIND[k] || '#6d5878';
   const same = (u, me) => u.house !== me ? u.house + (Sim.sworn(u) ? '' : '-') : (Sim.sworn(u) ? '+' : '-') + (Sim.sworn(u) ? job(u) + (u.o.k === 'move' ? Math.round(u.o.x / 5) + ',' + Math.round(u.o.z / 5) : '') : '');
 
   // Each face is painted once, by the same painter as the cards, and again when they change their clothes.

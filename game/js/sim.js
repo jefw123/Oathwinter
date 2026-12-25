@@ -117,7 +117,7 @@ const Sim = (() => {
   const may = (u, o) => !!u && !u.down && (sworn(u) || !['attack', 'std', 'plant', 'steal', 'bind', 'raise', 'search', 'hunt'].includes(o.k));
   function order(S, u, o) {
     if (!may(u, o)) return false;
-    o = { ...o }; if (o.k === 'gather') { if (o.auto) o.kind = shortest(S, u.house, u); if (o.node == null) o.node = pickNode(S, u, o.kind, o.ore); if (S.e && S.e.dark > .6 && (S.bothAI ? u.house === S.me : human(S, u.house)) && !o.auto) o.night = 1; } if ((o.k === 'hunt' || o.k === 'snare') && S.e && S.e.dark > .6 && (S.bothAI ? u.house === S.me : human(S, u.house)) && !o.auto) o.night = 1;
+    o = { ...o }; if (o.k === 'gather') { if (o.auto) o.kind = shortest(S, u.house, u); if (o.node == null) o.node = pickNode(S, u, o.kind, o.ore); if (S.e && S.e.dark > .6 && (S.bothAI ? u.house === S.me : human(S, u.house)) && !o.auto) o.night = 1; } if ((o.k === 'hunt' || o.k === 'snare' || o.k === 'move') && S.e && S.e.dark > .6 && (S.bothAI ? u.house === S.me : human(S, u.house)) && !o.auto) o.night = 1;
     u.o = o; u.ch = 0; u.back = null; if (o.k === 'move') { u.gx = o.x; u.gz = o.z; u.gl = o.l || 0; } return true;
   }
   // What the house will run out of first, counting who is already on it.
@@ -344,7 +344,16 @@ const Sim = (() => {
 
   const DUTY = { food: 'food', water: 'water', heat: 'wood' };
   function wantsRest(S, u) { const h = S.house[u.house]; for (const k in DUTY) if (u[k] < 24 && h[DUTY[k]] > 1) return true; return u.hp < u.max * .3; }
-  function rested(S, u) { const h = S.house[u.house]; if (S.e.dark > .5 && !(u.back && u.back.night)) return false; for (const k in DUTY) if (u[k] < 90 && h[DUTY[k]] > 1) return false; return u.hp >= u.max * .7 || low(u) < 30; }
+  // When someone turns in, a few seconds apart so they don't all get up from the fire at once. Nobody goes in the middle of a story.
+  const talking = (S, u) => { const g = u.house === S.me ? S.saga : S.seats && S.seats[u.house] && S.seats[u.house].saga, k = g && g.talk; return !!k && !k.doom && (k.a === u.id || k.b === u.id || !!k.ids && k.ids.includes(u.id)); };
+  const tired = (S, u) => S.e.dark > .9 && S.e.tc > DAY + 106 + u.look * 7.3 % 46 && (S.e.tc > CYCLE - 55 || !talking(S, u));
+  // Nobody stands about in the yard after dark unless they were told to: they come in to the fire
+  const dusk = (S, u) => S.e.dark > .8 && S.e.tc > DAY + 4 + u.look * 5.1 % 16;
+  // Your own people have the beds. Captives, and anyone there's no bed for, sleep on straw by the fire.
+  function berth(S, u, list) { const own = sworn(u) || !list.some(sworn), used = new Set(list.filter(v => v !== u && v.berth != null).map(v => v.berth)); for (let k = own ? 0 : 6; k < 18; k++) if (!used.has(k)) return k; return 17; }
+  // Where somebody sits by the fire: your own people have the seats, captives the near end of the straw
+  function place(list, u) { const own = sworn(u); let n = 0, m = 0; for (const v of list) { if (v === u) break; if (sworn(v) === own) n++; } if (!own) return 6 + n; if (n < 6) return n; for (const v of list) if (!sworn(v)) m++; return n + m; }
+  function rested(S, u) { if (u.bed && S.e.tc < u.look * 5.3 % 17) return false; /* some are slower to get up */ const h = S.house[u.house]; if (S.e.dark > .5 && !(u.back && u.back.night)) return false; for (const k in DUTY) if (u[k] < 90 && h[DUTY[k]] > 1) return false; return u.hp >= u.max * .7 || low(u) < 30; }
   function channel(u, need, dt) { u.ch += dt / need; u.chOn = true; if (u.ch >= 1) { u.ch = 0; return true; } return false; }
   function spot(S, u, n) { // where this person stands to work a node
     const a = u.look * 1.7; if (n.kind === 'wood') { const up = [8, 7, 6, 5, 4, 3, 2, 1, 0].filter(i => !n.gone.includes(i)); if (!up.length) return { x: n.x + Math.cos(a) * 2.5, z: n.z + Math.sin(a) * 2.5, face: n, i: -1 }; const i = up[u.look % Math.min(3, up.length)], t = L.stand(n = { ...n, ...L.NODES[n.id] })[i]; for (let k = 0; k < 9; k++) { const b = a + k * .7, x = t.x + Math.cos(b) * 1.05, z = t.z + Math.sin(b) * 1.05; if (k === 8 || Way.fits(x, z)) return { x, z, face: t, i }; } }
@@ -354,23 +363,27 @@ const site = (h, id) => { const p = SITES[h][id]; return K.plan(h).w(p[0], p[1],
     const p = SITES[h][id], P = K.plan(h); if (id === 'bunks') return P.seat[6 + i % 5]; if (p.length > 4) { const s = ((i % 3) - 1) * .5, l = p[3] > 5 ? 9.9 : 0; return P.w(p[4] + Math.cos(p[2]) * s, p[5] - Math.sin(p[2]) * s, l); }
     const r = Math.hypot(p[0], p[1]), k = 1 - (id === 'gate' ? 1.7 : 2.3) / r, at = j => { const s = ((i + j) % 3 - 1) * .7; return P.w(p[0] * k - p[1] / r * s, p[1] * k + p[0] / r * s); }; return [0, 1, 2].map(at).find(q => room(h, q).room === 'yard') || at(0); };
   function act(S, u, dt) {
-    const home = S.house[u.house], k = u.o.k, busy = ['gather', 'rest', 'claim', 'build', 'craft', 'search', 'hunt', 'snare'].includes(k); u.cd -= dt; u.hurt -= dt; u.swing -= dt; u.chOn = false; u.vx = u.vz = 0; u.at = null; if (u.mv) return perform(S, u, dt); if (u.lost && u.lostAt && (u.lost.shinL === 1 || u.lost.shinR === 1)) refit(S, u); if (u.combo && u.hurt < -3) u.combo = 0; if (u.wr) u.wr = Math.max(0, u.wr - dt * .012);
+    const home = S.house[u.house], k = u.o.k, busy = ['gather', 'rest', 'claim', 'build', 'craft', 'search', 'hunt', 'snare'].includes(k); u.cd -= dt; u.hurt -= dt; u.swing -= dt; u.chOn = false; u.vx = u.vz = 0; u.at = null; if (u.mv) return perform(S, u, dt);
+    if (u.bed) { if (k !== 'rest' || u.hurt > 0) { u.bed = false; u.berth = null; } else if (sworn(u) && (u.wake = (u.wake || 0) - dt) < 0) { u.wake = .6; const f = nearFoe(S, u, 13); if (f) { u.bed = false; u.berth = u.back = null; guard(u); tell(S, u.house, `${first(u)} wakes and reaches for ${u.gear.w ? 'a weapon' : 'anything heavy'}. Someone is in the yard`, u, 'bad'); return strike(S, u, f, dt); } } }
+    if (u.lost && u.lostAt && (u.lost.shinL === 1 || u.lost.shinR === 1)) refit(S, u); if (u.combo && u.hurt < -3) u.combo = 0; if (u.wr) u.wr = Math.max(0, u.wr - dt * .012);
     if (busy && u.hurt > 0) { const f = nearFoe(S, u, 5.5); if (f && sworn(u) && (u.hp > u.max * .35 || k === 'rest' && flat(u, home) < 12)) return strike(S, u, f, dt); if (k !== 'rest') { u.back = { ...u.o }; u.o = { k: 'rest' }; } }
     if (Sim.wild && S.wild && (busy && k !== 'hunt' || k === 'idle' || k === 'move')) { const b = Sim.wild.threat(S, u, k === 'idle' ? 6 : 4.2); if (b) { if (sworn(u) && u.hp > u.max * .25) return strike(S, u, b, dt); if (k !== 'rest') { u.back = { ...u.o }; u.o = { k: 'rest', run: 1 }; } } }
-    if ((k === 'gather' || k === 'idle' || k === 'claim' || k === 'craft' || k === 'build' || k === 'hunt' || k === 'snare') && (wantsRest(S, u) || (k === 'gather' || k === 'craft' || k === 'build' || k === 'hunt' || k === 'snare') && S.e.dark > .7 && !u.o.night) && !(k === 'idle' && nearFoe(S, u, 9))) { const back = ['gather', 'craft', 'build', 'hunt', 'snare'].includes(k) ? { ...u.o } : k === 'idle' && flat(u, home) > home.r ? { k: 'move', x: u.gx, z: u.gz, l: u.gl } : null; u.o = { k: 'rest' }; u.back = back; u.ch = 0; }
+    if ((k === 'gather' || k === 'idle' || k === 'claim' || k === 'craft' || k === 'build' || k === 'hunt' || k === 'snare') && (wantsRest(S, u) || (k === 'gather' || k === 'craft' || k === 'build' || k === 'hunt' || k === 'snare') && S.e.dark > .7 && !u.o.night || k === 'idle' && dusk(S, u) && !u.o.night && !u.wit && !S.exec && flat(u, home) < home.r && !bears(S, u)) && !(k === 'idle' && nearFoe(S, u, 13))) { const back = ['gather', 'craft', 'build', 'hunt', 'snare'].includes(k) ? { ...u.o } : k === 'idle' ? { k: 'move', x: u.gx, z: u.gz, l: u.gl } : null; u.o = { k: 'rest' }; u.back = back; u.ch = 0; }
     const o = u.o;
     switch (o.k) {
       case 'idle': { const post = { x: u.gx, z: u.gz, l: u.gl || 0 }, f = sworn(u) && nearFoe(S, u, (isBow(u) ? 22 : 13) * S.e.see);
         if (bears(S, u)) { const t = nearFallen(S, u, 15); if (t && !nearFoe(S, u, 4)) { u.o = { k: 'bind', id: t.id }; return; } } if (f && D(f, post) < 23) return strike(S, u, f, dt);
         const a = near(S, u, 15, v => v.house === u.house && v.down); if (a && !nearFoe(S, u, 9)) { u.o = { k: 'revive', id: a.id }; return; } if (D(u, post) > 2) go(S, u, u.gx, u.gz, 1, dt, u.gl); return; }
-      case 'move': if (go(S, u, o.x, o.z, .8, dt, o.l)) u.o = { k: 'idle' }; return;
+      case 'move': if (go(S, u, o.x, o.z, .8, dt, o.l)) u.o = o.night ? { k: 'idle', night: 1 } : { k: 'idle' }; return;
       case 'visit': { const P = K.plan(o.house), p = P.nodes[P.gateOut]; if (go(S, u, p.x + (u.look % 3 - 1), p.z, 1.6, dt)) { u.o = { k: 'idle' }; u.gx = u.x; u.gz = u.z; S.arrived = { id: u.id, house: o.house, why: o.why }; } return; }
       case 'attack': { if (bears(S, u)) { const d = nearFallen(S, u, 9); if (d && !nearFoe(S, u, 2.6)) { u.back = { ...o }; u.o = { k: 'bind', id: d.id }; return; } } const t = get(S, o.id); if (t && hostile(S, u.house, t.house) && !t.down) return strike(S, u, t, dt); if (bears(S, u)) { const d = nearFallen(S, u, 17); if (d) { u.o = { k: 'bind', id: d.id }; return; } } const n = nearFoe(S, u, 17); if (n) u.o = { k: 'attack', id: n.id }; else { const b = u.back; guard(u); if (b) { u.o = b; u.back = null; } } return; }
       case 'bind': { const t = get(S, o.id); if (!t || !t.down || !hostile(S, u.house, t.house) || !bears(S, u)) { const b = u.back; guard(u); if (b && b.k === 'attack') { u.o = b; u.back = null; } return; } if (go(S, u, t.x, t.z, 1.3, dt, t.l, 1)) { face(u, t); if (channel(u, u.trait === 'banner' ? 1 : 2, dt)) bind(S, u, t); } return; }
       case 'revive': { const t = get(S, o.id); if (!t || !t.down || t.house !== u.house) return guard(u); if (go(S, u, t.x, t.z, 1.2, dt, t.l, 1)) { face(u, t); if (channel(u, u.trait === 'mender' ? 2 : 4, dt)) { t.down = 0; t.hp = t.max * .4; t.gx = t.x; t.gz = t.z; t.gl = t.l; trust(S, t, 3); bond(S, u, t, 8); xp(S, u, 8); tell(S, t.house, `${first(u)} gets ${first(t)} back up`, t, 'good'); fx(S, 'up', t); } } return; }
       case 'rest': { const P = K.plan(u.house); if (u.pack) { const s = P.nodes[P.store]; if (go(S, u, s.x, s.z, 1.2, dt, s.l)) unload(S, u); return; }
-        const list = S.units.filter(v => v.house === u.house), i = list.indexOf(u), late = S.e.dark > .95 && S.e.tc > DAY + 110 && P.seat.length > 11, q = P.seat[(late ? i + 6 : i) % P.seat.length], there = go(S, u, q.x, q.z, 1.1, dt, q.l); u.bed = there && late && q.l > (home.l || 0) + .5; if (there) { face(u, home); if (u.lost) refit(S, u); }
-        if (there && rested(S, u)) { const b = u.back; u.back = null; u.bed = false; guard(u); if (b) { u.o = b; if (b.k === 'move') { u.gx = b.x; u.gz = b.z; u.gl = b.l || 0; } } } return; }
+        // by the fire until they're tired, then to bed one after another; everyone keeps the same berth till morning
+        const list = S.units.filter(v => v.house === u.house), i = list.indexOf(u), late = tired(S, u), k = late ? 0 : place(list, u), Q = !late && P.place[k]; if (!late) { u.berth = null; u.bed = false; } else if (u.berth == null) u.berth = berth(S, u, list);
+        const w = late && P.berths[u.berth], q = w ? { x: w.sx, z: w.sz, l: w.l } : Q || P.seat[(late ? i + 6 : k) % P.seat.length], there = go(S, u, q.x, q.z, late && !u.bed ? .5 : 1.1, dt, q.l); u.sit = Q && there ? k : null; if (late) u.bed = u.bed || there; if (there) { face(u, late ? { x: q.x + (w ? w.dx : 0), z: q.z + (w ? w.dz : 1) } : home); if (u.lost) refit(S, u); }
+        if (there && rested(S, u)) { const b = u.back; u.back = null; u.bed = false; u.berth = null; guard(u); if (b) { u.o = b; if (b.k === 'move') { u.gx = b.x; u.gz = b.z; u.gl = b.l || 0; } } } return; }
       case 'hunt': return Sim.wild ? Sim.wild.hunt(S, u, dt) : guard(u);
       case 'snare': return Sim.wild ? Sim.wild.snare(S, u, dt) : guard(u);
       case 'gather': { const max = Math.round((u.trait === 'forager' ? 24 : 15) * (done(S, u.house, 'sled') ? 1.34 : 1)), n = S.nodes[o.node];
