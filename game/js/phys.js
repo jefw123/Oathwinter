@@ -34,7 +34,7 @@ const Phys = (() => {
     // Strongholds: one fixed triangle mesh each (walls, floors, ramps under the steps, railings), plus a gate that only shuts out strangers.
     gate = {}; for (const h of K.ORDER) { const P = K.plan(h), c = L.CAMPS[P.s], s = P.B.solid, v = new Float32Array(s.length * 3), ix = new Uint32Array(s.length); s.forEach((q, i) => { v[i * 3] = c.x + q[0] * c.r.x + q[2] * c.o.x; v[i * 3 + 1] = P.site + q[1]; v[i * 3 + 2] = c.z + q[0] * c.r.z + q[2] * c.o.z; ix[i] = i; }); W.createCollider(R.ColliderDesc.trimesh(v, ix, R.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(.5).setCollisionGroups(grp(ST, UN | RG | SL)));
       const yaw = Math.atan2(-c.r.z, c.r.x); gate[h] = W.createCollider(R.ColliderDesc.cuboid(2.05, 1.5, .12).setTranslation(P.gatePos.x, P.site + 1.5, P.gatePos.z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setCollisionGroups(grp(GATE[h], UN | RG))); }
-    S.solid = (a, h) => { if (!K.at(a)) return false; const n = Math.hypot(a.vx, a.vy, a.vz), hit = W.castRay(new R.Ray(v3(a.x - a.vx * h, a.y - a.vy * h, a.z - a.vz * h), v3(a.vx / n, a.vy / n, a.vz / n)), n * h, true, undefined, grp(65535, ST)); return !!hit; };
+    S.solid = (a, h) => { if (!K.at(a)) return false; const n = hyp(a.vx, a.vy, a.vz), hit = W.castRay(new R.Ray(v3(a.x - a.vx * h, a.y - a.vy * h, a.z - a.vz * h), v3(a.vx / n, a.vy / n, a.vz / n)), n * h, true, undefined, grp(65535, ST)); return !!hit; };
     S.block = (x, z) => cells.get(key(x, z)) || [];
     if (!S.guest) for (const u of S.units) body(u);
   }
@@ -45,7 +45,7 @@ const Phys = (() => {
   // Trees, rocks and tents only get a collider while something loose is close by. People are tested against them directly in shove().
   function wake(p) { for (const b of around(p.x, p.z)) { b.used = S0.t; if (b.c) continue; const h = b.tree ? 3 : b.rock ? b.r : b.stone ? 1.4 : b.tent ? 1.2 : .35; b.c = W.createCollider((b.rock ? R.ColliderDesc.ball(b.r) : R.ColliderDesc.cylinder(h, b.r)).setTranslation(b.x, L.y(b.x, b.z) + (b.rock ? b.r * .15 : h - .3), b.z).setFriction(.3).setCollisionGroups(grp(ST, RG | SL))); awake.add(b); } }
   function doze(S) { for (const b of awake) if (S.t - b.used > 1) { W.removeCollider(b.c, false); b.c = null; awake.delete(b); } }
-  function shove(m) { const p = m.b.translation(); if (K.at(p)) return; for (const b of around(p.x, p.z)) { const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz) || .01, gap = d - b.r - .32; if (gap < 0) { const v = m.b.linvel(), n = (v.x * dx + v.z * dz) / d; if (n < 0) m.b.setLinvel(v3(v.x - dx / d * n, v.y, v.z - dz / d * n), true); m.b.setTranslation(v3(p.x - dx / d * gap, p.y, p.z - dz / d * gap), true); p.x -= dx / d * gap; p.z -= dz / d * gap; } } }
+  function shove(m) { const p = m.b.translation(); if (K.at(p)) return; for (const b of around(p.x, p.z)) { const dx = p.x - b.x, dz = p.z - b.z, d = hyp(dx, dz) || .01, gap = d - b.r - .32; if (gap < 0) { const v = m.b.linvel(), n = (v.x * dx + v.z * dz) / d; if (n < 0) m.b.setLinvel(v3(v.x - dx / d * n, v.y, v.z - dz / d * n), true); m.b.setTranslation(v3(p.x - dx / d * gap, p.y, p.z - dz / d * gap), true); p.x -= dx / d * gap; p.z -= dz / d * gap; } } }
   const who = u => grp(UN, T | ST | UN | AN | GATES & ~GATE[u.house]);
   function body(u) {
     const b = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(u.x, L.y(u.x, u.z) + (u.l || 0) + .9, u.z).lockRotations().setAdditionalMass(weigh(u)));
@@ -56,7 +56,7 @@ const Phys = (() => {
   function flow(x, z) { const q = L.river(x, z); if (q.d > 5) return null; const t = L.phi(q.a, q.r), v = 1.5 * (1 - (q.d / 5) ** 2) * L.FLOW[q.a]; return { x: Math.cos(t) * v, z: Math.sin(t) * v, q }; }
 
   function drive(S, u, m) {
-    const p = m.b.translation(), v = m.b.linvel(), M = weigh(u); let rise = 0, x = u.vx, z = u.vz, sp = Math.hypot(x, z); const ground = L.y(p.x, p.z), inside = K.at(p), high = inside && u.l > .4;
+    const p = m.b.translation(), v = m.b.linvel(), M = weigh(u); let rise = 0, x = u.vx, z = u.vz, sp = hyp(x, z); const ground = L.y(p.x, p.z), inside = K.at(p), high = inside && u.l > .4;
     if (u.brake) { m.b.setLinvel(v3(v.x * u.brake, v.y, v.z * u.brake), true); v.x *= u.brake; v.z *= u.brake; u.brake = 0; }
     if (u.kx || u.kz) { m.b.applyImpulse(v3(u.kx || 0, 0, u.kz || 0), true); u.kx = u.kz = 0; }
     if (inside ? v.y < -3.2 : p.y - ground > 1.35) return; // in the air: nothing to push against
@@ -64,32 +64,32 @@ const Phys = (() => {
       const s = rise = inside ? (u.grade || 0) : L.slope(p.x, p.z, x / sp, z / sp); let k = u.trait === 'pathfinder' ? 1 : Math.max(inside ? .68 : .38, Math.exp(-3.5 * Math.abs(s + .05)) / .839); // Tobler's hiking function
 const dx = x / sp, dz = z / sp;
       if (!inside) { // look two metres ahead and take the smallest turn that leads through a clear gap, past trunks and people alike
-        const near = [], folk = []; for (const b of around(p.x, p.z)) if (Math.hypot(b.x - p.x, b.z - p.z) < b.r + 2.7) near.push(b);
-        for (const o of S.units) { if (o === u || o.down || o.id === u.o.id && u.o.k === 'attack' || o.at === u) continue; const rx = o.x - p.x, rz = o.z - p.z, d = Math.hypot(rx, rz); if (d < 3.2 && (d > (u.left || 9) + .6 ? 0 : 1) && rx * dx + rz * dz > -.2) { const n = men.get(o.id), w = n ? n.b.linvel() : { x: 0, z: 0 }; folk.push({ rx, rz, vx: w.x, vz: w.z }); } }
+        const near = [], folk = []; for (const b of around(p.x, p.z)) if (hyp(b.x - p.x, b.z - p.z) < b.r + 2.7) near.push(b);
+        for (const o of S.units) { if (o === u || o.down || o.id === u.o.id && u.o.k === 'attack' || o.at === u) continue; const rx = o.x - p.x, rz = o.z - p.z, d = hyp(rx, rz); if (d < 3.2 && (d > (u.left || 9) + .6 ? 0 : 1) && rx * dx + rz * dz > -.2) { const n = men.get(o.id), w = n ? n.b.linvel() : { x: 0, z: 0 }; folk.push({ rx, rz, vx: w.x, vz: w.z }); } }
         if (near.length || folk.length) { const reach = Math.min(2.1, Math.max(.4, u.left - .2)); let best = 0, bs = 1e9;
           for (const o of m.dodge > 0 ? [1.6, 2.2, 1.1, -1.6] : [0, .25, .5, .85, 1.25, 1.7, -.25, -.5, -.85, -1.25, -1.7]) { const a = o * m.side, c = Math.cos(a), t = Math.sin(a), ex = dx * c - dz * t, ez = dx * t + dz * c; let hit = 0;
-            for (const b of near) { const rx = b.x - p.x, rz = b.z - p.z, f = clamp(rx * ex + rz * ez, 0, reach), gap = Math.hypot(rx - ex * f, rz - ez * f) - b.r - .36; if (gap < 0 && f > .02) hit += 1 - gap; }
-            for (const b of folk) { const wx = ex * sp - b.vx, wz = ez * sp - b.vz, ww = wx * wx + wz * wz, f = clamp((b.rx * wx + b.rz * wz) / (ww || 1), 0, 1.3), gap = Math.hypot(b.rx - wx * f, b.rz - wz * f) - .74; if (gap < 0) hit += (.22 - gap * .9) * (1.5 - f); }
+            for (const b of near) { const rx = b.x - p.x, rz = b.z - p.z, f = clamp(rx * ex + rz * ez, 0, reach), gap = hyp(rx - ex * f, rz - ez * f) - b.r - .36; if (gap < 0 && f > .02) hit += 1 - gap; }
+            for (const b of folk) { const wx = ex * sp - b.vx, wz = ez * sp - b.vz, ww = wx * wx + wz * wz, f = clamp((b.rx * wx + b.rz * wz) / (ww || 1), 0, 1.3), gap = hyp(b.rx - wx * f, b.rz - wz * f) - .74; if (gap < 0) hit += (.22 - gap * .9) * (1.5 - f); }
             const cost = Math.abs(o) + (o < 0 ? .22 : 0) + hit * 6; if (cost < bs) { bs = cost; best = a; } }
           if (best && Math.sign(best) !== m.side) m.side = -m.side; if (!best && !near.length) m.side = -1; /* strangers meeting both keep right */ const e = m.veer = (m.veer || 0) + (best - (m.veer || 0)) * Math.min(1, H * (near.length ? 14 : 7)), c = Math.cos(e), t = Math.sin(e); x = (dx * c - dz * t) * sp; z = (dx * t + dz * c) * sp; }
         else m.veer = 0;
         if (m.dodge > 0) m.dodge -= H; }
       else if (m.dodge > 0) { m.dodge -= H; x += dz * m.side * sp * 1.2; z -= dx * m.side * sp * 1.2; }
-      const q = Math.hypot(x, z) || 1; x = x / q * sp * k; z = z / q * sp * k;
-      m.stuck = Math.hypot(v.x, v.z) < sp * k * .2 ? m.stuck + H : 0; if (m.stuck > .7) { m.stuck = 0; m.dodge = inside ? .7 : 1.1; m.side = Math.random() < .5 ? 1 : -1; }
-      if ((m.wt = (m.wt || 0) + H) > 1.5) { const still = Math.hypot(p.x - (m.tx ?? 1e9), p.z - (m.tz ?? 1e9)) < .4; m.wt = 0; m.tx = p.x; m.tz = p.z; m.tries = still ? (m.tries || 0) + 1 : 0; // a caught heel: step clear, back onto the route
-        if (inside && m.tries > 1) { const P = K.plan(inside), n = P.nodes[K.nearest(P, u)], d = Math.hypot(n.x - p.x, n.z - p.z), q = Math.min(1, 1 / (d || 1)); m.tries = 0; if (u.nav) { u.nav.at = n.id; u.nav.ox = u.nav.oz = 0; } m.b.setTranslation(v3(p.x + (n.x - p.x) * q, L.y(n.x, n.z) + n.l + .95, p.z + (n.z - p.z) * q), true); } }
+      const q = hyp(x, z) || 1; x = x / q * sp * k; z = z / q * sp * k;
+      m.stuck = hyp(v.x, v.z) < sp * k * .2 ? m.stuck + H : 0; if (m.stuck > .7) { m.stuck = 0; m.dodge = inside ? .7 : 1.1; m.side = Math.random() < .5 ? 1 : -1; }
+      if ((m.wt = (m.wt || 0) + H) > 1.5) { const still = hyp(p.x - (m.tx ?? 1e9), p.z - (m.tz ?? 1e9)) < .4; m.wt = 0; m.tx = p.x; m.tz = p.z; m.tries = still ? (m.tries || 0) + 1 : 0; // a caught heel: step clear, back onto the route
+        if (inside && m.tries > 1) { const P = K.plan(inside), n = P.nodes[K.nearest(P, u)], d = hyp(n.x - p.x, n.z - p.z), q = Math.min(1, 1 / (d || 1)); m.tries = 0; if (u.nav) { u.nav.at = n.id; u.nav.ox = u.nav.oz = 0; } m.b.setTranslation(v3(p.x + (n.x - p.x) * q, L.y(n.x, n.z) + n.l + .95, p.z + (n.z - p.z) * q), true); } }
     } else { m.stuck = 0; m.wt = 0; m.tx = null; }
-    if (inside) for (const o of S.units) { if (o === u || o.down || Math.abs(o.l - u.l) > .7) continue; const ox = p.x - o.x, oz = p.z - o.z, d = Math.hypot(ox, oz); if (d < .62 && d > .001) { const k = (.62 - d) * (sp > .1 ? 1.5 : .5), q = 1 / d; x += (ox * q + (sp > .1 ? -z / sp * .7 : 0)) * k; z += (oz * q + (sp > .1 ? x / sp * .7 : 0)) * k; } }
+    if (inside) for (const o of S.units) { if (o === u || o.down || Math.abs(o.l - u.l) > .7) continue; const ox = p.x - o.x, oz = p.z - o.z, d = hyp(ox, oz); if (d < .62 && d > .001) { const k = (.62 - d) * (sp > .1 ? 1.5 : .5), q = 1 / d; x += (ox * q + (sp > .1 ? -z / sp * .7 : 0)) * k; z += (oz * q + (sp > .1 ? x / sp * .7 : 0)) * k; } }
     const wet = !high && ground < L.WL, ice = ices.some(n => (n.x - p.x) ** 2 + (n.z - p.z) ** 2 < n.r * n.r), mu = ice ? .22 : wet ? .6 : .65; // boots on lake ice, on wet stone, on packed snow
-    let fx = 0, fz = 0; const e = S.e, wv = e.wind, wx = Math.cos(S.wx.dir) * wv - v.x, wz = Math.sin(S.wx.dir) * wv - v.z, w = Math.hypot(wx, wz), drag = .5 * 1.32 * 1.1 * .7 * w; fx += drag * wx; fz += drag * wz; // cold air is denser
-    if (wet) { const c = flow(p.x, p.z); if (c) { const cx = c.x - v.x, cz = c.z - v.z, n = .5 * 1000 * 1.1 * .22 * (L.WL - ground) * Math.hypot(cx, cz); fx += n * cx; fz += n * cz; } }
-    let ax = (x - v.x) / H - fx / M, az = (z - v.z) / H - fz / M; const a = Math.hypot(ax, az), cap = mu * g + (inside ? 0 : g * clamp(rise, 0, .7)); if (a > cap) { ax *= cap / a; az *= cap / a; } if (inside && Math.abs(u.grade || 0) > .12 && sp > .1) { const k = g * Math.max(0, u.grade) * .95; ax += u.vx / sp * k; az += u.vz / sp * k; } // stair treads carry the climb
+    let fx = 0, fz = 0; const e = S.e, wv = e.wind, wx = Math.cos(S.wx.dir) * wv - v.x, wz = Math.sin(S.wx.dir) * wv - v.z, w = hyp(wx, wz), drag = .5 * 1.32 * 1.1 * .7 * w; fx += drag * wx; fz += drag * wz; // cold air is denser
+    if (wet) { const c = flow(p.x, p.z); if (c) { const cx = c.x - v.x, cz = c.z - v.z, n = .5 * 1000 * 1.1 * .22 * (L.WL - ground) * hyp(cx, cz); fx += n * cx; fz += n * cz; } }
+    let ax = (x - v.x) / H - fx / M, az = (z - v.z) / H - fz / M; const a = hyp(ax, az), cap = mu * g + (inside ? 0 : g * clamp(rise, 0, .7)); if (a > cap) { ax *= cap / a; az *= cap / a; } if (inside && Math.abs(u.grade || 0) > .12 && sp > .1) { const k = g * Math.max(0, u.grade) * .95; ax += u.vx / sp * k; az += u.vz / sp * k; } // stair treads carry the climb
     m.b.applyImpulse(v3((ax * M + fx) * H, 0, (az * M + fz) * H), true);
   }
   function water(b, len, r, m) { // buoyancy and drag on one floating part
     const p = b.translation(), dip = clamp((L.WL - p.y + r) / (2 * r), 0, 1); if (!dip) return; const v = b.linvel(), c = flow(p.x, p.z); if (!c) return;
-    const bank = c.q.side, t = L.phi(c.q.a, c.q.r), k = .5 * 1000 * 1 * len * 2 * r * dip, rx = c.x - v.x, ry = -v.y, rz = c.z - v.z, s = Math.min(k * Math.hypot(rx, ry, rz), m / H * .5);
+    const bank = c.q.side, t = L.phi(c.q.a, c.q.r), k = .5 * 1000 * 1 * len * 2 * r * dip, rx = c.x - v.x, ry = -v.y, rz = c.z - v.z, s = Math.min(k * hyp(rx, ry, rz), m / H * .5);
     b.applyImpulse(v3((rx * s - Math.sin(t) * bank * m * .8) * H, (ry * s + m / 985 * 1000 * g * dip) * H, (rz * s + Math.cos(t) * bank * m * .8) * H), true);
   }
   function tick(S) {
@@ -100,7 +100,7 @@ const dx = x / sp, dz = z / sp;
     for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }
     for (const r of rags.values()) if (!r.parts.torso.isSleeping()) wake(r.parts.torso.translation());
     if (sled && !sled.isSleeping()) wake(sled.translation()); doze(S);
-    if (sled) { const v = sled.linvel(), sp = Math.hypot(v.x, v.z); if (sp > .6) { const q = sled.rotation(), yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)); let d = Math.atan2(v.x, v.z) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); sled.applyTorqueImpulse(v3(0, (d * 60 - sled.angvel().y * 22) * H * 8, 0), true); } }
+    if (sled) { const v = sled.linvel(), sp = hyp(v.x, v.z); if (sp > .6) { const q = sled.rotation(), yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)); let d = Math.atan2(v.x, v.z) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); sled.applyTorqueImpulse(v3(0, (d * 60 - sled.angvel().y * 22) * H * 8, 0), true); } }
     W.step();
   }
   // On a phone that has joined someone else's match the people are moved from afar. What falls, rolls and breaks is still worked out here, for the eye only.
@@ -154,7 +154,7 @@ const dx = x / sp, dz = z / sp;
     const l = { b, t: 0, tree, node, i, hit: 0 }; logs.push(l); return l;
   }
   // The supply sled: 140 kg on wooden runners (friction 0.09 on snow), let go at the top of the slope.
-  function launch(c) { const a = Math.atan2(c.z, c.x), r = Math.hypot(c.x, c.z), far = c.landed ? r : 79, d = far - r, v = Math.sqrt(2 * .09 * g * Math.max(0, d)) * 1.03, x = Math.cos(a) * far, z = Math.sin(a) * far, yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); c.landed = 1;
+  function launch(c) { const a = Math.atan2(c.z, c.x), r = hyp(c.x, c.z), far = c.landed ? r : 79, d = far - r, v = Math.sqrt(2 * .09 * g * Math.max(0, d)) * 1.03, x = Math.cos(a) * far, z = Math.sin(a) * far, yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); c.landed = 1;
     sled = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, L.y(x, z) + .5, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setLinvel(-Math.cos(a) * v, 0, -Math.sin(a) * v).setCcdEnabled(true)); W.createCollider(R.ColliderDesc.roundCuboid(.38, .22, .85, .06).setTranslation(0, .05, 0).setMass(140).setFriction(.09).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitution(.1).setCollisionGroups(grp(SL, T | ST | AN)), sled); }
   function beast(id, x, y, z, r) { let b = beasts.get(id); if (!b) { b = W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z)); W.createCollider(R.ColliderDesc.capsule(.35, r).setTranslation(0, .6, 0).setCollisionGroups(grp(AN, UN | SL)), b); beasts.set(id, b); } b.setNextKinematicTranslation(v3(x, y, z)); }
   return { put(u) { const m = men.get(u.id); if (m) { m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + (u.l || 0) + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); } }, get bits() { return bits; }, SEG, load, start, heal, step, watch, pace, ragdoll, drop, toss, timber, beast, flow, get ready() { return !!R; }, rags, loose, get logs() { return logs; }, get sled() { return sled; }, vel: id => { const m = men.get(id); return m ? m.b.linvel() : null; }, pos: id => { const m = men.get(id); return m ? m.b.translation() : null; }, around };

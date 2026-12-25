@@ -1,6 +1,6 @@
 /* The finishing pass: bright things glow, then filmic tone, a little grading, vignette and grain. */
 const Post = (() => {
-  const T = THREE; let rt, a = [], b = [], quad, cam, scn, bright, blur, final, W = 0, H = 0, S = -1;
+  const T = THREE; let rt, a = [], b = [], black, small, quad, cam, scn, bright, blur, final, W = 0, H = 0, S = -1;
   const VS = 'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy*2.,0.,1.);}', mk = (fs, u) => new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
   function init() {
     scn = new T.Scene(); cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad = new T.Mesh(new T.PlaneGeometry(1, 1), null); quad.frustumCulled = false; scn.add(quad);
@@ -14,12 +14,21 @@ const Post = (() => {
         vec2 q=v-.5; c*=1.-dot(q,q)*(.42+uNight*.25+uCold*.35); c+=(h(gl_FragCoord.xy+fract(uT)*61.)-.5)*.014;
         gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2)),1.); }`, { t: { value: null }, b0: { value: null }, b1: { value: null }, b2: { value: null }, uT: { value: 0 }, uExp: { value: 1 }, uCold: { value: 0 }, uNight: { value: 0 }, uGlow: { value: .8 }, px: { value: new T.Vector2() } });
   }
-  function size(w, h, samples) { if (w === W && h === H && samples === S) return; W = w; H = h; S = samples; [rt, ...a, ...b].forEach(r => r && r.dispose()); rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples }); a = []; b = []; let x = w >> 2, y = h >> 2; for (let i = 0; i < 3; i++) { const o = { type: T.HalfFloatType, depthBuffer: false }; a.push(new T.WebGLRenderTarget(Math.max(4, x), Math.max(4, y), o)); b.push(new T.WebGLRenderTarget(Math.max(4, x), Math.max(4, y), o)); x >>= 1; y >>= 1; } }
+  function size(gl, w, h, samples) { if (w === W && h === H && samples === S) return; W = w; H = h; S = samples; [rt, ...a, ...b].forEach(r => r && r.dispose()); rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples }); gl.properties.get(rt).__ignoreDepthValues = true; /* only the colours are wanted afterwards, so don't copy the depths out as well */ a = []; b = []; let x = w >> 2, y = h >> 2; for (let i = 0; i < 3; i++) { const o = { type: T.HalfFloatType, depthBuffer: false }; a.push(new T.WebGLRenderTarget(Math.max(4, x), Math.max(4, y), o)); b.push(new T.WebGLRenderTarget(Math.max(4, x), Math.max(4, y), o)); x >>= 1; y >>= 1; } }
+  /* Every kind of surface needs a small program made for it by the graphics chip, which takes a moment. Left alone, each is made the first time it's seen, and everything stops to wait for it.
+     So they are all asked for while the valley is being built, Olympus and the animals included, and get made in the meantime. */
+  const asked = new Set(), made = new Set();
+  function prime(gl, scene, camera) {
+    const l = []; scene.traverse(o => { if (o.material && [].concat(o.material).some(m => { const k = [m.uuid, o.isInstancedMesh, !!o.instanceColor, o.isSkinnedMesh, !!o.geometry?.attributes.color].join(); return !(m.clippingPlanes?.length || asked.has(k)) && asked.add(k); })) l.push(o); }); // walls that can be cut open are left out: what they need isn't known until they're drawn
+    small = small || new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType }); gl.setRenderTarget(small); for (const o of l) for (const m of gl.compile(o, camera, scene)) made.add(m); gl.setRenderTarget(null);
+  }
+  const primed = gl => { for (const m of made) { const p = gl.properties.get(m).currentProgram; if (!p || p.isReady()) made.delete(m); } return !made.size; };
   const pass = (gl, m, to) => { quad.material = m; gl.setRenderTarget(to); gl.render(scn, cam); };
   function render(gl, scene, camera, o) {
-    if (!quad) init(); const d = gl.getDrawingBufferSize(new T.Vector2()); size(d.x, d.y, o.samples); const old = gl.shadowMap.autoUpdate; gl.setRenderTarget(rt); gl.clear(); gl.render(scene, camera); gl.shadowMap.autoUpdate = false;
-    let src = rt.texture, sw = W, sh = H; for (let i = 0; i < 3; i++) { bright.uniforms.t.value = src; bright.uniforms.px.value.set(1 / sw, 1 / sh); bright.uniforms.cut.value = i ? 0 : o.cut; pass(gl, bright, a[i]); const w = a[i].width, h = a[i].height; blur.uniforms.t.value = a[i].texture; blur.uniforms.d.value.set(1 / w, 0); pass(gl, blur, b[i]); blur.uniforms.t.value = b[i].texture; blur.uniforms.d.value.set(0, 1 / h); pass(gl, blur, a[i]); src = a[i].texture; sw = w; sh = h; }
-    const f = final.uniforms; f.t.value = rt.texture; f.b0.value = a[0].texture; f.b1.value = a[1].texture; f.b2.value = a[2].texture; f.uT.value = o.t; f.uExp.value = o.exp; f.uCold.value = o.cold; f.uNight.value = o.night; f.uGlow.value = o.glow; pass(gl, final, null); gl.shadowMap.autoUpdate = old;
+    if (!quad) init(); const d = gl.getDrawingBufferSize(new T.Vector2()); size(gl, d.x, d.y, o.samples); const old = gl.shadowMap.autoUpdate; gl.setRenderTarget(rt); gl.clear(); gl.render(scene, camera); gl.shadowMap.autoUpdate = false;
+    const f = final.uniforms; if (o.plain) { black = black || new T.DataTexture(new Uint8Array(4), 1, 1); black.needsUpdate = !black.version; f.b0.value = f.b1.value = f.b2.value = black; } // no glow on a phone that's struggling
+    else { let src = rt.texture, sw = W, sh = H; for (let i = 0; i < 3; i++) { bright.uniforms.t.value = src; bright.uniforms.px.value.set(1 / sw, 1 / sh); bright.uniforms.cut.value = i ? 0 : o.cut; pass(gl, bright, a[i]); const w = a[i].width, h = a[i].height; blur.uniforms.t.value = a[i].texture; blur.uniforms.d.value.set(1 / w, 0); pass(gl, blur, b[i]); blur.uniforms.t.value = b[i].texture; blur.uniforms.d.value.set(0, 1 / h); pass(gl, blur, a[i]); src = a[i].texture; sw = w; sh = h; } f.b0.value = a[0].texture; f.b1.value = a[1].texture; f.b2.value = a[2].texture; }
+    f.t.value = rt.texture; f.uT.value = o.t; f.uExp.value = o.exp; f.uCold.value = o.cold; f.uNight.value = o.night; f.uGlow.value = o.glow; pass(gl, final, null); gl.shadowMap.autoUpdate = old;
   }
-  return { render };
+  return { render, prime, primed };
 })();

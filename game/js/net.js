@@ -2,7 +2,7 @@
    Both see only what their own house can see. */
 const Duo = (() => {
   const RULES = 1, RATE = .08, LAG = .12, { IDS } = Sim, AL = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', PORT = 47811;
-  let quiet = 0, away = false, wire = null, role = null, phase = 'off', linked = false, lobby = null, mate = '', found = [], code = '', error = '', bye = '', S = null, where = null, change = () => {}, gone = 0, retry = 0, hold = false, lost = 0;
+  let quiet = 0, away = false, wire = null, role = null, phase = 'off', linked = false, lobby = null, mate = '', found = [], code = '', error = '', bye = '', S = null, where = null, change = () => {}, retry = 0, hold = false, lost = 0;
   const ME = () => { try { return JSON.parse(OathApp.info()); } catch { return {}; } }, set = p => { phase = p; change(); };
 
   /* ---- The join code ---- the host's address on its own network, short enough to read out */
@@ -38,7 +38,7 @@ const Duo = (() => {
   function apply(o, P) { if (P.x) for (const k of P.x) delete o[k]; if (P.s) Object.assign(o, P.s); if (P.d) for (const k in P.d) { const c = o[k], q = P.d[k]; if (Array.isArray(c)) { if (q.v) o[k] = q.v; else if (q.a) c.push(...q.a); else { const M = new Map(c.map(v => [String(v.id), v])); if (q.e) for (const id in q.e) if (M.has(id)) apply(M.get(id), q.e[id]); if (q.i) o[k] = q.i.map(id => q.n && q.n[id] || M.get(String(id))).filter(Boolean); } } else if (c) apply(c, q); } }
 
   /* ---- The phone running the match ---- */
-  const slim = new WeakMap(); let prev = null, beat = 0, sent = 0;
+  const slim = new WeakMap(); let prev = null, sent = 0;
   const cardOf = S => { const c = Saga.card(S); if (!c) return null; let s = slim.get(c); if (!s) slim.set(c, s = { id: c.id, n: c.c.t, who: c.who, title: c.title, text: c.text, opts: c.opts.map(o => ({ label: o.label, hint: o.hint })) }); return s; };
   const seen = S => { const o = {}; for (const k of TOP) if (S[k] !== undefined) o[k] = S[k]; o.card = S.over ? null : cardOf(S); o.seats = {}; for (const h in S.seats) { const q = h === S.me ? S : S.seats[h]; o.seats[h] = { ai: S.seats[h].ai ? 1 : 0, over: q.over || null, hung: h === S.me ? [] : q.hung || [] }; } return o; };
   const brawl = S => S.units.some(u => u.house === S.me && u.hurt > 0 && u.hp > 0 && S.units.some(v => Sim.hostile(S, S.me, v.house) && Sim.flat(u, v) < 24));
@@ -102,7 +102,7 @@ const Duo = (() => {
       if (m.k === 'pick' && phase === 'lobby' && !lobby.saved && IDS.includes(m.h) && m.h !== lobby.host) { lobby.guest = m.h; tellLobby(); return change(); }
       if (m.k === 'a' && phase === 'play' && S && Object.hasOwn(ACTS, m.n) && Array.isArray(m.v)) { let r; try { r = Sim.as(S, lobby.guest, () => ACTS[m.n](S, ...m.v)); } catch (e) { console.warn('An order from the other phone failed', m.n, e); r = null; } push(); send({ k: 'r', i: m.i, v: r === undefined ? null : r }); return; }
       if (m.k === 'pause' && phase === 'play') { UI.setPause(!!m.v, true); UI.note(m.v ? `${mate || 'Your friend'} paused the game` : 'The game goes on', 'hint', 3); return push(); } if (m.k === 'speed' && phase === 'play') { UI.setSpeed([1, 2, 4].includes(m.v) ? m.v : 1, true); return push(); }
-      if (m.k === 'bye') { linked = false; gone = 1; if (phase === 'play') { hold = true; bye = 'left'; } else mate = ''; return change(); }
+      if (m.k === 'bye') { linked = false; if (phase === 'play') { hold = true; bye = 'left'; } else mate = ''; return change(); }
     } else if (role === 'guest') {
       if (m.k === 'no') { error = m.why; if (m.v) lost = m.v; wire.stop(); linked = false; return set('looking'); }
       if (m.k === 'lobby') { lobby = m; mate = m.n || ''; if (phase !== 'play') set('lobby'); return; }

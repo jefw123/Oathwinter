@@ -1,5 +1,6 @@
 /* The valley as pure maths, in metres. x is east, z is south, y is up. Shared by the rules, the physics and the drawing.
    Three river arms meet at 0,0 and split the valley into three wedges, one camp in each. */
+const hyp = (a, b, c = 0, d = 0) => Math.sqrt(a * a + b * b + c * c + d * d); // how long, for two to four numbers: Math.hypot does the same many times slower
 const Land = (() => {
   const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -19,7 +20,7 @@ const Land = (() => {
   const arm = (a, r) => { const p = phi(a, r); return { x: Math.cos(p) * r, z: Math.sin(p) * r }; };
   // Nearest arm: d metres from its centreline, side of it, distance r from the confluence.
   function river(x, z) {
-    const r = Math.hypot(x, z), t = Math.atan2(z, x); let best = null;
+    const r = hyp(x, z), t = Math.atan2(z, x); let best = null;
     for (let a = 0; a < 3; a++) { let q = t - phi(a, r); q = Math.atan2(Math.sin(q), Math.cos(q)); const d = Math.abs(q) * r; if (!best || d < best.d) best = { d, a, r, side: q >= 0 ? 1 : -1 }; }
     return best;
   }
@@ -90,27 +91,27 @@ const Land = (() => {
   const COLS = []; { let k = 91; const rr = () => (k = k * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) for (let j = -9; j <= 9; j++) { const f = -9.5 + i * .98 + rr() * .1, s = (j + (i % 2) * .5) * 1.13; if (Math.abs(s) < 2.7 && f < 11.2 || rr() < .06) continue; const e = Math.abs(s); if (e > 9.4 - Math.max(0, -f) * .4) continue; COLS.push({ ...at('stair', f, s), f, sd: s, h: f > 11 ? 2.2 + rr() * 3.4 : .3 + rr() * 1.1 + Math.max(0, e - 3.4) * .34 + (f + 9) * .045 }); } } // six-sided basalt
   const PILLARS = [-7.4, -3.4, .6, 4.6].flatMap(f => [-3.6, 3.6].map(s => ({ f, s }))), SHIP = { f: 7.4, s: 2.6, yaw: .5, len: 7 }, ELDER = [[3.4, 3.2, 1.5], [-7, -6, 1.15], [8, -8, 1.3], [-5, 10, 1.1]].map(([f, s, k]) => ({ ...at('oldwood', f, s), f, s, k }));
   const CAUSE = CAMPS.map(c => c.o); // three stone causeways reach the island where the rivers meet
-  function moot(x, z) { const r = Math.hypot(x, z); let lat = 9, s = 0; CAUSE.forEach((o, i) => { const f = x * o.x + z * o.z, l = Math.abs(x * o.z - z * o.x); if (f > 0 && l < lat) { lat = l; s = i; } }); return { r, lat, s }; }
+  function moot(x, z) { const r = hyp(x, z); let lat = 9, s = 0; CAUSE.forEach((o, i) => { const f = x * o.x + z * o.z, l = Math.abs(x * o.z - z * o.x); if (f > 0 && l < lat) { lat = l; s = i; } }); return { r, lat, s }; }
 
   function H(x, z) {
     const q = river(x, z), r = q.r, f = FORDS.reduce((m, f) => Math.max(m, f.a === q.a ? 1 - smooth(4.4, 7.5, Math.abs(r - f.r)) : 0), 0);
     let h = 1.1 + fbm(x * .024 + 7, z * .024, 4) * 3.4 + fbm(x * .1, z * .1 + 40, 2) * .4;
     const m = smooth(114, 214, r);
     if (m > 0) h += Math.pow(m, 1.15) * (24 + 58 * ridge(x * .0105 + 3, z * .0105, 5)) * lerp(smooth(7, 60, q.d), 1, smooth(200, 290, r) * .5) + m * fbm(x * .05, z * .05, 3) * 5;
-    for (let s = 0; s < 3; s++) { const { a, b } = toLocal(s, x, z), d = Math.hypot(a, b); if (d > 38) continue;
+    for (let s = 0; s < 3; s++) { const { a, b } = toLocal(s, x, z), d = hyp(a, b); if (d > 38) continue;
       if (s === 0) h = lerp(2.3, h, smooth(15, 24, d));
       if (s === 2) h = lerp(1.5, h, smooth(15, 23, d));
       if (s === 1) { h = lerp(5.2 + (d > 14.4 ? noise(x * .5, z * .5) * .5 : 0), h, smooth(14.5 + noise(x * .22, z * .22) * .7, 18.6 + noise(x * .3, z * .3) * 1.2, d)); // crag with a causeway up its front
         if (b < -12 && b > -36) h = lerp(lerp(5.2, .95, clamp((-b - 13.8) / 17.2, 0, 1)), h, Math.max(smooth(2.6, 5.2, Math.abs(a)), smooth(31.5, 36, -b))); } }
-    for (const n of NODES) if (n.look === 'tarn') { const d = Math.hypot(x - n.x, z - n.z); if (d < 13) h = lerp([1.5, .8, 1.1][n.s], h, smooth(4.9, 13, d)); }
-    if (r > 70 && r < 150) for (const g of REGIONS) { const dx = x - g.x, dz = z - g.z, d = Math.hypot(dx, dz); if (d > 34) continue; const f = dx * g.ox + dz * g.oz, sd = -dx * g.oz + dz * g.ox, k = 1 - smooth(13, 27, d);
+    for (const n of NODES) if (n.look === 'tarn') { const d = hyp(x - n.x, z - n.z); if (d < 13) h = lerp([1.5, .8, 1.1][n.s], h, smooth(4.9, 13, d)); }
+    if (r > 70 && r < 150) for (const g of REGIONS) { const dx = x - g.x, dz = z - g.z, d = hyp(dx, dz); if (d > 34) continue; const f = dx * g.ox + dz * g.oz, sd = -dx * g.oz + dz * g.ox, k = 1 - smooth(13, 27, d);
       if (g.id === 'cinder') h = lerp(h, 2.6 + fbm(x * .11, z * .11 + 9, 3) * 2.2, k);
       if (g.id === 'fen') h = lerp(h, .5 + noise(x * .3, z * .3) * .16, 1 - smooth(16, 30, d));
-      if (g.id === 'pools') { let y = 2.6 + clamp((f + 10) / 20, 0, 1) * 3; for (const b of BASINS) { const q2 = Math.hypot(x - b.x, z - b.z); y = lerp(b.h + (q2 < b.r ? -.55 : .1), y, smooth(b.r - .2, b.r + 2.6, q2)); } h = lerp(h, y, k); }
+      if (g.id === 'pools') { let y = 2.6 + clamp((f + 10) / 20, 0, 1) * 3; for (const b of BASINS) { const q2 = hyp(x - b.x, z - b.z); y = lerp(b.h + (q2 < b.r ? -.55 : .1), y, smooth(b.r - .2, b.r + 2.6, q2)); } h = lerp(h, y, k); }
       if (g.id === 'abbey') h = lerp(7.2, h, smooth(12.5, 30, d));
       if (g.id === 'glacier') { const w = 1 - smooth(9, 17, Math.abs(sd)); h = lerp(h, 3.1 + noise(x * .2, z * .2) * .25, (1 - smooth(12, 24, d)) * (1 - w * smooth(-6, -4, f))); if (f > -6) h = lerp(h, 6.4 + smooth(-6, 44, f) * 24 + ridge(x * .09, z * .09, 2) * 2.2, w * smooth(-5.6, -3.4, f)); }
-      if (g.id === 'stair') { const y = 2.4 + clamp((f + 12) / 21, 0, 1) * 8.2; h = lerp(h, y, 1 - smooth(9, 22, Math.hypot(sd, Math.max(0, Math.abs(f) - 9)))); }
-      if (g.id === 'barrows') { h = lerp(h, 2.2 + noise(x * .15, z * .15) * .3, k); for (const b of MOUNDS) { const q2 = Math.hypot(x - b.x, z - b.z); if (q2 < b.r) h += b.h * Math.pow(Math.cos(q2 / b.r * 1.5708), .8); } }
+      if (g.id === 'stair') { const y = 2.4 + clamp((f + 12) / 21, 0, 1) * 8.2; h = lerp(h, y, 1 - smooth(9, 22, hyp(sd, Math.max(0, Math.abs(f) - 9)))); }
+      if (g.id === 'barrows') { h = lerp(h, 2.2 + noise(x * .15, z * .15) * .3, k); for (const b of MOUNDS) { const q2 = hyp(x - b.x, z - b.z); if (q2 < b.r) h += b.h * Math.pow(Math.cos(q2 / b.r * 1.5708), .8); } }
       if (g.id === 'mirror') h = lerp(.9, h, smooth(15.5, 26, d)); }
     h = lerp(.22, h, smooth(4, 17, q.d));
     const bed = lerp(-1.95, -.93, f), k = 1 - smooth(lerp(2.5, .9, f), lerp(4.6, 8.4, f), q.d);
@@ -131,22 +132,22 @@ const Land = (() => {
      pine on dry rises, juniper and heather in the open. */
   // Nearest point someone can stand: inside the valley, out of deep water, or on the island and its causeways.
   function bank(p) {
-    let { x, z } = p; const r = Math.hypot(x, z); if (r > R) { x *= R / r; z *= R / r; }
+    let { x, z } = p; const r = hyp(x, z); if (r > R) { x *= R / r; z *= R / r; }
     if (r < 10.6) { const m = moot(x, z), o = CAUSE[m.s]; if (r < 5 || m.lat < 1.36 && r > 3) return { x, z }; if (m.lat < 2.3 || r >= 7.4 && m.lat < 3.2) { const f = x * o.x + z * o.z, k = (x * -o.z + z * o.x > 0 ? 1 : -1) * 1.12; return { x: o.x * f - o.z * k, z: o.z * f + o.x * k }; } if (r < 7.4) return { x: x / r * 4.85, z: z / r * 4.85 }; }
     const q = river(x, z); if (q.d < 4.7 && !fordAt(x, z)) { const t = phi(q.a, q.r) + q.side * 4.72 / q.r; x = Math.cos(t) * q.r; z = Math.sin(t) * q.r; } return { x, z };
   }
   let laid = null; function layout() {
     if (laid) return laid; let seed = 4242; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + seed / 2147483647 * (b - a); };
     const out = { spruce: [], pine: [], birch: [], juniper: [], willow: [], heather: [], grass: [], sedge: [], berries: [], rock: [], far: [], block: [], snag: [], reed: [], yew: [] };
-    const seg = (x, z, a, b) => { const vx = b.x - a.x, vz = b.z - a.z, t = clamp(((x - a.x) * vx + (z - a.z) * vz) / (vx * vx + vz * vz), 0, 1); return Math.hypot(x - a.x - vx * t, z - a.z - vz * t); };
+    const seg = (x, z, a, b) => { const vx = b.x - a.x, vz = b.z - a.z, t = clamp(((x - a.x) * vx + (z - a.z) * vz) / (vx * vx + vz * vz), 0, 1); return hyp(x - a.x - vx * t, z - a.z - vz * t); };
     const paths = []; CAMPS.forEach((c, s) => { for (const f of FORDS) if (f.a === s || f.a === (s + 1) % 3) paths.push([c, f]); for (const n of NODES) if (n.s === s) paths.push([c, n]); for (const g of REGIONS) if (g.s === s) paths.push([c, g]); });
-    const free = (x, z, pad, tree) => { const q = river(x, z); return q.d > (tree ? 5.6 : 4.6) + pad * .5 && q.r > 9 && CAMPS.every((c, s) => Math.hypot(x - c.x, z - c.z) > (s === 1 ? 19 : 17.5) + pad * .5) && NODES.every(n => Math.hypot(x - n.x, z - n.z) > (tall(n) ? 10 : n.far ? 5.5 : 7) + pad) && (!tree || paths.every(p => seg(x, z, p[0], p[1]) > 2.6)) && !fordAt(x, z, 7); };
-    const inReg = (x, z, pad = 0) => REGIONS.find(g => Math.hypot(x - g.x, z - g.z) < 17 + pad), wild = { cinder: 1.5, oldwood: 1.15, abbey: .12, fen: .16, pools: .1, barrows: .07, stair: .22, glacier: 0, mirror: 0 };
-    const taken = []; const room = (x, z, r) => { for (const t of taken) if (Math.hypot(x - t[0], z - t[1]) < r) return false; taken.push([x, z]); return true; };
+    const free = (x, z, pad, tree) => { const q = river(x, z); return q.d > (tree ? 5.6 : 4.6) + pad * .5 && q.r > 9 && CAMPS.every((c, s) => hyp(x - c.x, z - c.z) > (s === 1 ? 19 : 17.5) + pad * .5) && NODES.every(n => hyp(x - n.x, z - n.z) > (tall(n) ? 10 : n.far ? 5.5 : 7) + pad) && (!tree || paths.every(p => seg(x, z, p[0], p[1]) > 2.6)) && !fordAt(x, z, 7); };
+    const inReg = (x, z, pad = 0) => REGIONS.find(g => hyp(x - g.x, z - g.z) < 17 + pad), wild = { cinder: 1.5, oldwood: 1.15, abbey: .12, fen: .16, pools: .1, barrows: .07, stair: .22, glacier: 0, mirror: 0 };
+    const taken = []; const room = (x, z, r) => { for (const t of taken) if (hyp(x - t[0], z - t[1]) < r) return false; taken.push([x, z]); return true; };
     NODES.forEach((n, id) => { if (tall(n)) stand(n).forEach((t, i) => out[SRC[n.look].tree].push({ ...t, s: rnd(.72, .95) * (SRC[n.look].big || 1), r: rnd(0, TAU), node: id, i })); });
     for (let i = 0; i < 11000; i++) {
       const a = rnd(0, TAU), r = Math.sqrt(rnd()) * 128, x = Math.cos(a) * r, z = Math.sin(a) * r, g = inReg(x, z), stand2 = smooth(-.05, .4, noise(x * .024 + 3, z * .024)), edge = clamp(stand2 * smooth(40, 72, r) * .85 + smooth(112, 124, r) * .5, 0, 1), q = river(x, z);
-      if (rnd() > (.035 + edge * .34) * [.8, .6, 1.5][sector(x, z)] * (g ? wild[g.id] : 1) || g && SPOT[g.id] && Math.hypot(x - SPOT[g.id].x, z - SPOT[g.id].z) < 4.5 || g && g.id === 'oldwood' && (ELDER.some(t => Math.hypot(x - t.x, z - t.z) < 5.4) || Math.hypot(x - g.x, z - g.z) < 6) || g && g.id === 'abbey' && Math.hypot(x - g.x, z - g.z) < 12.5 || g && g.id === 'stair' && Math.abs(-(x - g.x) * g.oz + (z - g.z) * g.ox) < 10.5 || !free(x, z, 0, true) || !room(x, z, g && g.id === 'oldwood' ? 3.6 : lerp(6, 3.3, edge))) continue;
+      if (rnd() > (.035 + edge * .34) * [.8, .6, 1.5][sector(x, z)] * (g ? wild[g.id] : 1) || g && SPOT[g.id] && hyp(x - SPOT[g.id].x, z - SPOT[g.id].z) < 4.5 || g && g.id === 'oldwood' && (ELDER.some(t => hyp(x - t.x, z - t.z) < 5.4) || hyp(x - g.x, z - g.z) < 6) || g && g.id === 'abbey' && hyp(x - g.x, z - g.z) < 12.5 || g && g.id === 'stair' && Math.abs(-(x - g.x) * g.oz + (z - g.z) * g.ox) < 10.5 || !free(x, z, 0, true) || !room(x, z, g && g.id === 'oldwood' ? 3.6 : lerp(6, 3.3, edge))) continue;
       if (g && g.id === 'cinder') { out.snag.push({ x, z, s: rnd(.6, 1.2), r: rnd(0, TAU) }); continue; }
       const wet = 1 - smooth(6, 24, q.d), high = y(x, z), k = rnd();
       const sp = k < .22 + wet * .45 ? 'birch' : high > 1.9 && k < .6 ? 'pine' : 'spruce';
@@ -158,23 +159,23 @@ const Land = (() => {
     scatter(out.heather, 2400, -2, (x, z) => noise(x * .05 + 5, z * .05) > .12);
     scatter(out.grass, 4600, -4, (x, z) => noise(x * .07, z * .07 + 77) > -.15);
     scatter(out.rock, 620, -1, (x, z) => noise(x * .04 + 31, z * .04) > .02, () => ({ s: Math.pow(rnd(), 2.2) * 1.5 + .28, k: rnd() * 3 | 0 }));
-    out.rock = out.rock.filter(t => t.s < .5 || paths.every(p => seg(t.x, t.z, p[0], p[1]) > 1.6 + t.s) && out.rock.every(o => o === t || o.s < .5 || Math.hypot(o.x - t.x, o.z - t.z) > o.s + t.s + 1.1 || o.s < t.s));
+    out.rock = out.rock.filter(t => t.s < .5 || paths.every(p => seg(t.x, t.z, p[0], p[1]) > 1.6 + t.s) && out.rock.every(o => o === t || o.s < .5 || hyp(o.x - t.x, o.z - t.z) > o.s + t.s + 1.1 || o.s < t.s));
     for (const n of NODES) { if (n.look === 'tarn') for (let i = 0; i < 46; i++) { const a = rnd(0, TAU), r = rnd(4.7, 6.4); out.sedge.push({ x: n.x + Math.cos(a) * r, z: n.z + Math.sin(a) * r, s: rnd(.7, 1.2), r: rnd(0, TAU) }); }
       if (n.look === 'berries') for (let i = 0; i < 64; i++) { const a = rnd(0, TAU), r = Math.sqrt(rnd()) * 4.4; out.berries.push({ x: n.x + Math.cos(a) * r, z: n.z + Math.sin(a) * r, s: rnd(.8, 1.25), r: rnd(0, TAU), node: NODES.indexOf(n) }); } }
-    for (let i = 0; i < 9000 && out.far.length < 1500; i++) { const a = rnd(0, TAU), r = rnd(124, 222), x = Math.cos(a) * r, z = Math.sin(a) * r, h = H(x, z), q = river(x, z); if (q.d < 7 || h > 34 + noise(x * .03, z * .03) * 8 || rnd() < (h / 48) ** 2 || Math.hypot(x - REG.glacier.x * 1.25, z - REG.glacier.z * 1.25) < 26 || noise(x * .035, z * .035 + 3) < -.42) continue; out.far.push({ x, z, h, s: rnd(.65, 1.2) * lerp(1, .55, smooth(14, 36, h)), r: rnd(0, TAU) }); }
+    for (let i = 0; i < 9000 && out.far.length < 1500; i++) { const a = rnd(0, TAU), r = rnd(124, 222), x = Math.cos(a) * r, z = Math.sin(a) * r, h = H(x, z), q = river(x, z); if (q.d < 7 || h > 34 + noise(x * .03, z * .03) * 8 || rnd() < (h / 48) ** 2 || hyp(x - REG.glacier.x * 1.25, z - REG.glacier.z * 1.25) < 26 || noise(x * .035, z * .035 + 3) < -.42) continue; out.far.push({ x, z, h, s: rnd(.65, 1.2) * lerp(1, .55, smooth(14, 36, h)), r: rnd(0, TAU) }); }
     for (const b of MERES) for (let i = 0; i < 26; i++) { const a = rnd(0, TAU), r = b.r + rnd(-.3, 1.3); out.sedge.push({ x: b.x + Math.cos(a) * r, z: b.z + Math.sin(a) * r, s: rnd(.7, 1.3), r: rnd(0, TAU) }); }
     for (let i = 0; i < 9; i++) { const a = (i + .5) / 9 * TAU, x = Math.cos(a) * 4.15, z = Math.sin(a) * 4.15; if (moot(x, z).lat > 1.2 || moot(x, z).r < 3) out.block.push({ x, z, r: .42, stone: 1 }); } out.block.push({ x: 0, z: 0, r: .55, stone: 2 });
     for (const p of PILLARS) out.block.push({ ...at('abbey', p.f, p.s), r: .55, stone: 1 }); for (const c of COLS) if (Math.abs(c.sd) < 4.4) out.block.push({ x: c.x, z: c.z, r: .52, stone: 1 }); for (const t of ELDER) out.block.push({ x: t.x, z: t.z, r: 1.15 * t.k, stone: 1 }); for (let i = -4; i <= 4; i++) { const u = i * SHIP.len / 4.6; out.block.push({ ...at('mirror', SHIP.f + Math.cos(SHIP.yaw) * u, SHIP.s + Math.sin(SHIP.yaw) * u), r: 1.5 - Math.abs(i) * .16, stone: 1 }); }
-    for (const k of ['spruce', 'pine', 'birch', 'snag', 'yew']) for (const t of out[k]) if (Math.hypot(t.x, t.z) < R + 6) out.block.push({ x: t.x, z: t.z, r: .2 * t.s + .06, tree: t });
+    for (const k of ['spruce', 'pine', 'birch', 'snag', 'yew']) for (const t of out[k]) if (hyp(t.x, t.z) < R + 6) out.block.push({ x: t.x, z: t.z, r: .2 * t.s + .06, tree: t });
     for (const t of out.rock) if (t.s > .55) out.block.push({ x: t.x, z: t.z, r: t.s * .8, rock: 1 });
     for (const n of NODES) for (const q of around(n)) out.block.push({ ...q, stone: 1 });
     return laid = out;
   }
   const OLD = NODES.slice(0, 15); // the plain sources by each gate, which older winters already had
-  for (const n of NODES) { const c = CAMPS[n.s]; n.yaw = Math.atan2(c.x - n.x, c.z - n.z); n.y = y(n.x, n.z); n.reg = n.far ? REGIONS.reduce((a, g) => Math.hypot(g.x - n.x, g.z - n.z) < Math.hypot(a.x - n.x, a.z - n.z) ? g : a).id : null; }
+  for (const n of NODES) { const c = CAMPS[n.s]; n.yaw = Math.atan2(c.x - n.x, c.z - n.z); n.y = y(n.x, n.z); n.reg = n.far ? REGIONS.reduce((a, g) => hyp(g.x - n.x, g.z - n.z) < hyp(a.x - n.x, a.z - n.z) ? g : a).id : null; }
   const around = n => (SRC[n.look].b || []).map(([a, b, r]) => ({ x: n.x + a * Math.cos(n.yaw) + b * Math.sin(n.yaw), z: n.z - a * Math.sin(n.yaw) + b * Math.cos(n.yaw), r })); // what stands in the way there
   // Where someone sits to fish: a little back from the middle of the stool, facing the hole.
-  const perch = n => { const Q = SRC[n.look], N = NODES[n.id]; if (!Q.seat || !N) return null; const [a, b] = Q.seat, k = 1 + .235 / Math.hypot(a, b), c = Math.cos(N.yaw), s = Math.sin(N.yaw); return { x: n.x + (a * c + b * s) * k, z: n.z + (b * c - a * s) * k, f: n }; };
+  const perch = n => { const Q = SRC[n.look], N = NODES[n.id]; if (!Q.seat || !N) return null; const [a, b] = Q.seat, k = 1 + .235 / hyp(a, b), c = Math.cos(N.yaw), s = Math.sin(N.yaw); return { x: n.x + (a * c + b * s) * k, z: n.z + (b * c - a * s) * k, f: n }; };
   return { perch, around, OLD, safe, TAU, clamp, lerp, smooth, hash, noise, fbm, ridge, R, WL, ARMS, FLOW, phi, arm, river, sector, FORDS, fordAt, CAMPS, REGIONS, REG, SPOT, at, COLS, PILLARS, SHIP, ELDER, MOUNDS, BASINS, MERES, CAUSE, moot, local, toLocal, NODES, SRC, tall, named, the, stand, H, y, slope, bank, layout, build };
 })();
-if (typeof module !== 'undefined') module.exports = Land;
+if (typeof module !== 'undefined') { globalThis.hyp = hyp; module.exports = Land; }

@@ -2,7 +2,7 @@
    State is plain JSON (people refer to each other by id), which keeps saving simple.
    People set a wanted velocity (vx, vz); the physics layer moves them, or drift() does when physics isn't available. */
 const Sim = (() => {
-  const L = typeof Land !== 'undefined' ? Land : require('./land.js'), { clamp, lerp } = L, K = typeof Keep !== 'undefined' ? Keep : require('./keep.js'), { ITEMS, RECIPES, WORKS, SITES, GOODS, WORN, wears } = typeof Gear !== 'undefined' ? Gear : require('./gear.js');
+  const L = typeof Land !== 'undefined' ? Land : require('./land.js'), { clamp } = L, K = typeof Keep !== 'undefined' ? Keep : require('./keep.js'), { ITEMS, RECIPES, WORKS, SITES, GOODS, WORN, wears } = typeof Gear !== 'undefined' ? Gear : require('./gear.js');
   const DAY = 420, NIGHT = 240, CYCLE = DAY + NIGHT, DOWN = 45, HOLD = 600, GATE = 260, BAG = 40, LIE = 260; // LIE: how long the dead are left out before someone raises a cairn
   const TRAITS = { // name, what it always does, ability name, what the ability does, seconds between uses
     forager:    ['Forager', 'Carries 24 loads instead of 15', 'Deep pockets', 'Turns out 12 of whatever you are shortest of', 240],
@@ -31,11 +31,11 @@ const Sim = (() => {
   const IDS = Object.keys(HOUSES);
   const MODES = { gentle: { dmg: .7, need: .75, bold: .5 }, mild: { dmg: .85, need: 1, bold: 1 }, harsh: { dmg: 1.05, need: 1.2, bold: 1.5 } };
   const SKY = { clear: [.12, 0, 2.2, 0], cloud: [.75, 0, 4, 0], snow: [.95, .5, 3.5, .15], blizzard: [1, 1, 17, .45], fog: [.55, 0, .5, 1] }; // cloud, snowfall, wind in m/s, fog
-  const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z, ((a.l || 0) - (b.l || 0)) * 2.5), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rnd = (a, b) => a + Math.random() * (b - a), first = u => u.name.split(' ')[0], pickOne = l => l[Math.random() * l.length | 0];
+  const D = (a, b) => hyp(a.x - b.x, a.z - b.z, ((a.l || 0) - (b.l || 0)) * 2.5), flat = (a, b) => hyp(a.x - b.x, a.z - b.z), rnd = (a, b) => a + Math.random() * (b - a), first = u => u.name.split(' ')[0], pickOne = l => l[Math.random() * l.length | 0];
   const pair = (a, b) => [a, b].sort().join('|');
 
   // Small finds scattered through the settled ground, each in a fixed but unmarked place.
-  const SECRETS = (() => { let s = 77; const r = () => (s = s * 16807 % 2147483647) / 2147483647, out = [], kinds = ['cairn', 'hollow', 'den', 'traveller', 'pit', 'shrine', 'boat', 'hollow', 'cairn', 'snare', 'remains', 'camp', 'remains', 'camp', 'remains', 'remains']; for (let i = 0; i < 4000 && out.length < kinds.length; i++) { const a = r() * 6.283, q = 26 + r() * 86, x = Math.cos(a) * q, z = Math.sin(a) * q; if (L.river(x, z).d > 9 && L.CAMPS.every(c => Math.hypot(x - c.x, z - c.z) > 27) && L.OLD.every(n => Math.hypot(x - n.x, z - n.z) > 11) && L.REGIONS.every(g => Math.hypot(x - g.x, z - g.z) > 21) && out.every(o => Math.hypot(x - o.x, z - o.z) > (out.length < 10 ? 24 : 17)) && Math.hypot(x + 69, z - 28) > 4) out.push({ id: 's' + out.length, kind: kinds[out.length], x, z }); } return out; })();
+  const SECRETS = (() => { let s = 77; const r = () => (s = s * 16807 % 2147483647) / 2147483647, out = [], kinds = ['cairn', 'hollow', 'den', 'traveller', 'pit', 'shrine', 'boat', 'hollow', 'cairn', 'snare', 'remains', 'camp', 'remains', 'camp', 'remains', 'remains']; for (let i = 0; i < 4000 && out.length < kinds.length; i++) { const a = r() * 6.283, q = 26 + r() * 86, x = Math.cos(a) * q, z = Math.sin(a) * q; if (L.river(x, z).d > 9 && L.CAMPS.every(c => hyp(x - c.x, z - c.z) > 27) && L.OLD.every(n => hyp(x - n.x, z - n.z) > 11) && L.REGIONS.every(g => hyp(x - g.x, z - g.z) > 21) && out.every(o => hyp(x - o.x, z - o.z) > (out.length < 10 ? 24 : 17)) && hyp(x + 69, z - 28) > 4) out.push({ id: 's' + out.length, kind: kinds[out.length], x, z }); } return out; })();
 
   /* ---- Two people in one match ----
      Most of S is the valley. These fields belong to a player: what they have seen, been told and decided. In a shared match each player's set waits in
@@ -112,8 +112,6 @@ const Sim = (() => {
   function trust(S, u, n) { u.trust = clamp(u.trust + n, 0, 100); }
   function xp(S, u, n) { if (u.ghost || !u.gear) return; u.xp += n; const r = u.xp > 420 ? 3 : u.xp > 190 ? 2 : u.xp > 70 ? 1 : 0; if (r > u.rank) { u.rank = r; u.max += 10; u.hp += 10; fx(S, 'rank', u); tell(S, u.house, `${first(u)} is now ${['', 'seasoned', 'a veteran', 'a legend'][r]}`, u, 'good'); } }
   function equip(S, u, id) { const H = S.house[u.house], it = ITEMS[id], i = H.bag.indexOf(id); if (i < 0 || !it || !wears(it.slot) || !sworn(u)) return false; H.bag.splice(i, 1); if (u.gear[it.slot]) H.bag.push(u.gear[it.slot]); u.gear[it.slot] = id; fx(S, 'gear', u); return true; }
-  function unequip(S, u, slot) { const id = u.gear[slot]; if (!id || !stash(S, u.house, id)) return false; u.gear[slot] = null; return true; }
-  function use(S, u, id) { const H = S.house[u.house], it = ITEMS[id], i = H.bag.indexOf(id); if (i < 0 || it.slot !== 'u' || u.down) return false; H.bag.splice(i, 1); if (it.heal) u.hp = Math.min(u.max, u.hp + it.heal); if (it.feed) u.food = Math.min(100, u.food + it.feed); if (it.warm) u.heat = Math.min(100, u.heat + it.warm); trust(S, u, 1.5); fx(S, 'up', u); return true; }
 
   // Whether someone can be told to do this at all: the fallen can't be told anything, and captives aren't trusted with weapons or standards.
   const may = (u, o) => !!u && !u.down && (sworn(u) || !['attack', 'std', 'plant', 'steal', 'bind', 'raise', 'search', 'hunt'].includes(o.k));
@@ -138,7 +136,7 @@ const Sim = (() => {
   // Open country: path.js finds the way over fords and causeways and round crags, trees and a stranger's walls.
   const Way = typeof Path !== 'undefined' ? Path : require('./path.js');
   function field(S, u, x, z) {
-    const foes = K.ORDER.map(h => h !== u.house && (u.o.k === 'gather' || u.o.k === 'move' || u.o.k === 'rest' || hostile(S, u.house, h)) && Math.hypot(x - S.house[h].x, z - S.house[h].z) > 27);
+    const foes = K.ORDER.map(h => h !== u.house && (u.o.k === 'gather' || u.o.k === 'move' || u.o.k === 'rest' || hostile(S, u.house, h)) && hyp(x - S.house[h].x, z - S.house[h].z) > 27);
     return Way.next(S, u, x, z, foes);
   }
   /* Inside a stronghold: stop to stop for stairs, doors and bridges, but across an open floor straight for the furthest stop in plain sight.
@@ -146,28 +144,28 @@ const Sim = (() => {
   const lane = u => .56 + ((u.look * 7) % 5 - 2) * .19, level = n => !n.out && n.room !== 'br' && !/^(s|ws|st)\d/.test(n.room);
   const clutter = {}; function things(S, P, l) { // what stands on a floor besides the walls: the fire, the stores, and whatever has been built
     const H = S.house[P.h], q = clutter[P.h] || (clutter[P.h] = {}); if (q.S !== S || !(S.t - q.t < 2 && S.t >= q.t)) { q.S = S; q.t = S.t; q.l = []; const put = (a, b, r, h = 0) => q.l.push([a, b, r, h]); put(P.fire[0], P.fire[1], .95, P.fire[2]); for (const k of ['food', 'water']) for (const g of P.goods[k]) put(g[0], g[1], .5, g[2] || 0); put(P.goods.wood[0], P.goods.wood[1], .8, P.goods.wood[2] || 0);
-      for (const w in H.works) { const s = SITES[P.h][w]; if (!s || ['gate', 'stakes', 'gallery', 'cauldron', 'beacon', 'floors', 'bunks'].includes(w)) continue; const by = s.length > 4 ? Math.hypot(s[0] - s[4], s[1] - s[5]) : Math.min(1.5, 9); put(s[0], s[1], Math.max(.5, Math.min(1.15, by - .35)), s[3] || 0); } }
+      for (const w in H.works) { const s = SITES[P.h][w]; if (!s || ['gate', 'stakes', 'gallery', 'cauldron', 'beacon', 'floors', 'bunks'].includes(w)) continue; const by = s.length > 4 ? hyp(s[0] - s[4], s[1] - s[5]) : Math.min(1.5, 9); put(s[0], s[1], Math.max(.5, Math.min(1.15, by - .35)), s[3] || 0); } }
     return q.l.filter(t => Math.abs(t[3] - l) < .3); }
   const across = (S, P, l, a, b, slack) => K.clear(P, l, a, b, things(S, P, l), slack);
   function leg(S, u, P, v, at, goal) { // set out for a stop
-    const n = P.nodes[at]; v.at = at; v.ox = v.oz = 0; v.fx = u.x; v.fz = u.z; if (at === goal || !n.out && !level(n)) return n; const dx = n.x - u.x, dz = n.z - u.z, d = Math.hypot(dx, dz); if (d < 1.2) return n; const nx = P.nodes[P.next[at][goal]], gate = n.out || at === P.gateIn;
+    const n = P.nodes[at]; v.at = at; v.ox = v.oz = 0; v.fx = u.x; v.fz = u.z; if (at === goal || !n.out && !level(n)) return n; const dx = n.x - u.x, dz = n.z - u.z, d = hyp(dx, dz); if (d < 1.2) return n; const nx = P.nodes[P.next[at][goal]], gate = n.out || at === P.gateIn;
     for (const k of [1, .5]) { const s = (gate ? lane(u) + .16 : lane(u) * .8) * k, q = { x: n.x - dz / d * s, z: n.z + dx / d * s }; if (gate || across(S, P, n.l, u, q) && (Math.abs(nx.l - n.l) > .05 || nx.out || across(S, P, n.l, q, nx, .3))) { v.ox = q.x - n.x; v.oz = q.z - n.z; break; } } return n;
   }
   function track(S, u, P, goal) {
     let v = u.nav; if (!v || v.h !== P.h) { v = u.nav = { h: P.h }; leg(S, u, P, v, K.nearest(P, u), goal); }
-    let n = P.nodes[v.at], dx = n.x + (v.ox || 0) - u.x, dz = n.z + (v.oz || 0) - u.z, d = Math.hypot(dx, dz); const dl = Math.abs(n.l - u.l); if (dl > .8 && d < 1.1) { v.at = K.nearest(P, u); v.ox = v.oz = 0; return P.nodes[v.at]; } // fell off the route: start again from here
+    let n = P.nodes[v.at], dx = n.x + (v.ox || 0) - u.x, dz = n.z + (v.oz || 0) - u.z, d = hyp(dx, dz); const dl = Math.abs(n.l - u.l); if (dl > .8 && d < 1.1) { v.at = K.nearest(P, u); v.ox = v.oz = 0; return P.nodes[v.at]; } // fell off the route: start again from here
     if (v.wa !== v.at || d < v.wd - .22) { v.wa = v.at; v.wd = d; v.wt = S.t; } else if (S.t - v.wt > 2.2 && d > .3) { v.wa = -1; v.lt = S.t + 3; if ((v.miss = v.last === v.at ? (v.miss || 0) + 1 : 1) > 1) { v.miss = 0; const bad = v.at; v.at = P.nodes.filter(m => m.id !== bad && Math.abs(m.l - u.l) < 1).sort((a, b) => flat(a, u) - flat(b, u))[0]?.id ?? v.at; v.ox = v.oz = 0; v.last = -1; return P.nodes[v.at]; } v.last = v.at; v.ox = v.oz = 0; const h = flat(n, u), k = Math.min(1, .9 / (h || 1)); u.hop = { x: u.x + (n.x - u.x) * k, z: u.z + (n.z - u.z) * k, l: u.l + (n.l - u.l) * k }; } // caught on a door frame: slip past it
     if (v.gate && S.t - S.house[P.h].gate.pass > .2) S.house[P.h].gate.pass = S.t; // held open until they're through
     if (v.at === goal) return d < .9 && dl < 1 ? null : n;
     // A later stop on this floor may already be in plain sight.
-    if (S.t >= (v.lt || 0) && dl < .16 && level(n)) { v.lt = S.t + .22; let c = v.at, best = -1; for (let k = 0; k < 8 && c !== goal; k++) { const q = P.next[c][goal], m = P.nodes[q]; if (!level(m) || Math.abs(m.l - n.l) > .05) break; c = q; if (across(S, P, n.l, u, m)) best = c; } if (best >= 0) { n = leg(S, u, P, v, best, goal); dx = n.x + v.ox - u.x; dz = n.z + v.oz - u.z; d = Math.hypot(dx, dz); if (best === goal) return n; } }
+    if (S.t >= (v.lt || 0) && dl < .16 && level(n)) { v.lt = S.t + .22; let c = v.at, best = -1; for (let k = 0; k < 8 && c !== goal; k++) { const q = P.next[c][goal], m = P.nodes[q]; if (!level(m) || Math.abs(m.l - n.l) > .05) break; c = q; if (across(S, P, n.l, u, m)) best = c; } if (best >= 0) { n = leg(S, u, P, v, best, goal); dx = n.x + v.ox - u.x; dz = n.z + v.oz - u.z; d = hyp(dx, dz); if (best === goal) return n; } }
     const past = (v.ox || v.oz) && d < 1.3 && (n.x + v.ox - v.fx) * dx + (n.z + v.oz - v.fz) * dz < 0; // level with it already
     if ((d < .42 || past) && dl < .16) { const nx = P.next[v.at][goal], g = S.house[P.h].gate, inward = nx === P.gateIn && v.at === P.gateOut, out = nx === P.gateOut && v.at === P.gateIn;
       if (inward && u.house !== P.h && !g.down && (barred(S, P.h) || !hostile(S, u.house, P.h))) return 'gate'; // anyone may lift the bar from inside, but strangers only walk in if nobody has shut it in time
       v.gate = inward || out ? 1 : 0; if (v.gate) g.pass = S.t; n = leg(S, u, P, v, nx, goal); }
     const to = v.ox || v.oz ? { x: n.x + v.ox, z: n.z + v.oz, l: n.l } : n; if (!level(n) || dl > .16) { v.via = null; return to; }
     // A post or a barrel in the way: a step to one side, then on.
-    if (S.t >= (v.vt || 0)) { v.vt = S.t + .25; if (v.via && (flat(u, v.via) < .4 || across(S, P, n.l, u, to, .3))) v.via = null; if (!v.via && flat(u, to) > .9 && !across(S, P, n.l, u, to, .3)) { const ax = to.x - u.x, az = to.z - u.z, w = Math.hypot(ax, az); find: for (const f of [.5, .3, .7]) for (const s of [.45, -.45, .75, -.75, 1.1, -1.1]) { const q = { x: u.x + ax * f - az / w * s, z: u.z + az * f + ax / w * s, l: n.l }; if (across(S, P, n.l, u, q) && across(S, P, n.l, q, to, .3)) { v.via = q; break find; } } } }
+    if (S.t >= (v.vt || 0)) { v.vt = S.t + .25; if (v.via && (flat(u, v.via) < .4 || across(S, P, n.l, u, to, .3))) v.via = null; if (!v.via && flat(u, to) > .9 && !across(S, P, n.l, u, to, .3)) { const ax = to.x - u.x, az = to.z - u.z, w = hyp(ax, az); find: for (const f of [.5, .3, .7]) for (const s of [.45, -.45, .75, -.75, 1.1, -1.1]) { const q = { x: u.x + ax * f - az / w * s, z: u.z + az * f + ax / w * s, l: n.l }; if (across(S, P, n.l, u, q) && across(S, P, n.l, q, to, .3)) { v.via = q; break find; } } } }
     return v.via || to;
   }
   // The gates stand open by day. They're shut at night and while enemies are about, and then opened only for whoever is coming through.
@@ -183,15 +181,15 @@ const Sim = (() => {
   function near2(h, a, b) { if (Math.abs((a.l || 0) - (b.l || 0)) > .16) return false; const p = room(h, a), q = room(h, b); return p === q || K.plan(h).adj[p.id].includes(q.id) && (p.room === q.room || flat(a, b) < 2.4); }
   function go(S, u, x, z, stop, dt, l = 0, run = 0) {
     const T = { x, z, l }, ku = K.at(u), kt = K.at(T); let to = null, near = false;
-    const N = u.nav, last = N && N.end && Math.hypot(N.ex - x, N.ez - z) < .4 && flat(u, T) < 5.5 && Math.abs(l - u.l) < .6; if (N && N.end && !last) N.end = 0;
-    if (u.nav && !ku) { const P = K.plan(u.nav.h), f = P.nodes[P.foot], g = P.gatePos, dx = f.x - g.x, dz = f.z - g.z, n = Math.hypot(dx, dz), k = ((u.x - g.x) * dx + (u.z - g.z) * dz) / n; if (Math.abs((u.x - g.x) * dz - (u.z - g.z) * dx) / n > 2 || k > n + 2.4) u.nav = null; } // knocked off the path to the gate
+    const N = u.nav, last = N && N.end && hyp(N.ex - x, N.ez - z) < .4 && flat(u, T) < 5.5 && Math.abs(l - u.l) < .6; if (N && N.end && !last) N.end = 0;
+    if (u.nav && !ku) { const P = K.plan(u.nav.h), f = P.nodes[P.foot], g = P.gatePos, dx = f.x - g.x, dz = f.z - g.z, n = hyp(dx, dz), k = ((u.x - g.x) * dx + (u.z - g.z) * dz) / n; if (Math.abs((u.x - g.x) * dz - (u.z - g.z) * dx) / n > 2 || k > n + 2.4) u.nav = null; } // knocked off the path to the gate
     if (last && u.nav) { const d = flat(u, T); if (d < N.end - .25) { N.end = d; N.et = S.t; } if (S.t - N.et > 2.2) { if (d < 2.4) { u.left = 0; return true; } N.end = 0; N.at = K.nearest(K.plan(N.h), u); } to = T; near = true; } // on the last few steps: don't turn back to a waypoint
     else if (ku && ku === kt && Math.abs(l - u.l) < .085 && (flat(u, T) < 2.4 && near2(ku, u, T) || across(S, K.plan(ku), l, u, T, .8))) { to = T; near = true; if (u.nav) { u.nav.at = K.nearest(K.plan(ku), T); u.nav.ox = u.nav.oz = u.nav.gate = 0; } }
     else if (kt && ku !== kt && !ku) { const P = K.plan(kt), f = P.nodes[P.foot], q = P.nodes[P.next[P.foot][P.gateIn]], w = flat(f, q), s = lane(u) + .16, F = { x: f.x - (q.z - f.z) / w * s, z: f.z + (q.x - f.x) / w * s }; if (u.nav && u.nav.h === kt || flat(u, F) < 1.4) to = track(S, u, P, K.nearest(P, T)) || T; else { u.nav = null; to = field(S, u, F.x, F.z); } }
     else if (ku) { const P = K.plan(ku), goal = ku === kt ? K.nearest(P, T) : P.foot; to = track(S, u, P, goal); if (!to) { if (ku === kt) { to = T; near = true; if (u.nav) { u.nav.end = flat(u, T) + .3; u.nav.et = S.t; u.nav.ex = x; u.nav.ez = z; } } else { u.nav = null; to = field(S, u, x, z); near = !!to.near; } } }
     else { if (u.nav && flat(u, K.plan(u.nav.h).gatePos) < 2.6) to = track(S, u, K.plan(u.nav.h), K.plan(u.nav.h).foot); if (!to) { u.nav = null; to = field(S, u, x, z); near = !!to.near; } } // a couple of steps clear of the gate, then out in the open
     if (to === 'gate') return bash(S, u, u.nav.h, dt);
-    const dx = to.x - u.x, dz = to.z - u.z, d = Math.hypot(dx, dz), dl = (to.l || 0) - u.l;
+    const dx = to.x - u.x, dz = to.z - u.z, d = hyp(dx, dz), dl = (to.l || 0) - u.l;
     if (near && d <= stop && Math.abs(dl) < 1) return true;
     const c = carrying(S, u), e = S.e, wade = u.l < .5 && L.y(u.x, u.z) < L.WL, tough = u.trait === 'pathfinder' || !!gearOf(u, 'c').snow, roof = u.l > 1 || ku && !near;
     const sw = stat(u, 'swift'), fast = run || u.o.run || u.hurt > 0 || on(S, u, 'haste');
@@ -320,8 +318,8 @@ const Sim = (() => {
   const V0 = 46, DRAG = .0032;
   function loose(S, u, t) {
     const y0 = L.y(u.x, u.z) + u.l + 1.45; let T = D(u, t) / V0, ax = t.x, az = t.z;
-    for (let i = 0; i < 3; i++) { ax = t.x + t.vx * T * .8; az = t.z + t.vz * T * .8; T = Math.hypot(ax - u.x, az - u.z) / V0 * (1 + DRAG * 8); }
-    const d = Math.hypot(ax - u.x, az - u.z), dy = L.y(ax, az) + t.l + 1.15 - y0, err = .009 + .014 * S.e.storm, yaw = Math.atan2(az - u.z, ax - u.x) + rnd(-err, err), g = 9.81, k = V0 * V0;
+    for (let i = 0; i < 3; i++) { ax = t.x + t.vx * T * .8; az = t.z + t.vz * T * .8; T = hyp(ax - u.x, az - u.z) / V0 * (1 + DRAG * 8); }
+    const d = hyp(ax - u.x, az - u.z), dy = L.y(ax, az) + t.l + 1.15 - y0, err = .009 + .014 * S.e.storm, yaw = Math.atan2(az - u.z, ax - u.x) + rnd(-err, err), g = 9.81, k = V0 * V0;
     const pitch = Math.atan2(k - Math.sqrt(Math.max(0, k * k - g * (g * d * d + 2 * dy * k))), g * d) + rnd(-err, err) * .6;
     S.arrows.push({ id: S.an = (S.an || 0) + 1, x: u.x, y: y0, z: u.z, vx: Math.cos(yaw) * Math.cos(pitch) * V0, vy: Math.sin(pitch) * V0, vz: Math.sin(yaw) * Math.cos(pitch) * V0, by: u.id, h: u.house, m: stat(u, 'might') * (u.gear && done(S, u.house, 'fletcher') ? 1.25 : 1) * (u.gear && K.at(u) === u.house && done(S, u.house, 'gallery') ? 1.2 : 1), t: 0, stuck: 0 }); fx(S, 'loose', u);
   }
@@ -330,11 +328,11 @@ const Sim = (() => {
     for (const a of S.arrows) {
       a.t += dt; if (a.stuck) continue; const by = get(S, a.by) || { id: a.by, house: a.h, might: a.m, x: a.x, z: a.z, name: 'The watchtower', ghost: 1 }, steps = 6, h = dt / steps;
       for (let i = 0; i < steps && !a.stuck; i++) {
-        const rx = a.vx - wx, ry = a.vy, rz = a.vz - wz, v = Math.hypot(rx, ry, rz) * (a.sp ? DRAG * .4 : DRAG); a.vx -= rx * v * h; a.vy -= (ry * v + 9.81) * h; a.vz -= rz * v * h; a.x += a.vx * h; a.y += a.vy * h; a.z += a.vz * h;
+        const rx = a.vx - wx, ry = a.vy, rz = a.vz - wz, v = hyp(rx, ry, rz) * (a.sp ? DRAG * .4 : DRAG); a.vx -= rx * v * h; a.vy -= (ry * v + 9.81) * h; a.vz -= rz * v * h; a.x += a.vx * h; a.y += a.vy * h; a.z += a.vz * h;
         const g = L.y(a.x, a.z); if (a.y < g) { a.y = g; a.stuck = 1; break; } if (S.solid && a.t > .04 && S.solid(a, h)) { a.stuck = 1; break; }
-        if (S.block && a.t > .04) for (const b of S.block(a.x, a.z)) if (Math.hypot(b.x - a.x, b.z - a.z) < b.r && a.y < g + 5) { a.stuck = 1; break; }
+        if (S.block && a.t > .04) for (const b of S.block(a.x, a.z)) if (hyp(b.x - a.x, b.z - a.z) < b.r && a.y < g + 5) { a.stuck = 1; break; }
         if (Sim.wild && Sim.wild.pierce(S, a, g)) { a.t = 99; a.stuck = 1; break; } if (a.sp) continue;
-        const t = S.units.find(t => !t.down && t.id !== a.by && hostile(S, a.h, t.house) && Math.hypot(t.x - a.x, t.z - a.z) < .42 && a.y > g + t.l - .1 && a.y < g + t.l + 1.85);
+        const t = S.units.find(t => !t.down && t.id !== a.by && hostile(S, a.h, t.house) && hyp(t.x - a.x, t.z - a.z) < .42 && a.y > g + t.l - .1 && a.y < g + t.l + 1.85);
         if (t) { const E = .5 * .025 * (a.vx ** 2 + a.vy ** 2 + a.vz ** 2); hurt(S, t, (5 + a.m * .75) * E / 24, by, Math.atan2(a.vz, a.vx)); a.t = 99; a.stuck = 1; } // damage follows the energy left in the arrow
       }
     }
@@ -372,7 +370,7 @@ const Sim = (() => {
   }
 const site = (h, id) => { const p = SITES[h][id]; return K.plan(h).w(p[0], p[1], p[3] || 0); }, beside = (h, id, i = 0) => { // where a builder stands: the yard side
     const p = SITES[h][id], P = K.plan(h); if (id === 'bunks') return P.seat[6 + i % 5]; if (p.length > 4) { const s = ((i % 3) - 1) * .5, l = p[3] > 5 ? 9.9 : 0; return P.w(p[4] + Math.cos(p[2]) * s, p[5] - Math.sin(p[2]) * s, l); }
-    const r = Math.hypot(p[0], p[1]), k = 1 - (id === 'gate' ? 1.7 : 2.3) / r, at = j => { const s = ((i + j) % 3 - 1) * .7; return P.w(p[0] * k - p[1] / r * s, p[1] * k + p[0] / r * s); }; return [0, 1, 2].map(at).find(q => room(h, q).room === 'yard') || at(0); };
+    const r = hyp(p[0], p[1]), k = 1 - (id === 'gate' ? 1.7 : 2.3) / r, at = j => { const s = ((i + j) % 3 - 1) * .7; return P.w(p[0] * k - p[1] / r * s, p[1] * k + p[0] / r * s); }; return [0, 1, 2].map(at).find(q => room(h, q).room === 'yard') || at(0); };
   function act(S, u, dt) {
     const home = S.house[u.house], k = u.o.k, busy = ['gather', 'rest', 'claim', 'build', 'craft', 'search', 'hunt', 'snare'].includes(k); u.cd -= dt; u.hurt -= dt; u.swing -= dt; u.chOn = false; u.vx = u.vz = 0; u.at = null; if (u.mv) return perform(S, u, dt);
     if (u.bed) { if (k !== 'rest' || u.hurt > 0) { u.bed = false; u.berth = null; } else if (sworn(u) && (u.wake = (u.wake || 0) - dt) < 0) { u.wake = .6; const f = nearFoe(S, u, 13); if (f) { u.bed = false; u.berth = u.back = null; guard(u); tell(S, u.house, `${first(u)} wakes and reaches for ${u.gear.w ? 'a weapon' : 'anything heavy'}. Someone is in the yard`, u, 'bad'); return strike(S, u, f, dt); } } }
@@ -507,8 +505,8 @@ const site = (h, id) => { const p = SITES[h][id]; return K.plan(h).w(p[0], p[1],
 
   // Used only when the physics engine isn't there: plain movement, bodies kept apart.
   function drift(S, dt) {
-    const up = S.units.filter(u => !u.down); for (const u of up) { const v = Math.hypot(u.vx, u.vz) * dt; if (v) { const w = u.tl - u.l; u.l = Math.max(0, u.l + (Math.abs(u.grade || 0) > 0 ? clamp(w, -Math.abs(u.grade) * v, Math.abs(u.grade) * v) : w * .2)); } u.x += u.vx * dt; u.z += u.vz * dt; u.kx = u.kz = 0; }
-    for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) { const a = up[i], b = up[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || .01; if (d < .75) { const p = (.75 - d) * .25; a.x -= dx / d * p; a.z -= dz / d * p; b.x += dx / d * p; b.z += dz / d * p; } } for (const u of up) Object.assign(u, bank(u));
+    const up = S.units.filter(u => !u.down); for (const u of up) { const v = hyp(u.vx, u.vz) * dt; if (v) { const w = u.tl - u.l; u.l = Math.max(0, u.l + (Math.abs(u.grade || 0) > 0 ? clamp(w, -Math.abs(u.grade) * v, Math.abs(u.grade) * v) : w * .2)); } u.x += u.vx * dt; u.z += u.vz * dt; u.kx = u.kz = 0; }
+    for (let i = 0; i < up.length; i++) for (let j = i + 1; j < up.length; j++) { const a = up[i], b = up[j], dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz) || .01; if (d < .75) { const p = (.75 - d) * .25; a.x -= dx / d * p; a.z -= dz / d * p; b.x += dx / d * p; b.z += dz / d * p; } } for (const u of up) Object.assign(u, bank(u));
   }
   const bank = L.bank;
 
@@ -541,6 +539,6 @@ const site = (h, id) => { const p = SITES[h][id]; return K.plan(h).w(p[0], p[1],
     each(S, () => { if (!S.bothAI && !S.over && (S.alarm = (S.alarm || 0) - dt) < 0) { S.alarm = .7; const H = S.house[S.me], th = up.filter(f => sworn(f) && hostile(S, S.me, f.house) && !on(S, f, 'hide') && flat(f, H) < 26); if (th.length) { let n = 0; for (const u of up) if (u.house === S.me && sworn(u) && u.hp > u.max * .45 && low(u) > 18 && (u.o.k === 'rest' || u.o.k === 'gather' && u.o.auto || u.o.k === 'idle' || u.o.k === 'build' || u.o.k === 'craft') && flat(u, H) < 55) { const t = th.slice().sort((a, b) => D(a, u) - D(b, u))[0]; u.back = ['gather', 'build', 'craft'].includes(u.o.k) ? { ...u.o } : { k: 'rest' }; u.pack = null; u.bed = false; u.o = { k: 'attack', id: t.id }; n++; } if (n && S.t - (S.rang || -999) > 60) { S.rang = S.t; say(S, 'The bell is ringing. Your people are turning out to defend the walls', H, 'alert'); } } } });
     for (const f of S.fx) f.t += dt; S.fx = S.fx.filter(f => f.t < 1.4); each(S, me => { if (S.over || S.bothAI || count(S, me)) return; S.over = { win: alive(S).sort((a, b) => count(S, b) - count(S, a))[0], how: 'fallen' }; });
   }
-  return { variety, knows, pickNode, catchUp, wild: null, LIE, done, list, unload, __hurt: hurt, __strike: strike, DAY, NIGHT, CYCLE, DOWN, HOLD, GATE, BAG, IDS, HOUSES, TRAITS, needs, shielded, armed, MODES, TREAT, SECRETS, Fog, newGame, step, order, may, env, get, stat, armour, gearOf, isBow, on, sworn, bears, carrying, barred, hostile, ally, pair, count, alive, D, flat, low, cond, first, art, spot, bank, chill, nearFoe, say, tell, shout, human, as, each, ended, sit, SEAT, beside, fx, give, stash, pay, can, cap, renown, trust, xp, equip, unequip, use, ability, oath, release, join, bond, site, shortest, visible, spied, eyes, foggy, sight, look, room, rnd, pickOne, guard, MOVES, PART, gait: pace, __go: go, __fall: fall, __perish: perish, __spot: spot, __drift: drift };
+  return { variety, knows, pickNode, catchUp, wild: null, LIE, done, list, unload, __hurt: hurt, __strike: strike, DAY, NIGHT, CYCLE, DOWN, HOLD, GATE, BAG, IDS, HOUSES, TRAITS, needs, shielded, armed, MODES, TREAT, SECRETS, Fog, newGame, step, order, may, env, get, stat, armour, gearOf, isBow, on, sworn, bears, carrying, barred, hostile, ally, pair, count, alive, D, flat, low, cond, first, art, spot, bank, chill, nearFoe, say, tell, shout, human, as, each, ended, sit, SEAT, beside, fx, give, stash, pay, can, cap, renown, trust, xp, equip, ability, oath, release, join, bond, site, shortest, visible, spied, eyes, foggy, sight, look, room, rnd, pickOne, guard, MOVES, PART, gait: pace, __go: go, __fall: fall, __perish: perish, __spot: spot, __drift: drift };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

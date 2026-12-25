@@ -2,7 +2,7 @@
    Recorded sounds come from audio/. If they cannot be loaded, everything falls back to music and noises made on the spot. */
 const Music = (() => {
   /* ---- Recorded sound ---- */
-  let bank = null, idx = null, bus, score, battle, calmEl, songEl, loops = {}, voices = 0, last = {}, T = 0, want = 0, songAt = 40, songOn = false, vol = 1, dull = 0, base = 'audio/', state = 'none', theme = false; const LOOP = 83.33333;
+  let bank = null, idx = null, bus, score, battle, calmEl, songEl, loops = {}, voices = 0, last = {}, T = 0, want = 0, songAt = 40, songOn = false, dull = 0, base = 'audio/', state = 'none', theme = false; const LOOP = 83.33333;
   // Quiet pieces for the slow hours, by day and by night. One plays through, the valley is left to itself for a while, then another. 'song' is the main theme.
   const QUIET = { dawn: 'day', lute: 'day', brook: 'any', hush: 'night', ember: 'night', song: 'any' }, held = {}; let tune = 'song', heard = [], loading = false;
   const suits = k => QUIET[k] === 'any' || QUIET[k] === (mood === 'night' ? 'night' : 'day');

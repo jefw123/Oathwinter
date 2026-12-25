@@ -2009,7 +2009,7 @@ const Fireside = (() => {
     else if (c === '*') pair.push(part = []); else if (c === '-' || c === '+') part.push([c === '-' ? 0 : 1, rest]); } }
 
   /* ---- Who's talking ---- a: whoever began it, b: whoever they're talking to, ids: everyone with a line in it, who: which of them says each line, end: when each line is over, tone: how it's said. */
-  const rnd = (a, b) => a + Math.random() * (b - a), any = l => l[Math.random() * l.length | 0], NAMES = {}; let NRX = null;
+  const any = l => l[Math.random() * l.length | 0], NAMES = {}; let NRX = null;
   const temperOf = u => { const p = u && Sim.HOUSES[u.born].people[+u.id[1]]; return p && EAR[p[7]] ? p[7] : 'warm'; }, away = u => u.house !== u.born;
   const long = t => Math.max(2.4, Math.min(11, 1.6 + t.length * .056)); // seconds on screen, so there's time to read it
   // Everyone a line mentions has to be here and alive, or it would sound very odd

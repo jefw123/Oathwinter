@@ -2,7 +2,7 @@
    skin beneath it, so it follows whoever wears it. This file loads that data, dresses a person, and draws them at three levels of detail.
    Made by tools-blender: bodies.py, wear.py, heads2.py, pack.py, paint.py, tiles.py, clips.py. */
 const Body = (() => {
-  const T = THREE, { U } = View, SLOTS = 14, FACE = 512, TILE = 256, LOOKS = 18;
+  const T = THREE, SLOTS = 14, FACE = 512, TILE = 256, LOOKS = 18;
   let D, J, M, tex, ready = false; const nrm = new Map();
   const picture = async url => { const im = new Image(); im.src = url; await im.decode(); return im; };
   const pixels = im => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; c.width = c.height = 0; return d; };
@@ -12,19 +12,19 @@ const Body = (() => {
 
   async function load(base = 'people/', note = () => {}) {
     const js = f => fetch(base + f).then(r => r.json()); [J, M] = await Promise.all([js('people.json'), js('moves.json')]); note(.1);
-    const [raw, mv, faces, marks, folds, tiles] = await Promise.all([bytes(base + 'people.png').then(b => (note(.6), b)), bytes(base + 'moves.png'), picture(base + 'faces.webp'), picture(base + 'marks.webp'), picture(base + 'folds.webp'), picture(base + 'tiles.webp')]);
+    const [raw, mv, folds] = await Promise.all([bytes(base + 'people.png').then(b => (note(.5), b)), bytes(base + 'moves.png'), picture(base + 'folds.webp')]);
     D = {}; for (const k in J.man) { const [at, n, t] = J.man[k], C = TYPES[t]; D[k] = new C(raw.buffer.slice(at, at + n * C.BYTES_PER_ELEMENT)); } undo(D.b, 3); undo(D.o, 3); undo(D.uv, 2); undo(D.tv, 2); undo(D.i, 1); note(.8);
     const q = new Int16Array(mv.buffer.slice(0, M.n * (M.bones.length * 4 + 3) * 2)), nb = M.bones.length; undo(q, nb * 4 + 3); M.q = new Float32Array(M.n * nb * 4); M.h = new Float32Array(M.n * 3); for (let b = 0; b < nb; b++) for (let k = 0; k < 4; k++) { const r = (b * 4 + k) * M.n; for (let f = 0; f < M.n; f++) M.q[(f * nb + b) * 4 + k] = q[r + f] / 32767; } for (let k = 0; k < 3; k++) for (let f = 0; f < M.n; f++) M.h[f * 3 + k] = q[(nb * 4 + k) * M.n + f] / 8192;
     M.clip = {}; for (const [n, at, len, loop, sp, hit] of M.clips) M.clip[n] = { n, at, len, loop, sp, hit }; M.map = M.bones.map(b => J.bones.indexOf(b));
-    const layers = (im, w, n, srgb) => { const px = pixels(im), t = new T.DataArrayTexture(new Uint8Array(px.buffer), w, w, n); t.format = T.RGBAFormat; if (srgb) t.colorSpace = T.SRGBColorSpace; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
-    const fc = layers(faces, FACE, LOOKS, true), mk = layers(marks, FACE, LOOKS), tl = layers(tiles, TILE, 12); tl.wrapS = tl.wrapT = T.RepeatWrapping; const fo = new T.Texture(folds); fo.anisotropy = 4; fo.needsUpdate = true; tex = { fc, mk, tl, fo };
+    const layers = async (f, w, n, srgb) => { const get = async () => new Uint8Array(pixels(await picture(base + f)).buffer), t = View.handOver(new T.DataArrayTexture(await get(), w, w, n), get); t.format = T.RGBAFormat; if (srgb) t.colorSpace = T.SRGBColorSpace; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+    const [fc, mk, tl] = await Promise.all([layers('faces.webp', FACE, LOOKS, true), layers('marks.webp', FACE, LOOKS), layers('tiles.webp', TILE, 12)]); tl.wrapS = tl.wrapT = T.RepeatWrapping; const fo = new T.Texture(folds); fo.anisotropy = 4; fo.needsUpdate = true; tex = { fc, mk, tl, fo };
     for (const k of Object.keys(J.lay)) J.lay[k].s.push(k === 'head' ? 1 : 0); ready = true; note(1);
   }
 
   /* ---- Fitting: positions and normals of the skin, per person ---- */
   function skin(look) { let s = nrm.get(look); if (s) return s; const n = J.nS, P = new Float32Array(n * 3), N = new Float32Array(n * 3), t = D.tri, R = D.ref, B = D.body, o = look < 0 ? -1 : look * n * 3; for (let i = 0; i < n * 3; i++) P[i] = (R[i] + (o < 0 ? 0 : B[o + i])) / 8000;
     for (let i = 0; i < t.length; i += 3) { const a = t[i] * 3, b = t[i + 1] * 3, c = t[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const k of [a, b, c]) { N[k] += x; N[k + 1] += y; N[k + 2] += z; } }
-    for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; } s = { P, N }; nrm.set(look, s); return s; }
+    for (let i = 0; i < n * 3; i += 3) { const l = hyp(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; } s = { P, N }; nrm.set(look, s); return s; }
   // Gather the chosen layers into one mesh for one person.
   function build(look, lvl, names) {
     const L = names.map(n => J.lay[n]).filter(Boolean).map(l => ({ r: l.l[lvl], s: l.s })).filter(l => l.r[3]); let nv = 0, ni = 0; for (const { r } of L) { nv += r[1]; ni += r[3]; }
@@ -32,7 +32,7 @@ const Body = (() => {
     for (const { r, s } of L) { const [v0, vn, i0, inn] = r; for (let i = 0; i < inn; i++) ix[k++] = D.i[i0 + i] + v;
       for (let j = 0; j < vn; j++, v++) { const g = v0 + j, A = b[g] * 3, B = b[g + V] * 3, C = b[g + 2 * V] * 3, wa = q[g] / 255, wb = q[g + V] / 255, wc = 1 - wa - wb, p = v * 3, m = v * 4;
         for (let d = 0; d < 3; d++) pos[p + d] = P[A + d] * wa + P[B + d] * wb + P[C + d] * wc + o[g + d * V] / 8000;
-        let x = n[g] / 127 + (N[A] - R[A]) * wa + (N[B] - R[B]) * wb + (N[C] - R[C]) * wc, y = n[g + V] / 127 + (N[A + 1] - R[A + 1]) * wa + (N[B + 1] - R[B + 1]) * wb + (N[C + 1] - R[C + 1]) * wc, z = n[g + 2 * V] / 127 + (N[A + 2] - R[A + 2]) * wa + (N[B + 2] - R[B + 2]) * wb + (N[C + 2] - R[C + 2]) * wc; const l = 127 / (Math.hypot(x, y, z) || 1); nor[m] = x * l; nor[m + 1] = y * l; nor[m + 2] = z * l;
+        let x = n[g] / 127 + (N[A] - R[A]) * wa + (N[B] - R[B]) * wb + (N[C] - R[C]) * wc, y = n[g + V] / 127 + (N[A + 1] - R[A + 1]) * wa + (N[B + 1] - R[B + 1]) * wb + (N[C + 1] - R[C + 1]) * wc, z = n[g + 2 * V] / 127 + (N[A + 2] - R[A + 2]) * wa + (N[B + 2] - R[B + 2]) * wb + (N[C + 2] - R[C + 2]) * wc; const l = 127 / (hyp(x, y, z) || 1); nor[m] = x * l; nor[m + 1] = y * l; nor[m + 2] = z * l;
         aA[v * 2] = uv[g] * 8; aA[v * 2 + 1] = uv[g + V] * 8; aT[v * 2] = tv[g]; aT[v * 2 + 1] = tv[g + V]; for (let d = 0; d < 4; d++) { aC[m + d] = c[g + d * V]; si[m + d] = D.si[g + d * V]; sw[m + d] = D.sw[g + d * V]; aS[m + d] = s[d]; }
         if (s[0] === 0 || s[0] === 12 || s[0] === 11) for (let d = 0; d < 3; d++) { lid[m + d] = D.lid[A + d] * wa + D.lid[B + d] * wb + D.lid[C + d] * wc; jaw[m + d] = D.jaw[A + d] * wa + D.jaw[B + d] * wb + D.jaw[C + d] * wc; } } }
     const G = new T.BufferGeometry(), at = (nm, a, s, nz) => G.setAttribute(nm, new T.BufferAttribute(a, s, nz)); at('position', pos, 3); at('normal', nor, 4, true); at('aA', aA, 2, true); at('aT', aT, 2); at('aC', aC, 4, true); at('aS', aS, 4); at('skinIndex', si, 4); at('skinWeight', sw, 4, true); at('aLid', lid, 4); at('aJaw', jaw, 4); G.setIndex(new T.BufferAttribute(ix, 1)); G.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.6); return G;
@@ -78,7 +78,7 @@ const Body = (() => {
 
   /* One dressed person. */
   class Person {
-    constructor(scene, shadow = true) { this.mat = material(); this.u = this.mat.uniforms2; this.sk = skeleton(); this.m = new T.SkinnedMesh(new T.BufferGeometry(), this.mat); this.m.bindMode = 'detached'; this.m.skeleton = this.sk; this.m.bindMatrix = new T.Matrix4(); this.m.bindMatrixInverse = new T.Matrix4(); this.m.frustumCulled = false; this.m.castShadow = shadow; this.m.receiveShadow = true; this.m.matrixAutoUpdate = false; this.m.boundingSphere = new T.Sphere(new T.Vector3(), 2); scene.add(this.m); this.cache = {}; this.key = ''; this.lvl = -1; this.look = -1; }
+    constructor(scene, shadow = true) { this.mat = material(); this.u = this.mat.uniforms2; this.sk = skeleton(); this.m = new T.SkinnedMesh(new T.BufferGeometry(), this.mat); this.m.bindMode = 'detached'; this.m.skeleton = this.sk; this.m.bindMatrix = new T.Matrix4(); this.m.bindMatrixInverse = new T.Matrix4(); this.m.castShadow = shadow; this.m.receiveShadow = true; this.m.matrixAutoUpdate = false; this.m.boundingSphere = new T.Sphere(new T.Vector3(), 2); scene.add(this.m); this.cache = {}; this.key = ''; this.lvl = -1; this.look = -1; }
     dress(look, layers) { const key = look + ':' + layers.join(); if (key === this.key) return; this.drop(); this.key = key; this.look = look; this.layers = layers; this.lvl = -1; this.u.uLook.value = look; }
     drop() { for (const k in this.cache) this.cache[k].dispose(); this.cache = {}; }
     level(l) { if (l === this.lvl) return false; const made = !this.cache[l]; if (made) this.cache[l] = build(this.look, l, this.layers); this.m.geometry = this.cache[l]; this.lvl = l; this.u.uNear.value = l < 2 ? 1 : 0; if (l > 0 && this.cache[0]) { this.cache[0].dispose(); delete this.cache[0]; } return made; }

@@ -1,6 +1,6 @@
 /* Shared drawing helpers: uniforms, canvas textures, and the shader additions for snow cover, wind and see-through foliage. */
 const View = (() => {
-  const L = Land, { lerp, hash, noise, TAU } = L, T = THREE;
+  const L = Land, { lerp, TAU } = L, T = THREE;
   const U = { uTime: { value: 0 }, uWind: { value: new T.Vector2() }, uSnow: { value: .3 }, uFocus: { value: 30 }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uSky: { value: new T.Color() }, uHor: { value: new T.Color() }, uNight: { value: 0 }, uTrail: { value: null }, uOff: { value: new T.Vector3() }, uFow: { value: null }, uFowOn: { value: 0 }, uAir: { value: new T.Vector3(.0015, .004, 0) }, uCloud: { value: .5 }, uPw: { value: .001 }, uRing: { value: 0 } }; // uPw: how wide one pixel is, a metre away
   const // what every surface shares: cloud shadow, air you can see, and ground nobody has walked yet
     AIR = `uniform sampler2D uFow; uniform float uFowOn,uCloud; uniform vec3 uAir,uSun,uSunCol,uHor,uSky; uniform vec2 uWind;
@@ -34,6 +34,9 @@ const View = (() => {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const c = (j * N + i) * 4, x = i / N, y = j / N, [e1, t1] = V1(x, y), [e2, t2] = V2(x, y), seam = L.smooth(0, .10, e1) * (.55 + .45 * L.smooth(0, .16, e2)); D[c] = grass[c]; D[c + 1] = earth[c]; D[c + 2] = crust[c]; D[c + 3] = L.clamp((.34 + t1 * .34 + t2 * .22 + (earth[c] / 255 - .46) * .35) * (.35 + .65 * seam), 0, 1) * 255; }
     return data(D, N, { an: 8 });
   }
+  // Once a picture is on the graphics chip, a second copy of it here is only weight. If the chip is ever taken away and given back, each one is fetched again.
+  const again = [], handOver = (t, fetch) => { t.onUpdate = () => { t.image.data = null; }; again.push(async () => { t.image.data = await fetch(); t.needsUpdate = true; }); return t; }, refill = () => Promise.all(again.map(f => f()));
+  const lamps = []; // firelight, handed out to the hearths and the camps
   U.uNz = { value: null }; U.uGd = { value: null };
   const GLSL = `
     uniform sampler2D uNz;
@@ -43,6 +46,9 @@ const View = (() => {
     float fbl(vec2 p){ return textureLod(uNz,p*.125,1.).r; }
     // the same on any slope: looked up from above and from both sides, so nothing is smeared down a wall
     float fb3(vec3 p, vec3 n){ vec3 a=max(abs(n)-.25,0.); a/=a.x+a.y+a.z; return a.y*fb(p.xz)+a.x*fb(p.zy+11.3)+a.z*fb(p.xy+5.7); }
+    // for use inside an if: only the sides that count, with the distance to the neighbouring points given
+    float fg(vec2 p, vec2 x, vec2 y){ return textureGrad(uNz,p*.125,x*.125,y*.125).r; }
+    float fg3(vec3 p, vec3 n, vec3 x, vec3 y){ vec3 a=max(abs(n)-.25,0.); a/=a.x+a.y+a.z; float s=0.; if(a.y>.01) s+=a.y*fg(p.xz,x.xz,y.xz); if(a.x>.01) s+=a.x*fg(p.zy+11.3,x.zy,y.zy); if(a.z>.01) s+=a.z*fg(p.xy+5.7,x.xy,y.xy); return s; }
     // Snow crystals: a soft point in some of the squares, lit only when it happens to face you, and gone before it's too small to draw properly
     float glint(vec2 p, vec3 H, vec3 n, float px){ vec2 c=floor(p*20.), f=fract(p*20.)-.5; float s=h21(c); vec2 o=(vec2(h21(c+3.1),h21(c+7.7))-.5)*.6; float R=max(.10,px*13.); vec3 fn=normalize(n+(vec3(h21(c+1.7),h21(c+5.3),h21(c+9.1))-.5)*1.3); return step(.86,s)*(1.-smoothstep(R*.25,R,length(f-o)))*pow(max(0.,dot(fn,H)),52.)*(1.-smoothstep(.008,.019,px)); }
     // an even screen for letting something fade: no speckle
@@ -74,7 +80,7 @@ const View = (() => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         varying vec3 vW; varying vec3 vWN; uniform float uSnow,uFocus,uTime,uNight,uRing; ${o.sky ? 'varying float vSky;' : ''} ${o.uvk ? 'varying vec2 vK;' : ''} uniform sampler2D uGd; ${GLSL} ${AIR}`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        { float cs=smoothstep(.40,.72,fb(vW.xz*.013+uWind*uTime*.0022+7.)); reflectedLight.directDiffuse*=1.-cs*uCloud; ${o.leaf ? 'reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*pow(max(0.,dot(normalize(vW-cameraPosition),uSun)),3.)*.30;' : ''} ${o.rim ? 'float rm=pow(1.-clamp(dot(normalize(cameraPosition-vW),normalize(vWN)),0.,1.),3.); reflectedLight.indirectDiffuse+=(uSky*.8+uHor*.5)*rm*.5+uSunCol*rm*.12;' : ''} }`)
+        { if(uCloud>.005) reflectedLight.directDiffuse*=1.-uCloud*smoothstep(.40,.72,textureLod(uNz,(vW.xz*.013+uWind*uTime*.0022+7.)*.125,0.).r); ${o.leaf ? 'reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*pow(max(0.,dot(normalize(vW-cameraPosition),uSun)),3.)*.30;' : ''} ${o.rim ? 'float rm=pow(1.-clamp(dot(normalize(cameraPosition-vW),normalize(vWN)),0.,1.),3.); reflectedLight.indirectDiffuse+=(uSky*.8+uHor*.5)*rm*.5+uSunCol*rm*.12;' : ''} }`)
         .replace('#include <fog_fragment>', o.air === false ? '' : o.air === 'high' ? 'gl_FragColor.rgb=hazy(gl_FragColor.rgb,vW,cameraPosition);' : 'gl_FragColor.rgb=airy(gl_FragColor.rgb,vW,cameraPosition,uTime);')
         .replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '').replace('#include <dithering_fragment>', '#include <tonemapping_fragment>\n#include <colorspace_fragment>')
         .replace('#include <map_fragment>', `float fade=1.; ${o.near ? `{ float q=vViewPosition.z/uFocus; fade=smoothstep(${o.near.toFixed(2)}${o.clear ? '+uRing*.26' : ''},${(o.nearTo || .62).toFixed(2)}${o.clear ? '+uRing*.24' : ''},q); if(fade<.03) discard; }` : ''} float gSnw=0.;
@@ -82,7 +88,8 @@ const View = (() => {
         .replace('#include <alphatest_fragment>', m.alphaTest ? '{ float cv=(diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),.0001)+.5; diffuseColor.a=clamp(cv,0.,1.); if(diffuseColor.a<.02) discard; }' : '')
         .replace('#include <opaque_fragment>', o.near || m.alphaTest ? `gl_FragColor=vec4(outgoingLight,${m.alphaTest ? 'diffuseColor.a*' : ''}(fade>.985?1.:clamp(fade+(ign(gl_FragCoord.xy)-.5)*.25,0.,1.)));` : '#include <opaque_fragment>')
         .replace('#include <color_fragment>', `#include <color_fragment>
-        ${o.snow ? `{ float up=${o.card ? `(gl_FrontFacing?1.:.25)*(.45+.55*clamp(vWN.y,0.,1.))` : 'clamp(vWN.y,0.,1.)'}; float nn=${o.card ? 'fb(vW.xz*3.2+vW.y*.7)' : `fb3(vW*${o.sky ? '1.1' : '1.7'},vWN)`};
+        ${o.snow && !o.card || o.weather ? 'vec3 pX=dFdx(vW), pY=dFdy(vW);' : ''}
+        ${o.snow ? `{ float up=${o.card ? `(gl_FrontFacing?1.:.25)*(.45+.55*clamp(vWN.y,0.,1.))` : 'clamp(vWN.y,0.,1.)'}; float nn=.5; ${o.card ? 'nn=fb(vW.xz*3.2+vW.y*.7);' : `if(up+(uSnow-.3)*${(o.snow * .5).toFixed(3)}>${o.sky ? '.16&&vSky>.004' : '.38'}) nn=fg3(vW*${o.sky ? '1.1' : '1.7'},vWN,pX*${o.sky ? '1.1' : '1.7'},pY*${o.sky ? '1.1' : '1.7'});`} // indoors, and on faces too steep to hold any, there's nothing to look up
           float sn=smoothstep(${o.card ? '.62,.80' : o.sky ? '.66,.98' : '.60,.78'},up*${o.card ? '.72' : '1.'}+(nn-.5)*${o.sky ? '1.25' : '.55'}+(uSnow-.3)*${(o.snow * .5).toFixed(3)}${o.card ? '-abs(vK.y-.5)*.42' : ''})${o.sky ? '*vSky' : ''}; gSnw=max(gSnw,sn*${Math.min(1, o.snow + .1).toFixed(2)}); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.93,.98),gSnw); }` : ''}
         ${o.weather || ''} ${o.cap ? 'if(!gl_FrontFacing) diffuseColor.rgb=vec3(.045,.038,.045);' : ''} ${o.frag || ''}`);
       if (o.relief) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(normalize(mix(gRn,normalize(vWN)*(gl_FrontFacing?1.:-1.),gSnw*.75)),0.)).xyz);').replace('void main() {', 'uniform vec4 uAcc;\nvoid main() {');
@@ -116,10 +123,16 @@ const View = (() => {
      [tiles in a metre, how deep, the colour of what grows or shows through, how much of it] */
   const CLAD = { h_stone: [.4545, 1.2, '#75803f', .55], h_plank: [.40, .9, '#c9a37c', .5], h_wood: [.8, .7, '#a08c74', .35], h_shingle: [.65, 1.1, '#6a7441', .6], b_stone: [.463, 1.15, '#c9d6e4', .42], b_plank: [.55, .8, '#a9aaae', .45], b_wood: [.8, .7, '#9a9da2', .35], b_slate: [.625, 1, '#c3d0de', .45], p_stone: [.417, 1.35, '#56692f', .85], p_plank: [.5, .9, '#6b5341', .5], p_wood: [.8, .8, '#66743e', .45], p_turf: [.55, 1.1, '#8f7a45', .6], p_thatch: [.476, .95, '#6e6b48', .5], p_wattle: [.9, 1.1, '#cbb592', .85], bark: [.7, 1.2, '#67773b', .5], cloth: [1.5, .5, '#000000', 0], fur: [1.2, 1, '#e0cdb8', .35], iron: [1, .8, '#7d4527', .6], plaster: [.6, .6, '#a8967a', .5] }, walls = {};
   const kind = (h, m) => [(h || 'b')[0] + '_' + m, m, 'p_' + m, 'h_' + m, 'b_' + m].find(k => CLAD[k]);
-  async function loadWalls(tick) { let done = 0; const N = 512, all = Object.keys(CLAD); await Promise.all(all.map(async k => { const im = new Image(); im.src = `art/w-${k.replace('_', '-')}.webp`; await im.decode(); const c = document.createElement('canvas'); c.width = N * 3; c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const P = g.getImageData(0, 0, N * 3, N).data, W = N * 3, D = new Uint8Array(N * N * 4), deep = CLAD[k][1] * 9 / 255, m = N - 1;
-      for (let j = 0; j < N; j++) { const a = j * W, up = ((j - 1) & m) * W, dn = ((j + 1) & m) * W; for (let i = 0; i < N; i++) { const o = ((N - 1 - j) * N + i) * 4, x = -(P[(a + (i + 1 & m)) * 4] - P[(a + (i - 1 & m)) * 4]) * deep, y = -(P[(up + i) * 4] - P[(dn + i) * 4]) * deep, l = 127 / Math.sqrt(1 + x * x + y * y); D[o] = P[(a + N + i) * 4]; D[o + 1] = 127.5 + x * l; D[o + 2] = 127.5 + y * l; D[o + 3] = P[(a + N * 2 + i) * 4]; } }
-      const t = walls[k] = data(D, N, { an: 8 }); t.repeat.setScalar(CLAD[k][0]); c.width = c.height = 0; tick && tick(++done / all.length); })); }
+  async function loadWalls(tick) { let done = 0; const N = 512, all = Object.keys(CLAD), carve = async k => { const im = new Image(); im.src = `art/w-${k.replace('_', '-')}.webp`; await im.decode(); const c = document.createElement('canvas'); c.width = N * 3; c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const P = g.getImageData(0, 0, N * 3, N).data, W = N * 3, D = new Uint8Array(N * N * 4), deep = CLAD[k][1] * 9 / 255, m = N - 1;
+      for (let j = 0; j < N; j++) { const a = j * W, up = ((j - 1) & m) * W, dn = ((j + 1) & m) * W; for (let i = 0; i < N; i++) { const o = ((N - 1 - j) * N + i) * 4, x = -(P[(a + (i + 1 & m)) * 4] - P[(a + (i - 1 & m)) * 4]) * deep, y = -(P[(up + i) * 4] - P[(dn + i) * 4]) * deep, l = 127 / Math.sqrt(1 + x * x + y * y); D[o] = P[(a + N + i) * 4]; D[o + 1] = 127.5 + x * l; D[o + 2] = 127.5 + y * l; D[o + 3] = P[(a + N * 2 + i) * 4]; } } c.width = c.height = 0; return D; };
+    await Promise.all(all.map(async k => { const t = walls[k] = handOver(data(await carve(k), N, { an: 8 }), () => carve(k)); t.repeat.setScalar(CLAD[k][0]); tick && tick(++done / all.length); })); }
   function clad(k, mo = {}, o = {}) { const [, , a, n] = CLAD[k], c = new T.Color(a); return dress(new T.MeshLambertMaterial({ map: walls[k], vertexColors: true, side: T.DoubleSide, ...mo }), { ...o, relief: 1, more: s => { s.uniforms.uAcc = { value: new T.Vector4(c.r, c.g, c.b, n) }; if (o.more) o.more(s); } }); }
   const lam = (o, d) => dress(new T.MeshLambertMaterial(o), d || { id: 'plain' }), std = (o, d) => dress(new T.MeshStandardMaterial(o), d || { id: 'plain' });
-  return { CLAD, walls, kind, loadWalls, clad, lam, std, U, GLSL, AIR, patterns, grounds, data, solidMips, dress, canvas, tex, R, reseed, Mesh, rgb, mix, mat, loft, T };
+  // What the camera can see, kept up to date once a frame, for whatever decides for itself whether to be drawn.
+  const eye = new T.Frustum(), eyeM = new T.Matrix4(), ball = new T.Sphere(), stand = new T.Vector3(), watch = cam => { cam.updateMatrixWorld(); stand.setFromMatrixPosition(cam.matrixWorld); eye.setFromProjectionMatrix(eyeM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }, sees = (x, y, z, r) => { ball.center.set(x, y, z); ball.radius = r; return eye.intersectsSphere(ball); }, near = (x, z, d) => hyp(x - stand.x, z - stand.z) < d;
+  // Woods, rocks, grass and tools are drawn as many copies each with a place of its own, so the thing that holds the copies never moves: no need to work out where it is on every frame.
+  const settle = scene => { scene.updateMatrixWorld(true); scene.matrixAutoUpdate = false; for (const o of scene.children) if (o.isInstancedMesh && !o.children.length) o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; };
+  // Send only the first few of a long list to the graphics chip.
+  const part = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
+  return { lamps, part, watch, sees, near, settle, handOver, refill, CLAD, walls, kind, loadWalls, clad, lam, std, U, GLSL, AIR, patterns, grounds, data, solidMips, dress, canvas, tex, R, reseed, Mesh, rgb, mix, mat, loft, T };
 })();
