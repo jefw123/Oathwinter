@@ -76,7 +76,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #pop .hs .crest{width:38px;height:38px}#pop .hs .crest svg{width:23px;height:23px;color:#fff}
 #pop .hs b{font-weight:800;font-size:18px;line-height:1.1;display:block}#pop .hs small{font-size:14px;line-height:1.15;color:var(--soft);display:block}
 #pop .hs em{font-style:normal;text-align:right;font-size:14px;line-height:1.05;color:var(--soft)}#pop .hs em b{font-size:23px;line-height:1;color:var(--text);font-variant-numeric:lining-nums tabular-nums}
-#pop .hs.war small{color:var(--bad)}#pop .hs.pact small{color:var(--good)}#pop .hs.out{opacity:.5}
+#pop button.src{min-height:50px;min-width:250px}#pop button.src b{font-size:17px}#pop button.src em b{display:inline;font-size:19px;margin-right:4px}#pop .hs.war small{color:var(--bad)}#pop .hs.pact small{color:var(--good)}#pop .hs.out{opacity:.5}
 #letter{background:var(--snow);color:#25142d;display:flex;align-items:center;gap:9px;text-align:left;padding:4px 14px 4px 4px;border-radius:12px;max-width:100%;animation:bob 2.4s ease-in-out infinite;box-shadow:0 3px 14px #25142d59}
 #letter canvas{width:46px;height:40px;border-radius:8px;flex:none}
 #letter b{display:block;font:800 21px/1.15 "Grenze Gotisch",Georgia,serif}
@@ -90,7 +90,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #flag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:var(--gold);color:#25142d;font-weight:800;padding:8px 16px;border-radius:20px;width:max-content;max-width:calc(100% - 16px);text-align:center;line-height:1.15;pointer-events:none!important}
 #stay{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--plum);border-radius:16px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:14px;font-size:17px;font-weight:700;line-height:1.15;width:max-content;max-width:calc(100% - 16px);z-index:3}
 #stay button{background:var(--gold);color:#25142d;font-weight:800;padding:0 18px;flex:none}
-#pop{position:absolute;background:var(--plum);border-radius:14px;padding:6px;display:grid;gap:4px;min-width:176px;max-width:min(290px,calc(100% - 12px));z-index:4;box-shadow:0 6px 24px #170b1da6,inset 0 0 0 1.5px var(--plum3)}
+#pop{position:absolute;background:var(--plum);border-radius:14px;padding:6px;display:grid;gap:4px;min-width:176px;max-width:min(290px,calc(100% - 12px));z-index:4;box-shadow:0 6px 24px #170b1da6,inset 0 0 0 1.5px var(--plum3);max-height:calc(100% - 10px);overflow-y:auto;overscroll-behavior:contain}
 #pop button{display:flex;gap:10px;align-items:center;text-align:left;font-weight:700}
 #pop button svg{color:var(--gold)}
 #pop .tip{padding:7px 9px 8px;display:grid;gap:3px;line-height:1.3;font-size:15px}
@@ -421,7 +421,8 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <script src="lib/three.min.js"></script>
 <script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script>
 <script src="js/sim.js"></script><script src="js/fireside.js"></script><script src="js/story.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/works.js"></script><script src="js/phys.js"></script>
-<script src="js/view.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script><script src="js/yards.js"></script><script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/folk.js"></script><script src="js/beds.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
+<script src="js/view.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script>
+<script src="js/sources.js"></script><script src="js/yards.js"></script><script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/folk.js"></script><script src="js/beds.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
 <script src="js/net.js"></script><script src="js/music.js"></script><script src="js/main.js"></script><script src="js/ui.js"></script>
 </body>
 </html>

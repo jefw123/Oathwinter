@@ -118,6 +118,7 @@ const Beast = (() => {
     for (const k in K) for (const l of K[k].lod) { const n = l.count; l.mesh.visible = n > 0; l.mesh.geometry.instanceCount = n; if (n) for (const a in l.i) { const t = l.i[a]; t.updateRange.offset = 0; t.updateRange.count = n * 4; t.needsUpdate = true; } } if (rows) tex.needsUpdate = true;
     for (const [id, s] of state) if (!s.seen) state.delete(id); else s.seen = 0; return rows; }
   const where = (id, b = 'head') => { const s = state.get(id); return s && s.P && s.P[B[b]] ? s.P[B[b]] : null; };
-  return { load, build, draw, where, state, KIND, get kinds() { return K; }, get ready() { return built; } };
+  return { load, build, draw, where, state, still: (k, l = 1) => K && K[k] && K[k].lod[l], // the body as it stands, for one that isn't going anywhere
+     KIND, get kinds() { return K; }, get ready() { return built; } };
 })();
 if (typeof module !== 'undefined') module.exports = Beast;
