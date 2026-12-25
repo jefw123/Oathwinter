@@ -1,23 +1,24 @@
 /* Physics layer on Rapier (rigid bodies, joints, contact friction). SI units throughout: metres, kilograms, seconds, newtons.
    People are capsules pushed along the ground by their boots, so grip limits how fast they start, stop and turn. */
 const Phys = (() => {
-  const L = typeof Land !== 'undefined' ? Land : require('./land.js'), { clamp } = L, K = typeof Keep !== 'undefined' ? Keep : require('./keep.js'), g = 9.81; let H = 1 / 60;
+  const L = typeof Land !== 'undefined' ? Land : require('./land.js'), { clamp, lerp } = L, K = typeof Keep !== 'undefined' ? Keep : require('./keep.js'), g = 9.81; let H = 1 / 60;
   const T = 1, ST = 2, UN = 4, RG = 8, TR = 16, AN = 32, SL = 64, GATE = { hestia: 128, boreas: 256, pan: 512 }, GATES = 896, grp = (me, hits) => (me << 16) | hits;
   let R = null, W = null, men = new Map(), rags = new Map(), logs = [], sled = null, gate = {}, loose = new Map(), beasts = new Map(), cells = new Map(), fixed = new Map(), awake = new Set(), acc = 0, S0 = null, ices = [], bits = [];
 
   // Body segments: share of body mass after de Leva (1996), sizes for a 1.8 m adult. c is the centre, measured from the joint above.
   const SEG = {
-    torso:  { mass: .495, half: .15, r: .155, c: [0, .27, 0] },
-    head:   { mass: .070, ball: .125, c: [0, .13, 0], on: 'torso', at: [0, .54, 0], hinge: [-.5, .7] },
-    armL:   { mass: .027, half: .1, r: .05, c: [0, -.145, 0], on: 'torso', at: [.205, .47, 0] },
-    armR:   { mass: .027, half: .1, r: .05, c: [0, -.145, 0], on: 'torso', at: [-.205, .47, 0] },
-    foreL:  { mass: .022, half: .12, r: .045, c: [0, -.17, 0], on: 'armL', at: [0, -.29, 0], hinge: [-2.4, 0] },
-    foreR:  { mass: .022, half: .12, r: .045, c: [0, -.17, 0], on: 'armR', at: [0, -.29, 0], hinge: [-2.4, 0] },
-    thighL: { mass: .108, half: .14, r: .075, c: [0, -.215, 0], on: 'torso', at: [.1, 0, 0] },
-    thighR: { mass: .108, half: .14, r: .075, c: [0, -.215, 0], on: 'torso', at: [-.1, 0, 0] },
-    shinL:  { mass: .0605, half: .16, r: .055, c: [0, -.23, 0], on: 'thighL', at: [0, -.43, 0], hinge: [0, 2.3] },
-    shinR:  { mass: .0605, half: .16, r: .055, c: [0, -.23, 0], on: 'thighR', at: [0, -.43, 0], hinge: [0, 2.3] }
-  };
+    hips:   { mass: .142, ball: .125, c: [0, .02, 0], I: .5 },
+    torso:  { mass: .353, half: .11, r: .15, c: [0, .21, 0], on: 'hips', at: [0, .086, -.02], give: .45, lo: [-.42, -.55, -.42], hi: [1.05, .55, .42] },
+    head:   { mass: .070, ball: .125, c: [0, .13, 0], on: 'torso', at: [0, .454, 0], give: .94, lo: [-.62, -.95, -.50], hi: [.72, .95, .50] },
+    armL:   { mass: .027, half: .1, r: .05, c: [0, -.145, 0], on: 'torso', at: [.205, .384, 0], give: .92, lo: [-2.9, -1.3, -.35], hi: [.95, 1.3, 2.5] },
+    armR:   { mass: .027, half: .1, r: .05, c: [0, -.145, 0], on: 'torso', at: [-.205, .384, 0], give: .92, lo: [-2.9, -1.3, -2.5], hi: [.95, 1.3, .35] },
+    foreL:  { mass: .022, half: .12, r: .045, c: [0, -.17, 0], on: 'armL', at: [0, -.29, 0], give: .78, lo: [-2.35, -.5, -.06], hi: [-.04, .5, .06], end: [0, -.19, 0, .046] },
+    foreR:  { mass: .022, half: .12, r: .045, c: [0, -.17, 0], on: 'armR', at: [0, -.29, 0], give: .78, lo: [-2.35, -.5, -.06], hi: [-.04, .5, .06], end: [0, -.19, 0, .046] },
+    thighL: { mass: .108, half: .14, r: .075, c: [0, -.215, 0], on: 'hips', at: [.1, 0, 0], give: .66, lo: [-1.95, -.5, -.28], hi: [.32, .5, .80] },
+    thighR: { mass: .108, half: .14, r: .075, c: [0, -.215, 0], on: 'hips', at: [-.1, 0, 0], give: .66, lo: [-1.95, -.5, -.80], hi: [.32, .5, .28] },
+    shinL:  { mass: .0605, half: .16, r: .055, c: [0, -.23, 0], on: 'thighL', at: [0, -.43, 0], give: .80, lo: [.03, -.12, -.05], hi: [2.3, .12, .05], end: [0, -.245, .075, .05] },
+    shinR:  { mass: .0605, half: .16, r: .055, c: [0, -.23, 0], on: 'thighR', at: [0, -.43, 0], give: .80, lo: [.03, -.12, -.05], hi: [2.3, .12, .05], end: [0, -.245, .075, .05] }
+  }, PARTS = Object.keys(SEG);
   const weigh = u => 56 + u.grit * 3 + u.might * 1.4 + (u.pack ? u.pack.n : 0);
   const v3 = (x, y, z) => ({ x, y, z }), sub = (a, b) => v3(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const spin = (q, v) => { const { x, y, z, w } = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]); return v3(v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx); };
@@ -98,13 +99,44 @@ const dx = x / sp, dz = z / sp;
   let ahead = 0; const each = f => { for (const r of rags.values()) for (const k in r.parts) f(r.parts[k]); for (const b of bits) for (const k in b.parts) f(b.parts[k]); for (const b of loose.values()) f(b); for (const l of logs) f(l.b); if (sled) f(sled); };
   const mark = () => each(b => { b.was = b.isSleeping() ? null : { p: b.translation(), q: b.rotation() }; });
   function soft(b) { const p = b.translation(), q = b.rotation(), w = b.was, k = clamp(.5 + (acc + ahead) / H, 0, 1); if (!w || k > .999) return { p, q }; const o = w.p, e = w.q; if (Math.abs(p.x - o.x) + Math.abs(p.y - o.y) + Math.abs(p.z - o.z) > 1.2) return { p, q }; const i = 1 - k, s = q.x * e.x + q.y * e.y + q.z * e.z + q.w * e.w < 0 ? -i : i, x = q.x * k + e.x * s, y = q.y * k + e.y * s, z = q.z * k + e.z * s, v = q.w * k + e.w * s, l = Math.sqrt(x * x + y * y + z * z + v * v) || 1; return { p: { x: p.x * k + o.x * i, y: p.y * k + o.y * i, z: p.z * k + o.z * i }, q: { x: x / l, y: y / l, z: z / l, w: v / l } }; }
-  // A neck only bends so far, or a head would go right round
-  function necks(r) { const j = r.joints.head, h = r.parts.head, t = r.parts.torso; if (!j || h.isSleeping()) return; const a = h.rotation(), b = t.rotation(); let x = -a.w * b.x + a.x * b.w - a.y * b.z + a.z * b.y, y = -a.w * b.y + a.x * b.z + a.y * b.w - a.z * b.x, z = -a.w * b.z - a.x * b.y + a.y * b.x + a.z * b.w, w = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z; if (w < 0) { x = -x; y = -y; z = -z; w = -w; } const s = Math.sqrt(x * x + y * y + z * z), g = 2 * Math.atan2(s, w), over = g - .80; if (over <= 0 || s < 1e-4) return; const u = h.angvel(), v = t.angvel(), k = 1 / s, nx = x * k, ny = y * k, nz = z * k, rate = (u.x - v.x) * nx + (u.y - v.y) * ny + (u.z - v.z) * nz, d = -Math.min(9, over * 14) - rate; if (d < 0) h.setAngvel(v3(u.x + nx * d * .6, u.y + ny * d * .6, u.z + nz * d * .6), true); }
+  /* What holds a body together once nobody is in charge of it. Every joint has as far as it will go, and flesh that resists. For the first moments there is
+     still somebody in there: muscles clench where the blow caught them, arms go out for the ground, the chin tucks, and then it all lets go.
+     Turns are written as an axis times an angle, in the frame of the part above: x bends forward (a knee: back), y twists, z leans. */
+  const BRACE = { // what they try to do on the way down
+    back: { torso: [.42, 0, 0], head: [.60, 0, 0], armL: [.55, 0, .75], armR: [.55, 0, -.75], foreL: [-.55, 0, 0], foreR: [-.55, 0, 0], thighL: [-.62, 0, .12], thighR: [-.40, 0, -.10], shinL: [.75, 0, 0], shinR: [.95, 0, 0] },
+    front: { torso: [.16, 0, 0], head: [-.28, .3, 0], armL: [-1.35, 0, .35], armR: [-1.20, 0, -.30], foreL: [-.75, 0, 0], foreR: [-.95, 0, 0], thighL: [-.55, 0, 0], thighR: [-.20, 0, 0], shinL: [1.0, 0, 0], shinR: [.7, 0, 0] },
+    side: { torso: [.25, 0, 0], head: [.15, 0, 0], armL: [-.35, 0, 1.15], armR: [-.35, 0, -1.15], foreL: [-.6, 0, 0], foreR: [-.6, 0, 0], thighL: [-.6, 0, .1], thighR: [-.35, 0, -.1], shinL: [.9, 0, 0], shinR: [.6, 0, 0] },
+    buckle: { torso: [.62, 0, 0], head: [.62, .2, .1], armL: [-.10, 0, .16], armR: [-.02, 0, -.16], foreL: [-.35, 0, 0], foreR: [-.25, 0, 0], thighL: [-.95, 0, .22], thighR: [-.75, 0, -.12], shinL: [2.0, 0, 0], shinR: [1.85, 0, 0] },
+    fling: { torso: [-.25, 0, 0], head: [-.2, 0, 0], armL: [-1.7, 0, .9], armR: [-1.4, 0, -.9], foreL: [-.4, 0, 0], foreR: [-.5, 0, 0], thighL: [-.9, 0, .2], thighR: [-.3, 0, -.2], shinL: [.6, 0, 0], shinR: [1.1, 0, 0] } };
+  // Fits and starts: how far each joint is thrown from wherever it lies
+  const FIT = {
+    kick: { shinL: [-.55, 0, 0], thighL: [.22, 0, 0], shinR: [.35, 0, 0] }, kick2: { shinR: [-.6, 0, 0], thighR: [.25, 0, 0], shinL: [.3, 0, 0] }, arch: { torso: [-.40, 0, .08], head: [-.45, .25, 0], thighL: [.2, 0, 0], thighR: [.2, 0, 0], armL: [.2, 0, .1], armR: [.2, 0, -.1] }, claw: { foreL: [-.7, .3, 0], foreR: [-.55, -.3, 0], armL: [-.2, 0, .1], armR: [-.15, 0, -.1] },
+    flinch: { torso: [.38, 0, 0], head: [.25, 0, 0], armL: [-.7, 0, .1], armR: [-.6, 0, -.1], foreL: [-.8, 0, 0], foreR: [-.8, 0, 0], thighL: [-.55, 0, 0], thighR: [-.4, 0, 0], shinL: [.5, 0, 0], shinR: [.4, 0, 0] } };
+  const QR = {}, WR = {}, clampv = (x, m) => x < -m ? -m : x > m ? m : x;
+  function flesh(r, h) {
+    r.t += h; if (!r.parts.torso || r.parts.torso.isSleeping() && r.parts.hips.isSleeping()) return; const t = r.t, P = r.parts, low = r.low;
+    if (!r.down && P.torso.translation().y < r.floor + .34) r.down = t; if (!r.calm && t > 2.6) { r.calm = 1; for (const k of PARTS) P[k].setAngularDamping(2.4); }
+    // how much of them is still there, from the blow to the end
+    const end = r.down ? Math.min(r.hold, r.down + .22) : r.hold, live = r.off === 'head' ? .30 * Math.exp(-t * 9) : t < .09 ? .42 : .34 * clamp((t - .02) / .16, 0, 1) * clamp(1 - (t - end) / .45, 0, 1), first = clamp(1 - t / .13, 0, 1), B = BRACE[r.how] || BRACE.side, fit = r.fit, fk = fit ? Math.sin(Math.min(1, (t - fit.t) / fit.d) * Math.PI) * fit.k : 0; if (fit && t - fit.t > fit.d) r.fit = null; const slow = r.last > 0 && t > .9 ? clamp((r.last - t) / 1.6, 0, 1) * clamp((t - .9) / .8, 0, 1) * .055 : 0;
+    for (const k of PARTS) { QR[k] = P[k].rotation(); WR[k] = P[k].angvel(); }
+    for (const k of PARTS) { const s = SEG[k]; if (!s.on || !r.joints[k]) continue; const a = QR[k], b = QR[s.on];
+      let x = -a.w * b.x + a.x * b.w - a.y * b.z + a.z * b.y, y = -a.w * b.y + a.x * b.z + a.y * b.w - a.z * b.x, z = -a.w * b.z - a.x * b.y + a.y * b.x + a.z * b.w; const w0 = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z, sg = w0 < 0 ? -1 : 1, sn = Math.sqrt(x * x + y * y + z * z), g = sn < 1e-5 ? 2 * sg : 2 * Math.atan2(sn, w0 * sg) / sn * sg; x *= g; y *= g; z *= g;
+      // into the frame of the part above (the turn from b to a, seen from b)
+      { const qx = -b.x, qy = -b.y, qz = -b.z, qw = b.w, tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x), nx = x + qw * tx + qy * tz - qz * ty, ny = y + qw * ty + qz * tx - qx * tz, nz = z + qw * tz + qx * ty - qy * tx; x = nx; y = ny; z = nz; }
+      const wc = WR[k], wp = WR[s.on], ex = wc.x - wp.x, ey = wc.y - wp.y, ez = wc.z - wp.z; let rx, ry, rz; { const qx = -b.x, qy = -b.y, qz = -b.z, qw = b.w, tx = 2 * (qy * ez - qz * ey), ty = 2 * (qz * ex - qx * ez), tz = 2 * (qx * ey - qy * ex); rx = ex + qw * tx + qy * tz - qz * ty; ry = ey + qw * ty + qz * tx - qx * tz; rz = ez + qw * tz + qx * ty - qy * tx; }
+      const v = [x, y, z], w = [rx, ry, rz], d = [0, 0, 0], T0 = r.from[k], T1 = B[k], F = fit && FIT[fit.c][k]; if (fit && F && !fit.v) fit.v = {}; if (F && !fit.v[k]) fit.v[k] = v.slice();
+      for (let i = 0; i < 3; i++) { let q = -w[i] * .035; if (live > .005) { const to = lerp(T1[i], T0[i], first); q += (clampv((to - v[i]) * 9, 9) - w[i]) * live * .5; } if (F) q += (clampv((fit.v[k][i] + F[i] - v[i]) * 14, 12) - w[i]) * fk; if (slow) { const to = T1[i] * .8 + .35 * Math.sin(t * 1.7 + r.seed + i * 2 + s.give * 9); q += (clampv((to - v[i]) * 3, 1.6) - w[i]) * slow; }
+        const over = v[i] < s.lo[i] ? s.lo[i] - v[i] : v[i] > s.hi[i] ? s.hi[i] - v[i] : 0; if (over) { const want = clampv(over * 16, 9), n = w[i] + q; if (over > 0 ? n < want : n > want) q = (want - w[i]) * .75; } d[i] = q; }
+      const m = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]); if (m < .02) continue; const o = spin(b, d), g1 = s.give, g2 = 1 - g1; WR[k] = { x: wc.x + o.x * g1, y: wc.y + o.y * g1, z: wc.z + o.z * g1 }; WR[s.on] = { x: wp.x - o.x * g2, y: wp.y - o.y * g2, z: wp.z - o.z * g2 }; low[k] = low[s.on] = 1; }
+    for (const k in low) { if (low[k]) P[k].setAngvel(WR[k], live > .02 || fk > .02); low[k] = 0; }
+  }
+  // A fit: c is one of FIT. It only moves what is lying there, from wherever it lies.
+  function fit(id, c, k = .3, d = .2) { const r = rags.get(id); if (!r || r.fit && r.t - r.fit.t < r.fit.d * .6) return; r.fit = { c, k, d, t: r.t }; if (r.parts.torso.isSleeping()) r.parts.torso.wakeUp(); }
   function tick(S) {
     for (const u of S.units) { let m = men.get(u.id) || body(u); if (u.down) { if (m.b.isEnabled()) m.b.setEnabled(false); } else { if (!m.b.isEnabled()) { m.b.setEnabled(true); m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + u.l + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); drop(u.id); } const within = !!K.at(u); if (m.h !== u.house || m.within !== within) { m.h = u.house; m.within = within; m.c.setCollisionGroups(within ? who(u) & ~UN : who(u)); } drive(S, u, m); shove(m); } }
     for (const h in gate) { const shut = Sim.barred(S, h); if (gate[h].isEnabled() !== shut) gate[h].setEnabled(shut); }
     for (const r of rags.values()) for (const k in r.parts) { const s = SEG[k]; water(r.parts[k], s.half ? s.half * 2 + s.r : .2, s.r || s.ball, s.mass * r.M); }
-    for (const r of rags.values()) necks(r);
+    for (const r of rags.values()) flesh(r, H);
     for (const b of bits) for (const k in b.parts) { const p = b.parts[k]; if (!p.isSleeping()) { water(p, .3, .06, 2); wake(p.translation()); } }
     for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }
     for (const r of rags.values()) if (!r.parts.torso.isSleeping()) wake(r.parts.torso.translation());
@@ -118,7 +150,7 @@ const dx = x / sp, dz = z / sp;
     for (let i = bits.length - 1; i >= 0; i--) if (bits[i].free && S.t - bits[i].t > 200) { for (const k in bits[i].parts) W.removeRigidBody(bits[i].parts[k]); bits.splice(i, 1); }
     acc += dt; while (acc > H * .5) { acc -= H;
       for (const r of rags.values()) for (const k in r.parts) { const s = SEG[k]; water(r.parts[k], s.half ? s.half * 2 + s.r : .2, s.r || s.ball, s.mass * r.M); }
-      for (const r of rags.values()) necks(r); for (const b of bits) for (const k in b.parts) { const p = b.parts[k]; if (!p.isSleeping()) { water(p, .3, .06, 2); wake(p.translation()); } } for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }
+      for (const r of rags.values()) flesh(r, H); for (const b of bits) for (const k in b.parts) { const p = b.parts[k]; if (!p.isSleeping()) { water(p, .3, .06, 2); wake(p.translation()); } } for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }
       for (const r of rags.values()) if (!r.parts.torso.isSleeping()) wake(r.parts.torso.translation()); doze(S); mark(); W.step(); }
     for (const id in S.house) if (S.house[id].std.st !== 'ground' && loose.has('std' + id)) { W.removeRigidBody(loose.get('std' + id)); loose.delete('std' + id); }
     logs = logs.filter(l => { l.t += dt; if (l.t > 34) { W.removeRigidBody(l.b); return false; } return true; });
@@ -144,11 +176,17 @@ const dx = x / sp, dz = z / sp;
   // Knocked down: swap the capsule for ten jointed body parts, starting from the pose on screen. A limb struck off gets no joint.
   const HANGS = { armL: ['armL', 'foreL'] };
   function ragdoll(u, pose) {
-    const m = men.get(u.id), v = m ? m.b.linvel() : v3(0, 0, 0), M = weigh(u), cut = u.cut && Math.abs(S0.t - u.cut.t) < 2 ? u.cut.p : null, off = cut ? HANGS[cut] || [cut] : [], r = { parts: {}, joints: {}, M, off: cut };
-    for (const k in SEG) { const s = SEG[k], P = pose[k], c = spin(P.q, s.c), lost = !off.includes(k) && u.lost && (u.lost[k] || k === 'foreL' && u.lost.armL), b = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(P.p.x + c.x, P.p.y + c.y, P.p.z + c.z).setRotation(P.q).setLinvel(v.x, v.y, v.z).setAngularDamping(1.6).setLinearDamping(.08));
-      W.createCollider((s.ball ? R.ColliderDesc.ball(s.ball) : R.ColliderDesc.capsule(s.half, s.r)).setMass(s.mass * M).setFriction(.6).setRestitution(.05).setCollisionGroups(lost ? grp(RG, 0) : grp(RG, off.includes(k) ? T | ST : T | ST | RG)), b); r.parts[k] = b; }
-    for (const k in SEG) { const s = SEG[k]; if (!s.on || k === cut) continue; const a = sub(s.at, SEG[s.on].c), b = sub([0, 0, 0], s.c), d = s.hinge ? R.JointData.revolute(a, b, v3(1, 0, 0)) : R.JointData.spherical(a, b); if (s.hinge) { d.limitsEnabled = true; d.limits = s.hinge; } (r.joints[k] = W.createImpulseJoint(d, r.parts[s.on], r.parts[k], true)).setContactsEnabled(false); }
-    if (u.push) { r.parts.torso.applyImpulse(v3(u.push.x * .8, u.push.y || 18, u.push.z * .8), true); if (cut !== 'head') r.parts.head.applyImpulse(v3(u.push.x * .06, 0, u.push.z * .06), true); u.push = null; }
+    const m = men.get(u.id), v = m ? m.b.linvel() : v3(0, 0, 0), M = weigh(u), cut = u.cut && Math.abs(S0.t - u.cut.t) < 2 ? u.cut.p : null, off = cut ? HANGS[cut] || [cut] : [], J = u.push, r = { parts: {}, joints: {}, M, off: cut, t: 0, from: {}, low: {}, seed: Math.random() * 9, floor: L.y(u.x, u.z) + (u.l || 0), how: J && J.how || '', hold: J && J.hold != null ? J.hold : .55, last: J && J.last || 0 };
+    if (!r.how) { const q = pose.torso.q, f = spin(q, [0, 0, 1]), s = J ? hyp(J.x, J.z) || 1 : 1, d = J ? (f.x * J.x + f.z * J.z) / s : 0; r.how = d < -.5 ? 'back' : d > .5 ? 'front' : 'side'; }
+    // each part goes on moving the way it was moving, and takes its share of the blow
+    const share = { hips: .30, torso: .52, head: .05 }; if (J && J.at === 'head') Object.assign(share, { hips: .10, torso: .55, head: .13 }); else if (J && J.at === 'legs') Object.assign(share, { hips: .42, torso: .12, head: 0 }); const c0 = pose.hips.p, turn = J && J.turn || 0;
+    for (const k in SEG) { const s = SEG[k], P = pose[k], c = spin(P.q, s.c), x = P.p.x + c.x, y = P.p.y + c.y, z = P.p.z + c.z, lost = !off.includes(k) && u.lost && (u.lost[k] || k === 'foreL' && u.lost.armL), w = P.w || v3(0, 0, 0), i = J && k !== cut ? (share[k] || 0) / (s.mass * M) : 0;
+      let vx = v.x, vy = v.y, vz = v.z; if (P.v) { vx += P.v.x + w.y * c.z - w.z * c.y; vy += P.v.y + w.z * c.x - w.x * c.z; vz += P.v.z + w.x * c.y - w.y * c.x; } if (J) { vx += J.x * i + turn * (z - c0.z); vz += J.z * i - turn * (x - c0.x); vy += (k === 'torso' || k === 'hips' ? (J.y ?? 18) / ((SEG.torso.mass + SEG.hips.mass) * M) : 0); }
+      const b = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(P.q).setLinvel(vx, vy, vz).setAngvel(v3(w.x, w.y + turn, w.z)).setAngularDamping(.45).setLinearDamping(.05).setAdditionalSolverIterations(4)), gr = lost ? grp(RG, 0) : grp(RG, off.includes(k) ? T | ST : T | ST | RG);
+      W.createCollider((s.ball ? R.ColliderDesc.ball(s.ball) : R.ColliderDesc.capsule(s.half, s.r)).setMass(s.mass * M).setFriction(k === 'head' ? .45 : .7).setRestitution(.02).setCollisionGroups(gr), b); if (s.end) W.createCollider(R.ColliderDesc.ball(s.end[3]).setTranslation(s.end[0], s.end[1], s.end[2]).setMass(.35).setFriction(.8).setCollisionGroups(gr), b); r.parts[k] = b; }
+    for (const k in SEG) { const s = SEG[k]; if (!s.on) continue; { const a = pose[k].q, b = pose[s.on].q; let x = -b.x * a.w + b.w * a.x - b.y * a.z + b.z * a.y, y = -b.y * a.w + b.w * a.y - b.z * a.x + b.x * a.z, z = -b.z * a.w + b.w * a.z - b.x * a.y + b.y * a.x; const w = b.w * a.w + b.x * a.x + b.y * a.y + b.z * a.z, sg = w < 0 ? -1 : 1, n = Math.sqrt(x * x + y * y + z * z), g = n < 1e-5 ? 2 * sg : 2 * Math.atan2(n, w * sg) / n * sg; r.from[k] = [x * g, y * g, z * g]; }
+      if (k === cut) continue; const a = sub(s.at, SEG[s.on].c), b = sub([0, 0, 0], s.c); (r.joints[k] = W.createImpulseJoint(R.JointData.spherical(a, b), r.parts[s.on], r.parts[k], true)).setContactsEnabled(false); }
+    u.push = null;
     if (cut) { const a = u.cut.dir + (Math.random() - .5) * 1.1, sp = 2.4 + Math.random() * 1.8, up = cut === 'head' ? 4.6 : cut[0] === 's' ? 2.2 : 3.6; for (const k of off) { const b = r.parts[k]; b.setLinvel(v3(v.x + Math.cos(a) * sp, up, v.z + Math.sin(a) * sp), true); b.setAngvel(v3((Math.random() - .5) * 13, (Math.random() - .5) * 9, (Math.random() - .5) * 13), true); b.setAngularDamping(.7); }
       while (bits.length > 7) { const o = bits.find(o => o.free) ; if (!o) break; for (const k in o.parts) W.removeRigidBody(o.parts[k]); bits.splice(bits.indexOf(o), 1); } bits.push({ id: u.id, look: u.look, seg: cut, t: S0.t, parts: Object.fromEntries(off.map(k => [k, r.parts[k]])) }); }
     rags.set(u.id, r); return r;
@@ -160,7 +198,7 @@ const dx = x / sp, dz = z / sp;
   // The same from somebody lying down: the joint gives way and it comes free.
   function tear(id, part, dir, up = 3) { const r = rags.get(id), off = HANGS[part] || [part]; if (!r || !r.joints[part]) return null; W.removeImpulseJoint(r.joints[part], true); delete r.joints[part]; const parts = {}; for (const k of off) { const b = parts[k] = r.parts[k]; b.setLinvel(v3(Math.cos(dir) * 2.2, up, Math.sin(dir) * 2.2), true); b.setAngvel(v3((Math.random() - .5) * 11, (Math.random() - .5) * 8, (Math.random() - .5) * 11), true); } const b = { id, seg: part, t: S0.t, parts }; bits.push(b); return b; }
   // Pull a body across the floor, all of a piece
-  function drag(id, x, z) { const r = rags.get(id); if (!r) return; const p = r.parts.torso.translation(), dx = x - p.x, dz = z - p.z, b = bits.find(b => b.id === id && !b.free); for (const k in r.parts) { if (b && b.parts[k]) continue; const q = r.parts[k].translation(); r.parts[k].was = null; r.parts[k].setTranslation(v3(q.x + dx, q.y + .04, q.z + dz), true); r.parts[k].setLinvel(v3(0, 0, 0), true); r.parts[k].setAngvel(v3(0, 0, 0), true); } }
+  function drag(id, x, z) { const r = rags.get(id); if (!r) return; r.hold = r.last = -1; r.t = Math.max(r.t, 5); r.fit = null; const p = r.parts.torso.translation(), dx = x - p.x, dz = z - p.z, b = bits.find(b => b.id === id && !b.free); for (const k in r.parts) { if (b && b.parts[k]) continue; const q = r.parts[k].translation(); r.parts[k].was = null; r.parts[k].setTranslation(v3(q.x + dx, q.y + .04, q.z + dz), true); r.parts[k].setLinvel(v3(0, 0, 0), true); r.parts[k].setAngvel(v3(0, 0, 0), true); } }
   function drop(id) { const r = rags.get(id); if (r) { const b = bits.find(b => b.id === id && !b.free); for (const k in r.parts) if (!(b && b.parts[k])) W.removeRigidBody(r.parts[k]); if (b) b.free = true; rags.delete(id); } const t = loose.get('tool' + id); if (t) { W.removeRigidBody(t); loose.delete('tool' + id); } }
   function toss(name, half, r, mass, P, vel) { const b = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(P.p.x, P.p.y, P.p.z).setRotation(P.q).setLinvel(vel.x, vel.y, vel.z).setAngvel(v3(vel.z * .8, 0, -vel.x * .8)).setAngularDamping(.6)); W.createCollider(R.ColliderDesc.capsule(half, r).setMass(mass).setFriction(.5).setCollisionGroups(grp(RG, T | ST)), b); loose.set(name, b); return b; }
   // A cut tree: trunk of green softwood (about 850 kg per cubic metre) with a lighter, draggy crown, tipped off its stump.
@@ -174,6 +212,6 @@ const dx = x / sp, dz = z / sp;
   function launch(c) { const a = Math.atan2(c.z, c.x), r = hyp(c.x, c.z), far = c.landed ? r : 79, d = far - r, v = Math.sqrt(2 * .09 * g * Math.max(0, d)) * 1.03, x = Math.cos(a) * far, z = Math.sin(a) * far, yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); c.landed = 1;
     sled = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, L.y(x, z) + .5, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setLinvel(-Math.cos(a) * v, 0, -Math.sin(a) * v).setCcdEnabled(true)); W.createCollider(R.ColliderDesc.roundCuboid(.38, .22, .85, .06).setTranslation(0, .05, 0).setMass(140).setFriction(.09).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitution(.1).setCollisionGroups(grp(SL, T | ST | AN)), sled); }
   function beast(id, x, y, z, r) { let b = beasts.get(id); if (!b) { b = W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z)); W.createCollider(R.ColliderDesc.capsule(.35, r).setTranslation(0, .6, 0).setCollisionGroups(grp(AN, UN | SL)), b); beasts.set(id, b); } b.setNextKinematicTranslation(v3(x, y, z)); }
-  return { soft, set ahead(v) { ahead = v; }, put(u) { const m = men.get(u.id); if (m) { m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + (u.l || 0) + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); } }, get bits() { return bits; }, SEG, load, start, heal, step, watch, pace, ragdoll, lop, tear, drag, drop, toss, timber, beast, flow, get ready() { return !!R; }, rags, loose, get logs() { return logs; }, get sled() { return sled; }, vel: id => { const m = men.get(id); return m ? m.b.linvel() : null; }, pos: id => { const m = men.get(id); return m ? m.b.translation() : null; }, around };
+  return { fit, soft, set ahead(v) { ahead = v; }, put(u) { const m = men.get(u.id); if (m) { m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + (u.l || 0) + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); } }, get bits() { return bits; }, SEG, load, start, heal, step, watch, pace, ragdoll, lop, tear, drag, drop, toss, timber, beast, flow, get ready() { return !!R; }, rags, loose, get logs() { return logs; }, get sled() { return sled; }, vel: id => { const m = men.get(id); return m ? m.b.linvel() : null; }, pos: id => { const m = men.get(id); return m ? m.b.translation() : null; }, around };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;
