@@ -93,16 +93,24 @@ const dx = x / sp, dz = z / sp;
     const bank = c.q.side, t = L.phi(c.q.a, c.q.r), k = .5 * 1000 * 1 * len * 2 * r * dip, rx = c.x - v.x, ry = -v.y, rz = c.z - v.z, s = Math.min(k * hyp(rx, ry, rz), m / H * .5);
     b.applyImpulse(v3((rx * s - Math.sin(t) * bank * m * .8) * H, (ry * s + m / 985 * 1000 * g * dip) * H, (rz * s + Math.cos(t) * bank * m * .8) * H), true);
   }
+  /* The rules of falling run at a fixed beat, and pictures come at another, most of all when time is slowed. So each piece remembers where it was a beat ago,
+     and is drawn part of the way between: soft(b) gives where it should be seen. */
+  let ahead = 0; const each = f => { for (const r of rags.values()) for (const k in r.parts) f(r.parts[k]); for (const b of bits) for (const k in b.parts) f(b.parts[k]); for (const b of loose.values()) f(b); for (const l of logs) f(l.b); if (sled) f(sled); };
+  const mark = () => each(b => { b.was = b.isSleeping() ? null : { p: b.translation(), q: b.rotation() }; });
+  function soft(b) { const p = b.translation(), q = b.rotation(), w = b.was, k = clamp(.5 + (acc + ahead) / H, 0, 1); if (!w || k > .999) return { p, q }; const o = w.p, e = w.q; if (Math.abs(p.x - o.x) + Math.abs(p.y - o.y) + Math.abs(p.z - o.z) > 1.2) return { p, q }; const i = 1 - k, s = q.x * e.x + q.y * e.y + q.z * e.z + q.w * e.w < 0 ? -i : i, x = q.x * k + e.x * s, y = q.y * k + e.y * s, z = q.z * k + e.z * s, v = q.w * k + e.w * s, l = Math.sqrt(x * x + y * y + z * z + v * v) || 1; return { p: { x: p.x * k + o.x * i, y: p.y * k + o.y * i, z: p.z * k + o.z * i }, q: { x: x / l, y: y / l, z: z / l, w: v / l } }; }
+  // A neck only bends so far, or a head would go right round
+  function necks(r) { const j = r.joints.head, h = r.parts.head, t = r.parts.torso; if (!j || h.isSleeping()) return; const a = h.rotation(), b = t.rotation(); let x = -a.w * b.x + a.x * b.w - a.y * b.z + a.z * b.y, y = -a.w * b.y + a.x * b.z + a.y * b.w - a.z * b.x, z = -a.w * b.z - a.x * b.y + a.y * b.x + a.z * b.w, w = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z; if (w < 0) { x = -x; y = -y; z = -z; w = -w; } const s = Math.sqrt(x * x + y * y + z * z), g = 2 * Math.atan2(s, w), over = g - .80; if (over <= 0 || s < 1e-4) return; const u = h.angvel(), v = t.angvel(), k = 1 / s, nx = x * k, ny = y * k, nz = z * k, rate = (u.x - v.x) * nx + (u.y - v.y) * ny + (u.z - v.z) * nz, d = -Math.min(9, over * 14) - rate; if (d < 0) h.setAngvel(v3(u.x + nx * d * .6, u.y + ny * d * .6, u.z + nz * d * .6), true); }
   function tick(S) {
     for (const u of S.units) { let m = men.get(u.id) || body(u); if (u.down) { if (m.b.isEnabled()) m.b.setEnabled(false); } else { if (!m.b.isEnabled()) { m.b.setEnabled(true); m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + u.l + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); drop(u.id); } const within = !!K.at(u); if (m.h !== u.house || m.within !== within) { m.h = u.house; m.within = within; m.c.setCollisionGroups(within ? who(u) & ~UN : who(u)); } drive(S, u, m); shove(m); } }
     for (const h in gate) { const shut = Sim.barred(S, h); if (gate[h].isEnabled() !== shut) gate[h].setEnabled(shut); }
     for (const r of rags.values()) for (const k in r.parts) { const s = SEG[k]; water(r.parts[k], s.half ? s.half * 2 + s.r : .2, s.r || s.ball, s.mass * r.M); }
+    for (const r of rags.values()) necks(r);
     for (const b of bits) for (const k in b.parts) { const p = b.parts[k]; if (!p.isSleeping()) { water(p, .3, .06, 2); wake(p.translation()); } }
     for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }
     for (const r of rags.values()) if (!r.parts.torso.isSleeping()) wake(r.parts.torso.translation());
     if (sled && !sled.isSleeping()) wake(sled.translation()); doze(S);
     if (sled) { const v = sled.linvel(), sp = hyp(v.x, v.z); if (sp > .6) { const q = sled.rotation(), yaw = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)); let d = Math.atan2(v.x, v.z) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); sled.applyTorqueImpulse(v3(0, (d * 60 - sled.angvel().y * 22) * H * 8, 0), true); } }
-    W.step();
+    mark(); W.step();
   }
   // On a phone that has joined someone else's match the people are moved from afar. What falls, rolls and breaks is still worked out here, for the eye only.
   function watch(S, dt) {
@@ -110,10 +118,10 @@ const dx = x / sp, dz = z / sp;
     for (let i = bits.length - 1; i >= 0; i--) if (bits[i].free && S.t - bits[i].t > 200) { for (const k in bits[i].parts) W.removeRigidBody(bits[i].parts[k]); bits.splice(i, 1); }
     acc += dt; while (acc > H * .5) { acc -= H;
       for (const r of rags.values()) for (const k in r.parts) { const s = SEG[k]; water(r.parts[k], s.half ? s.half * 2 + s.r : .2, s.r || s.ball, s.mass * r.M); }
-      for (const b of bits) for (const k in b.parts) { const p = b.parts[k]; if (!p.isSleeping()) { water(p, .3, .06, 2); wake(p.translation()); } } for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }
-      for (const r of rags.values()) if (!r.parts.torso.isSleeping()) wake(r.parts.torso.translation()); doze(S); W.step(); }
+      for (const r of rags.values()) necks(r); for (const b of bits) for (const k in b.parts) { const p = b.parts[k]; if (!p.isSleeping()) { water(p, .3, .06, 2); wake(p.translation()); } } for (const l of loose.values()) { water(l, .8, .05, l.mass()); if (!l.isSleeping()) wake(l.translation()); }
+      for (const r of rags.values()) if (!r.parts.torso.isSleeping()) wake(r.parts.torso.translation()); doze(S); mark(); W.step(); }
     for (const id in S.house) if (S.house[id].std.st !== 'ground' && loose.has('std' + id)) { W.removeRigidBody(loose.get('std' + id)); loose.delete('std' + id); }
-    logs = logs.filter(l => { l.t += dt; if (l.t > 16) { W.removeRigidBody(l.b); return false; } return true; });
+    logs = logs.filter(l => { l.t += dt; if (l.t > 34) { W.removeRigidBody(l.b); return false; } return true; });
   }
   // Fast-forward takes bigger steps so a phone can keep up.
   function pace(fast) { const h = fast ? 1 / 30 : 1 / 60; if (h !== H) { H = h; if (W) W.timestep = h; } }
@@ -130,7 +138,7 @@ const dx = x / sp, dz = z / sp;
     }
     if (S.cache) { if (!sled) launch(S.cache); const p = sled.translation(), q = Sim.bank(p); S.cache.x = q.x; S.cache.z = q.z; } else if (sled) { W.removeRigidBody(sled); sled = null; }
     for (const id in S.house) { const s = S.house[id].std, b = loose.get('std' + id); if (b) { if (s.st !== 'ground') { W.removeRigidBody(b); loose.delete('std' + id); } else { const q = Sim.bank(b.translation()); s.x = q.x; s.z = q.z; s.l = K.at(s) ? Math.max(0, b.translation().y - .3 - L.y(s.x, s.z)) : 0; if (s.l < .5) s.l = 0; } } }
-    logs = logs.filter(l => { l.t += dt; if (l.t > 16) { W.removeRigidBody(l.b); return false; } return true; });
+    logs = logs.filter(l => { l.t += dt; if (l.t > 34) { W.removeRigidBody(l.b); return false; } return true; });
   }
 
   // Knocked down: swap the capsule for ten jointed body parts, starting from the pose on screen. A limb struck off gets no joint.
@@ -152,7 +160,7 @@ const dx = x / sp, dz = z / sp;
   // The same from somebody lying down: the joint gives way and it comes free.
   function tear(id, part, dir, up = 3) { const r = rags.get(id), off = HANGS[part] || [part]; if (!r || !r.joints[part]) return null; W.removeImpulseJoint(r.joints[part], true); delete r.joints[part]; const parts = {}; for (const k of off) { const b = parts[k] = r.parts[k]; b.setLinvel(v3(Math.cos(dir) * 2.2, up, Math.sin(dir) * 2.2), true); b.setAngvel(v3((Math.random() - .5) * 11, (Math.random() - .5) * 8, (Math.random() - .5) * 11), true); } const b = { id, seg: part, t: S0.t, parts }; bits.push(b); return b; }
   // Pull a body across the floor, all of a piece
-  function drag(id, x, z) { const r = rags.get(id); if (!r) return; const p = r.parts.torso.translation(), dx = x - p.x, dz = z - p.z, b = bits.find(b => b.id === id && !b.free); for (const k in r.parts) { if (b && b.parts[k]) continue; const q = r.parts[k].translation(); r.parts[k].setTranslation(v3(q.x + dx, q.y + .04, q.z + dz), true); r.parts[k].setLinvel(v3(0, 0, 0), true); r.parts[k].setAngvel(v3(0, 0, 0), true); } }
+  function drag(id, x, z) { const r = rags.get(id); if (!r) return; const p = r.parts.torso.translation(), dx = x - p.x, dz = z - p.z, b = bits.find(b => b.id === id && !b.free); for (const k in r.parts) { if (b && b.parts[k]) continue; const q = r.parts[k].translation(); r.parts[k].was = null; r.parts[k].setTranslation(v3(q.x + dx, q.y + .04, q.z + dz), true); r.parts[k].setLinvel(v3(0, 0, 0), true); r.parts[k].setAngvel(v3(0, 0, 0), true); } }
   function drop(id) { const r = rags.get(id); if (r) { const b = bits.find(b => b.id === id && !b.free); for (const k in r.parts) if (!(b && b.parts[k])) W.removeRigidBody(r.parts[k]); if (b) b.free = true; rags.delete(id); } const t = loose.get('tool' + id); if (t) { W.removeRigidBody(t); loose.delete('tool' + id); } }
   function toss(name, half, r, mass, P, vel) { const b = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(P.p.x, P.p.y, P.p.z).setRotation(P.q).setLinvel(vel.x, vel.y, vel.z).setAngvel(v3(vel.z * .8, 0, -vel.x * .8)).setAngularDamping(.6)); W.createCollider(R.ColliderDesc.capsule(half, r).setMass(mass).setFriction(.5).setCollisionGroups(grp(RG, T | ST)), b); loose.set(name, b); return b; }
   // A cut tree: trunk of green softwood (about 850 kg per cubic metre) with a lighter, draggy crown, tipped off its stump.
@@ -166,6 +174,6 @@ const dx = x / sp, dz = z / sp;
   function launch(c) { const a = Math.atan2(c.z, c.x), r = hyp(c.x, c.z), far = c.landed ? r : 79, d = far - r, v = Math.sqrt(2 * .09 * g * Math.max(0, d)) * 1.03, x = Math.cos(a) * far, z = Math.sin(a) * far, yaw = Math.atan2(-Math.cos(a), -Math.sin(a)); c.landed = 1;
     sled = W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, L.y(x, z) + .5, z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setLinvel(-Math.cos(a) * v, 0, -Math.sin(a) * v).setCcdEnabled(true)); W.createCollider(R.ColliderDesc.roundCuboid(.38, .22, .85, .06).setTranslation(0, .05, 0).setMass(140).setFriction(.09).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitution(.1).setCollisionGroups(grp(SL, T | ST | AN)), sled); }
   function beast(id, x, y, z, r) { let b = beasts.get(id); if (!b) { b = W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z)); W.createCollider(R.ColliderDesc.capsule(.35, r).setTranslation(0, .6, 0).setCollisionGroups(grp(AN, UN | SL)), b); beasts.set(id, b); } b.setNextKinematicTranslation(v3(x, y, z)); }
-  return { put(u) { const m = men.get(u.id); if (m) { m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + (u.l || 0) + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); } }, get bits() { return bits; }, SEG, load, start, heal, step, watch, pace, ragdoll, lop, tear, drag, drop, toss, timber, beast, flow, get ready() { return !!R; }, rags, loose, get logs() { return logs; }, get sled() { return sled; }, vel: id => { const m = men.get(id); return m ? m.b.linvel() : null; }, pos: id => { const m = men.get(id); return m ? m.b.translation() : null; }, around };
+  return { soft, set ahead(v) { ahead = v; }, put(u) { const m = men.get(u.id); if (m) { m.b.setTranslation(v3(u.x, L.y(u.x, u.z) + (u.l || 0) + .95, u.z), true); m.b.setLinvel(v3(0, 0, 0), true); } }, get bits() { return bits; }, SEG, load, start, heal, step, watch, pace, ragdoll, lop, tear, drag, drop, toss, timber, beast, flow, get ready() { return !!R; }, rags, loose, get logs() { return logs; }, get sled() { return sled; }, vel: id => { const m = men.get(id); return m ? m.b.linvel() : null; }, pos: id => { const m = men.get(id); return m ? m.b.translation() : null; }, around };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;
