@@ -347,9 +347,11 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
   <p id="mSay"></p><div class="two"><button id="mCopy">Copy this winter</button><button id="mPaste">Paste one here</button></div>
   <textarea id="mText" rows="4" aria-label="A winter, as text" placeholder="A copied winter goes here" spellcheck="false" autocomplete="off"></textarea>
   <div class="go"><button id="mShut">Close</button><button id="mTake" class="pri" disabled>Carry on with this winter</button></div></div></section>
+<section id="pace" class="sheet dim" hidden><div class="box2" role="dialog" aria-labelledby="paceT"><h2 id="paceT"></h2><div id="paceB" class="in"></div><div class="go"><button id="paceS">Close</button><button id="paceY" class="pri">Copy the report</button></div></div></section>
 <section id="duo" class="sheet dim" hidden><div class="box2" role="dialog" aria-labelledby="duoT"><h2 id="duoT"></h2><div id="duoB"></div><div class="go" id="duoGo"></div></div></section>
 <section id="away" class="sheet dim" hidden><div class="box2" role="alertdialog" aria-labelledby="awayT" aria-describedby="awayP"><h2 id="awayT"></h2><p id="awayP"></p><div class="opts" id="awayB"></div></div></section>
 <style>
+#pace{z-index:8}#paceB{display:grid;gap:12px;align-content:start}#paceB p{margin:0}.pacer{display:grid;gap:9px}.pacer>div{display:grid;grid-template-columns:1fr 34% 34px;gap:10px;align-items:center;font-size:17px}.pacer .bar{width:100%}.pacer b{text-align:right;font-variant-numeric:lining-nums tabular-nums;color:var(--gold);font-size:19px}#paceX{width:100%;font-size:13px;line-height:1.35}#paceC{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + var(--sb));z-index:3;min-height:40px;padding:0 16px;border-radius:20px;background:var(--gold);color:#25142d;font-weight:800;font-size:15px}.land #paceC{bottom:calc(74px + var(--sb))}
 #duo{z-index:8}#away{z-index:7}#duoB{display:grid;gap:13px}#duoB p{margin:0}#duoB .opts button.pri svg{color:#fff}
 #bDuo{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;font-weight:700;font-size:18px;border-radius:14px}#bDuo svg{width:23px;height:23px;color:var(--gold)}#bDuo[hidden]{display:none}
 #duoGo button:only-child{flex:1}#duoGo button:disabled{opacity:.45}
@@ -449,7 +451,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <script src="lib/three.min.js"></script>
 <script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script>
 <script src="js/sim.js"></script><script src="js/fireside.js"></script><script src="js/story.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/works.js"></script><script src="js/phys.js"></script>
-<script src="js/view.js"></script><script src="js/shadow.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script>
+<script src="js/pace.js"></script><script src="js/view.js"></script><script src="js/shadow.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script>
 <script src="js/arms.js"></script>
 <script src="js/say.js"></script>
 <script src="js/faces.js"></script>
