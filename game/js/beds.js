@@ -128,10 +128,10 @@ const Beds = (() => {
     return { x, y, z, yaw }; }
 
   let hushAt = 0, sayAt = 0;
-  function stir(u, s, S, dt, loud, br) { const t = U.uTime.value; // a snore on every breath in, a letter drifting up with it
+  function stir(u, s, S, dt, loud, br) { const t = U.uTime.value; if (u.mare > S.t && !s.mared) s.nx = 0; else if (!(u.mare > S.t)) s.mared = false; // a snore on every breath in, a letter drifting up with it
     if (loud > .15 && br > .2 && !(s.br0 > .2)) { Folk.on.snore?.(u, loud); s.zz = (s.zz || []).filter(q => t - q.t < 3.4); s.zz.push({ t, x: rnd(-.5, .5), k: loud }); if (loud > .6 && t > hushAt && Math.random() < .10) { hushAt = t + 40; const n = S.units.find(v => v !== u && v.house === u.house && v.bed && Math.abs(v.l - u.l) < 1 && Folk.state.get(v.id)?.asleep); if (n) { const q = Folk.state.get(n.id); q.say = { x: pick(HUSH)(Sim.first(u)), t, k: 'say' }; q.tw = .8; s.hush = 45; s.pt = Math.min(s.pt, 2.2); } } } else if (loud <= .15 && br > .5 && !(s.br0 > .5) && Math.random() < .3) { s.zz = (s.zz || []).filter(q => t - q.t < 3.4); s.zz.push({ t, x: rnd(-.4, .4), k: .2 }); } s.br0 = br;
     if (s.say && t - s.say.t > (s.say.k === 'say' ? 3.6 : 4.4)) s.say = null; if ((s.nx -= dt) > 0) return; s.nx = rnd(8, 21); const D = DREAM[u.look] || DREAM[0], z = Math.random(), bad = (u.trust < 26 ? .22 : 0) + (u.hp < u.max * .45 ? .16 : 0) + ((S.dead || []).some(d => d.house === u.house && S.t - d.dead < 420) ? .24 : 0) + .02;
-    if (z < bad && !s.mare) { s.mare = 4.2; s.say = { x: pick(MARE), t: t + .25, k: 'say' }; Folk.on.gasp?.(u); return; } if (t < sayAt) { s.tw = 1; return; }
+    if ((z < bad || u.mare > S.t && !s.mared) && !s.mare) { s.mared = u.mare > S.t; s.mare = 4.2; s.say = { x: s.mared && u.cries ? `${u.cries}!` : pick(MARE), t: t + .25, k: 'say' }; Folk.on.gasp?.(u); return; } if (t < sayAt) { s.tw = 1; return; }
     if (z < .46) { sayAt = t + 6; s.say = { x: pick(D[0]), t, k: 'mutter' }; if (Math.random() < .4) s.tw = .7; } else if (z < .78) { sayAt = t + 4; s.say = { i: pick(D[1]), t, k: 'dream' }; } else s.tw = 1; }
 
   /* ---- After everyone is drawn ---- lay the blankets, bring out or roll up the straw */
