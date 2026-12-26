@@ -117,7 +117,7 @@ const Sim = (() => {
   /* Single combat: two people, a ring, and everybody else's word that they'll keep out of it. While it lasts the pair and those who came to watch are nobody's enemies but each other's. */
   const fights = (S, u) => !!S.duel && (S.duel.a === u.id || S.duel.b === u.id), apart = (S, u) => !!S.duel && (fights(S, u) || !!S.duel.ring && S.duel.ring.includes(u.id)), against = (S, u, v) => S.duel && (apart(S, u) || apart(S, v)) ? S.duel.st === 'fight' && fights(S, u) && fights(S, v) : hostile(S, u.house, v.house);
   const nearFoe = (S, u, r) => near(S, u, r, v => !v.down && sworn(v) && against(S, u, v) && !on(S, v, 'hide')), nearFallen = (S, u, r) => near(S, u, r, v => v.down && hostile(S, u.house, v.house));
-  const low = u => Math.min(u.food, u.water, u.heat), cond = u => .6 + .4 * Math.min(1, low(u) / 35);
+  const low = u => Math.min(u.food, u.water, u.heat), cond = u => (.6 + .4 * Math.min(1, low(u) / 35)) * (u.ill ? 1 - .45 * u.ill.s : 1);
   const guard = u => { u.o = { k: 'idle' }; u.gx = u.x; u.gz = u.z; u.gl = u.l; }, face = (u, p) => { u.at = Math.atan2(p.z - u.z, p.x - u.x); };
   const cap = h => h.works.stores >= 1 ? 300 : 160;
   const give = (S, h, kind, n) => { const H = S.house[h]; H[kind] = kind === 'food' || kind === 'water' || kind === 'wood' ? clamp(H[kind] + n, 0, cap(H)) : Math.max(0, (H[kind] || 0) + n); };
@@ -129,7 +129,7 @@ const Sim = (() => {
   function equip(S, u, id) { const H = S.house[u.house], it = ITEMS[id], i = H.bag.indexOf(id); if (i < 0 || !it || !wears(it.slot) || !sworn(u)) return false; H.bag.splice(i, 1); if (u.gear[it.slot]) H.bag.push(u.gear[it.slot]); u.gear[it.slot] = id; fx(S, 'gear', u); return true; }
 
   // Whether someone can be told to do this at all: the fallen can't be told anything, and captives aren't trusted with weapons or standards.
-  const may = (u, o) => !!u && !u.down && (sworn(u) || !['attack', 'std', 'plant', 'steal', 'bind', 'raise', 'search', 'hunt'].includes(o.k));
+  const may = (u, o) => !!u && !u.down && !u.ice && (sworn(u) || !['attack', 'std', 'plant', 'steal', 'bind', 'raise', 'search', 'hunt', 'spoor'].includes(o.k));
   function order(S, u, o) {
     if (!may(u, o)) return false;
     o = { ...o }; if (o.k === 'gather') { if (o.auto) o.kind = shortest(S, u.house, u); if (o.node == null) o.node = again(S, u, o); if (S.e && S.e.dark > .6 && (S.bothAI ? u.house === S.me : human(S, u.house)) && !o.auto) o.night = 1; } if ((o.k === 'hunt' || o.k === 'snare' || o.k === 'move') && S.e && S.e.dark > .6 && (S.bothAI ? u.house === S.me : human(S, u.house)) && !o.auto) o.night = 1;
@@ -177,6 +177,7 @@ const Sim = (() => {
     const past = (v.ox || v.oz) && d < 1.3 && (n.x + v.ox - v.fx) * dx + (n.z + v.oz - v.fz) * dz < 0; // level with it already
     if ((d < .42 || past) && dl < .16) { const nx = P.next[v.at][goal], g = S.house[P.h].gate, inward = nx === P.gateIn && v.at === P.gateOut, out = nx === P.gateOut && v.at === P.gateIn;
       if (inward && u.house !== P.h && !g.down && (barred(S, P.h) || !hostile(S, u.house, P.h))) return 'gate'; // anyone may lift the bar from inside, but strangers only walk in if nobody has shut it in time
+      if ((inward || out) && u.house === P.h && Sim.drifted && Sim.drifted(S, P.h)) return 'gate';
       v.gate = inward || out ? 1 : 0; if (v.gate) g.pass = S.t; n = leg(S, u, P, v, nx, goal); }
     const to = v.ox || v.oz ? { x: n.x + v.ox, z: n.z + v.oz, l: n.l } : n; if (!level(n) || dl > .16) { v.via = null; return to; }
     // A post or a barrel in the way: a step to one side, then on.
@@ -221,7 +222,7 @@ const Sim = (() => {
   }
   // A shut gate has to be broken down by blows.
   function bash(S, u, h, dt) {
-    const H = S.house[h], P = K.plan(h); if (!hostile(S, u.house, h)) { tell(S, u.house, barred(S, h) ? `The gate of ${P.name} is closed to you` : `You\u2019d need their leave to walk into ${P.name}`, P.gatePos, ''); guard(u); return false; } face(u, P.gatePos); if (u.cd > 0) return false; u.cd = 1.05; u.swing = .35;
+    const H = S.house[h], P = K.plan(h); if (u.house === h && Sim.drifted && Sim.drifted(S, h)) { if (!['dig', 'rest', 'idle'].includes(u.o.k)) u.back = { ...u.o }; u.o = { k: 'dig' }; u.ch = 0; return false; } if (!hostile(S, u.house, h)) { tell(S, u.house, barred(S, h) ? `The gate of ${P.name} is closed to you` : `You\u2019d need their leave to walk into ${P.name}`, P.gatePos, ''); guard(u); return false; } face(u, P.gatePos); if (u.cd > 0) return false; u.cd = 1.05; u.swing = .35;
     H.gate.hp -= (2 + stat(u, 'might') * .8) * cond(u) * (gearOf(u, 'w').tool ? 1 : .4) * (gearOf(u, 'w').gate || 1) * (H.works.gate >= 1 ? .5 : 1); fx(S, 'bash', P.gatePos, h); S.brain[h].grudge[u.house] = S.t; xp(S, u, .6);
     if (H.gate.hp <= 0) { H.gate.hp = 0; H.gate.down = true; fx(S, 'burst', P.gatePos, h, { dx: P.gatePos.x - u.x, dz: P.gatePos.z - u.z }); shout(S, `The gate of ${P.name} is down`, P.gatePos, me => h === me ? 'alert' : u.house === me ? 'good' : ''); } return false;
   }
@@ -308,7 +309,7 @@ const Sim = (() => {
     const news = text => each(S, me => { if (S.bothAI || t.house === me || by && by.house === me) say(S, text, t, t.house === me ? 'bad' : 'good'); }); if (part) t.cut = { p: part, t: S.t, dir };
     if (part === 'head') { news(`${first(t)} is dead. ${first(by)} struck the blow`); fx(S, 'fall', t, 2, { by: by.id, dir, part, id: t.id, p: { ...t.push } }); return perish(S, t, by); }
     if (part) { (t.lost = t.lost || {})[part] = 1; t.lostAt = S.t; (t.scars = t.scars || []).push({ p: PART[part], by: first(by), n: S.e.n }); each(S, () => (S.maimed = S.maimed || []).push({ id: t.id, by: by.id, p: part, t: S.t })); t.down += 6; news(`${first(by)} takes ${first(t)}\u2019s ${PART[part]}`); }
-    else news(by && by.beast ? `${first(t)} goes down under ${by.name}` : by ? `${first(by)} knocks ${first(t)} down` : `${first(t)} collapses`); if (Sim.wild && by && !by.beast) Sim.wild.mark(S, t); fx(S, 'fall', t, by && o.k ? 1 : 0, { by: by && by.id, dir, part, id: t.id, p: { ...t.push } });
+    else if (!o.hush) news(by && by.beast ? `${first(t)} goes down under ${by.name}` : by ? `${first(by)} knocks ${first(t)} down` : `${first(t)} collapses`); if (Sim.wild && by && !by.beast) Sim.wild.mark(S, t); fx(S, 'fall', t, by && o.k ? 1 : 0, { by: by && by.id, dir, part, id: t.id, p: { ...t.push } });
   }
   // The dead leave the count but not the valley: a body, and later a cairn.
   function perish(S, t, by) {
@@ -406,7 +407,7 @@ const Sim = (() => {
   // Where somebody works at a building: at the anvil, the carver's table or the tanner's beam. [where they stand, what they face], measured from the middle of it, front towards -z
   const AT = { forge: [-.75, -1.02, -.75, -.3], carver: [0, -.80, 0, 0], tannery: [-.1, -1.02, 0, .1] }, workAt = (h, id) => { const s = SITES[h][id], [x, z, fx_, fz] = AT[id], r = s[2] || 0, P = K.plan(h), q = (x, z) => P.w(s[0] + x * Math.cos(r) + z * Math.sin(r), s[1] - x * Math.sin(r) + z * Math.cos(r)); return [q(x, z), q(fx_, fz)]; };
   function act(S, u, dt) {
-    const home = S.house[u.house], k = u.o.k, busy = ['gather', 'rest', 'claim', 'build', 'craft', 'search', 'hunt', 'snare'].includes(k); u.cd -= dt; u.hurt -= dt; u.swing -= dt; u.chOn = false; u.vx = u.vz = 0; u.at = null; if (u.mv) return perform(S, u, dt); if (S.duel && apart(S, u)) return bout(S, u, dt); if (u.cl && Sim.siege) return Sim.siege.climb(S, u, dt, go);
+    const home = S.house[u.house], k = u.o.k, busy = ['gather', 'rest', 'claim', 'spoor', 'build', 'craft', 'search', 'hunt', 'snare'].includes(k); u.cd -= dt; u.hurt -= dt; u.swing -= dt; u.chOn = false; u.vx = u.vz = 0; u.at = null; if (u.mv) return perform(S, u, dt); if (S.duel && apart(S, u)) return bout(S, u, dt); if (u.cl && Sim.siege) return Sim.siege.climb(S, u, dt, go);
     if (u.bed) { if (k !== 'rest' || u.hurt > 0) { u.bed = false; u.berth = null; } else if (sworn(u) && (u.wake = (u.wake || 0) - dt) < 0) { u.wake = .6; const f = nearFoe(S, u, 13); if (f) { u.bed = false; u.berth = u.back = null; guard(u); tell(S, u.house, `${first(u)} wakes and reaches for ${u.gear.w ? 'a weapon' : 'anything heavy'}. Someone is in the yard`, u, 'bad'); return strike(S, u, f, dt); } } }
     if (u.lost && u.lostAt && (u.lost.shinL === 1 || u.lost.shinR === 1)) refit(S, u); if (u.combo && u.hurt < -3) u.combo = 0; if (u.wr) u.wr = Math.max(0, u.wr - dt * .012);
     if (busy && u.hurt > 0) { const f = nearFoe(S, u, 5.5); if (f && sworn(u) && (u.hp > u.max * .35 || k === 'rest' && flat(u, home) < 12)) return strike(S, u, f, dt); if (k !== 'rest') { u.back = { ...u.o }; u.o = { k: 'rest' }; } }
@@ -428,6 +429,9 @@ const Sim = (() => {
         const w = late && P.berths[u.berth], q = w ? { x: w.sx, z: w.sz, l: w.l } : Q || P.seat[(late ? i + 6 : k) % P.seat.length], there = go(S, u, q.x, q.z, late && !u.bed ? .5 : 1.1, dt, q.l); u.sit = Q && there ? k : null; if (late) u.bed = u.bed || there; if (there) { face(u, late ? { x: q.x + (w ? w.dx : 0), z: q.z + (w ? w.dz : 1) } : home); if (u.lost) refit(S, u); }
         if (there && rested(S, u)) { const b = u.back; u.back = null; u.bed = false; u.berth = null; guard(u); if (b) { u.o = b; if (b.k === 'move') { u.gx = b.x; u.gz = b.z; u.gl = b.l || 0; } } } return; }
       case 'hunt': return Sim.wild ? Sim.wild.hunt(S, u, dt) : guard(u);
+      case 'dig': return Sim.ruin ? Sim.ruin.dig(S, u, dt, go, channel) : guard(u);
+      case 'pull': return Sim.ruin ? Sim.ruin.pull(S, u, dt, go, channel) : guard(u);
+      case 'inice': return Sim.ruin ? Sim.ruin.inice(S, u, dt) : guard(u);
       case 'crew': return Sim.siege ? Sim.siege.crew(S, u, dt, go) : guard(u);
       case 'climb': return Sim.siege ? Sim.siege.climb(S, u, dt, go) : guard(u);
       case 'push': return Sim.siege ? Sim.siege.push(S, u, dt, go, channel) : guard(u);
@@ -447,6 +451,7 @@ const Sim = (() => {
       case 'search': { const p = o.secret ? SECRETS.find(s => s.id === o.secret) : L.SPOT[o.place]; if (go(S, u, p.x, p.z, 1.5, dt)) { face(u, p); u.work = S.t; if (channel(u, 9, dt)) { guard(u); as(S, u.house, me => { if (u.house === me) S.searched = { id: u.id, place: o.place, secret: o.secret }; }); } } return; }
       case 'camp': if (go(S, u, o.x, o.z, 1.4, dt)) { u.at = 0; if (channel(u, 4, dt)) { S.camps.push({ x: o.x, z: o.z, t: 420, h: u.house }); guard(u); } } return;
       case 'raise': { if (!bears(S, u)) return guard(u); if (go(S, u, 1, .6, 1.3, dt)) { if (channel(u, 3, dt)) { Object.assign(home.std, { st: 'moot', by: null, x: .9, z: 0, l: 0 }); renown(S, u.house, 4); shout(S, `The ${HOUSES[u.house].name} standard flies on the Moot`, u, loot(u.house)); guard(u); } } return; }
+      case 'spoor': if (Sim.myth) Sim.myth.spoor(S, u, dt); else guard(u); return;
       case 'claim': if (!S.cache) guard(u); else go(S, u, S.cache.x, S.cache.z, .6, dt, 0, 1); return;
       case 'std': { const s = home.std; if (s.st === 'carried') { const c = get(S, s.by); if (c.house === u.house) guard(u); else if (hostile(S, u.house, c.house)) strike(S, u, c, dt); else guard(u); return; }
         if (s.st === 'trophy') { if (go(S, u, s.x, s.z, 1.2, dt)) { const g = nearFoe(S, u, 6.5); if (g) return strike(S, u, g, dt); if (channel(u, 2, dt)) { take(S, u, u.house); shout(S, `${first(u)} wins back the ${HOUSES[u.house].name} standard`, u, loot(u.house)); u.o = { k: 'plant' }; } } return; }

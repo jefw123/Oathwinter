@@ -47,6 +47,13 @@ const Gear = (() => {
     ermine:    { slot: 'a', n: 'Ermine mantle', d: 'Whoever wears it gets listened to. The whole house trusts more', ar: .05, heat: .60, regal: 1, look: 'wolf', fur: 'ermine', v: 66 },
     bearcloak: { slot: 'a', n: 'Bearskin cloak', d: 'The warmest thing in the valley, now that the bear isn\u2019t using it', ar: .22, heat: .38, look: 'wolf', fur: 'bear', v: 72 },
     grey:      { slot: 'a', n: 'Greymantle', d: 'The great wolf, still looking out. No wolf will touch whoever wears it', ar: .16, heat: .42, kin: 1, look: 'wolf', fur: 'grey', fine: 1, v: 95 },
+    // From the great beast. One winter, one of these
+    hoarhide:  { slot: 'a', n: 'Old Hoar\u2019s hide', d: 'In the snow, nobody sees you until you stand up. The cold has given up on it', ar: .26, heat: .30, hush: .7, look: 'wolf', fur: 'hoar', fine: 1, myth: 1, v: 130 },
+    ploughhide:{ slot: 'a', n: 'The Ploughman\u2019s coat', d: 'Bristles like wire, and as thick as a door. Arrows fall off it', ar: .40, heat: .66, look: 'hide', fur: 'bristle', fine: 1, myth: 1, v: 130 },
+    crownhide: { slot: 'a', n: 'The Pale King\u2019s mantle', d: 'Whoever wears it goes through the trees without touching them', ar: .16, heat: .42, sw: 2, hush: .5, look: 'wolf', fur: 'pale', fine: 1, myth: 1, v: 130 },
+    hoarclaw:  { slot: 'w', n: 'Hoarclaw', d: 'Four white claws on an ash haft. The cold gets in after them', m: 5, chill: 10, beast: 1.4, chop: 1.35, tool: 'axe', mesh: 'hoarclaw', fine: 1, myth: 1, v: 120 },
+    furrow:    { slot: 'w', n: 'Furrow', d: 'Two tusks and a long pole. Goes through gates the way he did', m: 5, reach: .6, gate: 2, tool: 'spear', mesh: 'furrow', fine: 1, myth: 1, v: 120 },
+    tine:      { slot: 'w', n: 'Kingstine', d: 'Three points of antler, and a child\u2019s bell tied on below them', m: 4, sw: 1, reach: .8, tool: 'spear', mesh: 'tine', fine: 1, myth: 1, v: 120 },
     harehood:  { slot: 'h', n: 'Hare-fur hood', d: 'Ears not included', heat: .87, fur: 'hare', v: 7 },
     foxhat:    { slot: 'h', n: 'Fox-fur hat', d: 'Warm, red and impossible to lose', heat: .80, fur: 'fox', v: 13 },
     wolfhood:  { slot: 'h', n: 'Wolf-head hood', d: 'With a wolfskin mantle, other wolves take you for one of theirs', m: .5, ar: .03, heat: .84, fur: 'wolf', v: 24 },
