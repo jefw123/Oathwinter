@@ -83,7 +83,8 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #letter b{display:block;font:800 21px/1.15 "Grenze Gotisch",Georgia,serif}
 #letter small{font-size:14px;line-height:1.1;display:block}
 @keyframes bob{50%{transform:translateY(3px)}}
-#log{display:grid;gap:4px;justify-items:start}
+#log{display:grid;gap:4px;justify-items:start;transition:opacity .2s}
+.charging #log{opacity:.12}
 #log button{min-height:0;text-align:left;padding:6px 12px 6px 8px;font-size:15px;line-height:1.22;background:#25142df0;border-radius:12px;max-width:420px;display:flex;gap:7px;align-items:flex-start;animation:come .22s ease-out}
 #log svg{width:16px;height:16px;margin-top:1px;color:var(--gold)}
 @keyframes come{from{opacity:0;transform:translateX(-10px)}}
@@ -425,6 +426,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <script src="js/sim.js"></script><script src="js/fireside.js"></script><script src="js/story.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/works.js"></script><script src="js/phys.js"></script>
 <script src="js/view.js"></script><script src="js/shadow.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script>
 <script src="js/arms.js"></script>
+<script src="js/say.js"></script>
 <script src="js/faces.js"></script>
 <script src="js/sources.js"></script><script src="js/yards.js"></script><script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/labour.js"></script><script src="js/strike.js"></script>
 <script src="js/folk.js"></script><script src="js/beds.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
