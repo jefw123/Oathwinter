@@ -1,7 +1,7 @@
 {
- "v": 33,
+ "v": 34,
  "notes": "Runs lighter: less work for the graphics chip and the processor, with the same picture.",
- "at": "70795741fa5e0f00eb8c9dd981f36a1154a5c436",
+ "at": "8f911c1466f27e377e64b9f3cff6cf142437a454",
  "shell": 4,
  "needs": 1,
  "files": {
@@ -101,7 +101,7 @@
   "fonts/fonts.css": "1d131e2c7d215dee51690617aa142bed67deb9e56fddd2fc5fc254b9eba9d75f",
   "fonts/grenze-gotisch-latin-600-normal.woff2": "e817800b464d038e053a047f8be94e3193a4523d97ca2fa8bb305d7a8fdb4d31",
   "fonts/grenze-gotisch-latin-800-normal.woff2": "810f1de73c5929e8aaaf635d3d77e4f52ea163555d598b0f6d531d51e6fe81af",
-  "index.html": "f62378558676b15e84b9c6df2ae42fe1224ba5c590f59b0632a945b6184648e8",
+  "index.html": "6ecf845c971472c9ccbf03c82a56c773bb0754545ea900c57864d3fdd7ed284f",
   "js/arms.js": "b1b550a8acbf720224989e7dd71a6ea39288f19c8179a4401fdd6abd02489a0e",
   "js/beast.js": "89296206a93c0b640069ae86205c595ba5d557797912a5485f3c7172c517c97f",
   "js/beds.js": "9a10bc4976ac8ecf8df18a1d9a74d55c9a4f86d76fbb461217e5dcabaf3cc686",
