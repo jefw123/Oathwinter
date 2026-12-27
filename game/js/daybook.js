@@ -3,7 +3,7 @@
    This is the rules half: when the day is over, what's worth telling, sleeping through to morning and being woken. ui.js draws the pages. Two people playing together keep the old rhythm. */
 const Daybook = (() => {
   const M = typeof Sim !== 'undefined' ? Sim : require('./sim.js'), G = typeof Saga !== 'undefined' ? Saga : require('./story.js'), K = typeof Keep !== 'undefined' ? Keep : require('./keep.js'), L = typeof Land !== 'undefined' ? Land : require('./land.js'), GR = typeof Gear !== 'undefined' ? Gear : require('./gear.js');
-  const { first, sworn, IDS, HOUSES } = M, ART = GR.WORKS, hy = Math.hypot, D = (a, b) => hy(a.x - b.x, a.z - b.z), nm = h => HOUSES[h].name, opt = (n, f) => { const g = typeof globalThis !== 'undefined' ? globalThis[n] : null; try { return g ? f(g) : null; } catch { return null; } };
+  const { first, sworn, IDS, HOUSES } = M, ART = GR.WORKS, hy = Math.hypot, D = (a, b) => hy(a.x - b.x, a.z - b.z), nm = h => HOUSES[h].name, OPT = { Hearts: () => typeof Hearts !== 'undefined' ? Hearts : null, Ruin: () => typeof Ruin !== 'undefined' ? Ruin : null, Wish: () => typeof Wish !== 'undefined' ? Wish : null }, opt = (n, f) => { const g = OPT[n] ? OPT[n]() : null; try { return g ? f(g) : null; } catch { return null; } };
   const solo = S => !!(S && S.saga && !S.seats && !S.bothAI && !S.guest), ours = S => S.units.filter(u => u.house === S.me && sworn(u)), hold = S => S.house[S.me];
   const snap = S => { const h = hold(S); return { food: h.food, water: h.water, wood: h.wood, n: ours(S).length, down: ours(S).filter(u => u.down).map(u => u.id), j: S.t }; };
   const book = S => S.saga.book || (S.saga.book = { st: 'day', n: S.e.n, was: snap(S), log: [], page: null, ln: S.ln || 0 });
@@ -11,7 +11,7 @@ const Daybook = (() => {
 
   /* ---- Is it safe to go to bed? ---- */
   function trouble(S, soft) {
-    const H = hold(S), us = ours(S); if (S.duel || S.exec) return 'fight'; if ((S.burn || []).some(f => f.h === S.me)) return 'Fire'; if ((S.eng || []).length && S.eng.some(g => D(g, H) < 90)) return 'They\u2019re bringing something up to the walls';
+    const H = hold(S), us = ours(S); { const d = M.frail && us.find(u => u.down > 0 && M.frail(S, u)); if (d) return `${first(d)} is dying`; } if (S.duel || S.exec) return 'fight'; if ((S.burn || []).some(f => f.h === S.me)) return 'Fire'; if ((S.eng || []).length && S.eng.some(g => D(g, H) < 90)) return 'They\u2019re bringing something up to the walls';
     if (us.some(u => u.ice)) return 'Somebody is in the water'; if (us.some(u => u.hurt > 0 && u.hp > 0 && !u.down)) return 'fight'; if (H.std.st !== 'home') return 'Your standard isn\u2019t in the hall';
     if (S.units.some(f => sworn(f) && !f.down && f.house !== S.me && M.hostile(S, S.me, f.house) && (D(f, H) < 58 || us.some(u => !u.down && D(u, f) < 26)))) return 'There are strangers outside';
     if (us.some(u => ['attack', 'bind', 'steal', 'raise'].includes(u.o.k) || u.o.plot) || IDS.some(h => h !== S.me && M.bears && us.some(u => M.bears(S, u, h)))) return 'out';
@@ -28,7 +28,7 @@ const Daybook = (() => {
     for (const h of others) { const p = S.pact[M.pair(S.me, h)]; if (p && p.until > S.t && p.until - S.t < M.CYCLE) add(66, 'talk', `Your ${p.kind} with ${nm(h)} runs out tomorrow. Nobody has said what comes after.`); }
     if ((e.n + 1) % 5 === 0 && others.length) add(74, 'talk', 'The council meets tomorrow. All three houses will be waiting for your answer.');
     const tz = tease(S); if (tz) add(62, tz[0], tz[1]);
-    const HE = opt('Hearts', X => X.hooks(S)); if (HE) for (const [w, k, t] of HE) add(w, k, t);
+    const WI = opt('Wish', X => X.hooks(S)); if (WI) for (const [w, k, t] of WI) add(w, k, t); const HE = opt('Hearts', X => X.hooks(S)); if (HE) for (const [w, k, t] of HE) add(w, k, t);
     const eat = M.count(S, S.me) * .095 / 10 * M.CYCLE, fd = H.food / Math.max(.1, eat); if (fd < .8) add(78, 'food', fd < .25 ? 'The food is gone. Breakfast is whatever somebody finds before it.' : 'There\u2019s breakfast in the stores, and not much after it.'); if (H.wood < 14) add(70, 'wood', 'The woodpile is down to the splinters. The fire may not last until morning.');
     const sick = us.find(u => u.ill), low = us.find(u => u.down > 0) || us.find(u => u.hp < u.max * .4); if (low) add(64, 'heat', `${first(low)} is badly hurt. You\u2019ll know more in the morning.`); else if (sick) add(50, 'heat', `${first(sick)} is still sick, and the others have started sleeping further away.`);
     const sad = [...us].sort((a, b) => a.trust - b.trust)[0]; if (sad && sad.trust < 32) add(58, 'people', `${first(sad)} sat apart tonight. That can\u2019t go on much longer.`);
@@ -59,7 +59,7 @@ const Daybook = (() => {
 
   function tick(S, dt) { if (!solo(S) || !S.e || M.ended(S)) return; const B = book(S), e = S.e; if ((B.tk = (B.tk || 0) - dt) > 0) return; B.tk = .5;
     for (const l of S.log) if (l.id > B.ln) { B.ln = l.id; if (['good', 'bad', 'alert'].includes(l.tone) && !/^Wake up|noticed something/.test(l.text)) { B.log.push({ t: l.text, tone: l.tone }); if (B.log.length > 24) B.log.splice(0, 6); } }
-    if (B.sleep) { const w = trouble(S, 1); if (w && w !== 'out') return wake(S, w); const d = ours(S).find(u => u.down > 0 && !B.down.includes(u.id)); if (d && e.left > 25) return wake(S, `${first(d)} is down`); if (!e.night) B.sleep = 0; return; }
+    if (B.sleep) { const w = trouble(S, 1); if (w && w !== 'out') return wake(S, w); const d = ours(S).find(u => u.down > 0 && !B.down.includes(u.id)); if (d && (e.left > 25 || M.last)) return wake(S, `${first(d)} is ${M.last ? 'dying' : 'down'}`); if (!e.night) B.sleep = 0; return; }
     if (B.page || !e.night || B.st === 'up' || B.st === 'dusk') return; const at = e.tc - M.DAY; if (at < 130 || e.left < 22) return; if (trouble(S, at > 168)) { B.calm = 0; return; } if ((B.calm = (B.calm || 0) + .5) >= (B.st === 'woken' ? 12 : 3)) { B.again = B.st === 'woken'; dusk(S); } }
   return { tick, book, solo, trouble, hooks, dusk, sleep, upLate, cut, asleep: S => solo(S) && !!(S.saga.book && S.saga.book.sleep) };
 })();
