@@ -165,7 +165,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
   <div id="mid">
     <div id="left"><div id="log" aria-live="polite"></div></div>
     <canvas id="mini" role="button" tabindex="0" aria-label="Open the map"></canvas>
-    <div id="side"><button id="bIdle" hidden></button></div>
+    <div id="side"><button id="bFire" hidden></button><button id="bIdle" hidden></button></div>
     <div id="storeys" role="group" aria-label="Floors" hidden></div>
     <div id="flag" hidden></div><div id="bout" hidden></div><div id="trouble" hidden></div><div id="stay" hidden><span></span><button>Stop it</button></div><div id="pop" hidden></div>
   </div>
@@ -201,6 +201,11 @@ em.up{background:var(--gold)!important}.eqS em.up{width:13px;height:13px;top:5px
 .eqN{display:flex;gap:7px;align-items:center;background:var(--plum2);border-radius:13px;padding:8px 8px 8px 12px}.eqN>div{flex:1;min-width:0;display:grid}.eqN b{font-size:16.5px}.eqN span{font-size:14.5px;color:var(--soft);line-height:1.25}.eqN button{flex:none;min-height:42px;padding:6px 11px;background:var(--plum3);font-size:15px}.eqN.go{background:#1d4a41}.eqB{min-height:52px;display:grid;justify-items:center;align-content:center;gap:1px;position:sticky;bottom:0;z-index:2}.eqB small{font-size:14px;font-weight:500;line-height:1.15;opacity:.92}
 .vs .up{background:#1d4a41;color:#bff3dd}.vs .dn{background:#5a2430;color:#ffc9bd}.eqA p{margin:0 0 4px}
 .land .eqS button{min-height:70px}.land .eqS .art{width:38px}.land .eqW canvas{width:40px;height:36px}.land .eqP button{height:38px;min-height:38px}.land .eqP .art{width:30px}.eqP.off{display:none}.eqF{position:sticky;bottom:0;z-index:2;display:grid;gap:8px;background:var(--plum);padding-top:4px}.eqF p{margin:0}
+#panel.fire>.inner{max-height:min(46vh,370px)}#panel.fire #pHead{padding:12px 10px 2px 16px}#panel.fire #pHead h2{font-size:27px}#panel.fire #pBody{gap:10px;padding-top:2px;grid-auto-rows:max-content}
+.fiS{min-height:74px;display:grid;align-content:center;gap:2px}.fiS b{font-size:15.5px}.fiS p{margin:0;font-size:18.5px;line-height:1.32}.fiS.q p{color:var(--soft);font-size:16.5px}
+.fiK{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:14.5px;color:var(--soft)}.fiK span{display:inline-flex;align-items:center;gap:6px}.fiK canvas{width:26px;height:12px}
+.fiT{display:inline-block;font-weight:800;font-size:16px;margin:0}.fiP p{margin:0;font-size:16.5px;line-height:1.36}.fiP{display:grid;gap:7px}
+#bFire{background:#8a3a1c!important;box-shadow:0 0 0 2px #ffb45e55,var(--lift)}
 #nightfall{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 80% at 50% 110%,#4a2438,#1d1026 55%,#0d0716);display:grid;place-content:center;justify-items:center;gap:26px;opacity:0}#nightfall[hidden]{display:none}
 #nightfall .arc{width:min(66vw,300px);height:min(33vw,150px);border-radius:300px 300px 0 0;border:1.5px dashed #ffffff33;border-bottom:0;position:relative}
 #nightfall .arc i{position:absolute;left:50%;bottom:-15px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#f3ead8;box-shadow:0 0 34px #f3ead899,inset -7px -3px 0 #d8c9ae;transform-origin:50% 50%;transform:rotate(calc(-90deg + 180deg*var(--p,0))) translateY(calc(-1*min(33vw,150px)))}
@@ -483,12 +488,13 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 
 <script src="lib/three.min.js"></script>
 <script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script>
-<script src="js/sim.js"></script><script src="js/fireside.js"></script><script src="js/story.js"></script><script src="js/shades.js"></script><script src="js/rivals.js"></script><script src="js/treason.js"></script><script src="js/siege.js"></script><script src="js/tactics.js"></script><script src="js/scars.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/quarry.js"></script><script src="js/ruin.js"></script><script src="js/works.js"></script><script src="js/daybook.js"></script><script src="js/phys.js"></script>
+<script src="js/sim.js"></script><script src="js/fireside.js"></script><script src="js/story.js"></script><script src="js/shades.js"></script><script src="js/hearts.js"></script><script src="js/rivals.js"></script><script src="js/treason.js"></script><script src="js/siege.js"></script><script src="js/tactics.js"></script><script src="js/scars.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/quarry.js"></script><script src="js/ruin.js"></script><script src="js/works.js"></script><script src="js/daybook.js"></script><script src="js/phys.js"></script>
 <script src="js/pace.js"></script><script src="js/view.js"></script><script src="js/shadow.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script>
 <script src="js/arms.js"></script>
 <script src="js/say.js"></script>
+<script src="js/voices.js"></script>
 <script src="js/faces.js"></script>
-<script src="js/sources.js"></script><script src="js/yards.js"></script><script src="js/engines.js"></script><script src="js/havoc.js"></script><script src="js/larder.js"></script><script src="js/icons.js"></script><script src="js/plans.js"></script><script src="js/mirror.js"></script>
+<script src="js/sources.js"></script><script src="js/yards.js"></script><script src="js/engines.js"></script><script src="js/havoc.js"></script><script src="js/larder.js"></script><script src="js/icons.js"></script><script src="js/plans.js"></script><script src="js/mirror.js"></script><script src="js/ring.js"></script>
 <script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/labour.js"></script><script src="js/strike.js"></script>
 <script src="js/folk.js"></script><script src="js/beds.js"></script><script src="js/ranks.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
 <script src="js/net.js"></script><script src="js/music.js"></script><script src="js/bones.js"></script>

@@ -28,6 +28,7 @@ const Daybook = (() => {
     for (const h of others) { const p = S.pact[M.pair(S.me, h)]; if (p && p.until > S.t && p.until - S.t < M.CYCLE) add(66, 'talk', `Your ${p.kind} with ${nm(h)} runs out tomorrow. Nobody has said what comes after.`); }
     if ((e.n + 1) % 5 === 0 && others.length) add(74, 'talk', 'The council meets tomorrow. All three houses will be waiting for your answer.');
     const tz = tease(S); if (tz) add(62, tz[0], tz[1]);
+    const HE = opt('Hearts', X => X.hooks(S)); if (HE) for (const [w, k, t] of HE) add(w, k, t);
     const eat = M.count(S, S.me) * .095 / 10 * M.CYCLE, fd = H.food / Math.max(.1, eat); if (fd < .8) add(78, 'food', fd < .25 ? 'The food is gone. Breakfast is whatever somebody finds before it.' : 'There\u2019s breakfast in the stores, and not much after it.'); if (H.wood < 14) add(70, 'wood', 'The woodpile is down to the splinters. The fire may not last until morning.');
     const sick = us.find(u => u.ill), low = us.find(u => u.down > 0) || us.find(u => u.hp < u.max * .4); if (low) add(64, 'heat', `${first(low)} is badly hurt. You\u2019ll know more in the morning.`); else if (sick) add(50, 'heat', `${first(sick)} is still sick, and the others have started sleeping further away.`);
     const sad = [...us].sort((a, b) => a.trust - b.trust)[0]; if (sad && sad.trust < 32) add(58, 'people', `${first(sad)} sat apart tonight. That can\u2019t go on much longer.`);

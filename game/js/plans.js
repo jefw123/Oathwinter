@@ -1,6 +1,6 @@
 /* The Keep's Build page, out in the yard. Pick a building and the camera goes to the spot where it will stand, and shows you the finished thing there before a log has been cut.
    Room says which of the two such views is open: this one, or the storeroom (larder.js). While either is, the camera belongs to it. */
-const Room = { get now() { return typeof Mirror !== 'undefined' && Mirror.on ? Mirror : Larder.on ? Larder : typeof Plans !== 'undefined' && Plans.on ? Plans : null; }, get on() { return !!this.now; }, low(h) { const r = this.now; return r ? r.low(h) : null; }, yaw: 0 };
+const Room = { get now() { return typeof Ring !== 'undefined' && Ring.on ? Ring : typeof Mirror !== 'undefined' && Mirror.on ? Mirror : Larder.on ? Larder : typeof Plans !== 'undefined' && Plans.on ? Plans : null; }, get on() { return !!this.now; }, low(h) { const r = this.now; return r ? r.low(h) : null; }, yaw: 0 };
 const Plans = (() => {
   const { T } = View, L = Land, { clamp } = L, { WORKS, SITES } = Gear, V = (x, y, z) => new T.Vector3(x, y, z), TAU = Math.PI * 2, hyp = (a, b) => Math.sqrt(a * a + b * b);
   // Seen from outside the walls, with the castle whole: where to look, how much of it to take in, and how far round to stand

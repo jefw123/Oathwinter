@@ -119,7 +119,7 @@ const Sim = (() => {
   /* Single combat: two people, a ring, and everybody else's word that they'll keep out of it. While it lasts the pair and those who came to watch are nobody's enemies but each other's. */
   const fights = (S, u) => !!S.duel && (S.duel.a === u.id || S.duel.b === u.id), apart = (S, u) => !!S.duel && (fights(S, u) || !!S.duel.ring && S.duel.ring.includes(u.id)), against = (S, u, v) => S.duel && (apart(S, u) || apart(S, v)) ? S.duel.st === 'fight' && fights(S, u) && fights(S, v) : hostile(S, u.house, v.house);
   const nearFoe = (S, u, r) => near(S, u, r, v => !v.down && sworn(v) && against(S, u, v) && !on(S, v, 'hide')), nearFallen = (S, u, r) => near(S, u, r, v => v.down && hostile(S, u.house, v.house));
-  const low = u => Math.min(u.food, u.water, u.heat), cond = u => (.6 + .4 * Math.min(1, low(u) / 35)) * (u.ill ? 1 - .45 * u.ill.s : 1);
+  const low = u => Math.min(u.food, u.water, u.heat), cond = u => (.6 + .4 * Math.min(1, low(u) / 35)) * (u.ill ? 1 - .45 * u.ill.s : 1) * (u.tie || 1);
   const guard = u => { u.o = { k: 'idle' }; u.gx = u.x; u.gz = u.z; u.gl = u.l; }, face = (u, p) => { u.at = Math.atan2(p.z - u.z, p.x - u.x); };
   const cap = h => h.works.stores >= 1 ? 300 : 160;
   const give = (S, h, kind, n) => { const H = S.house[h]; H[kind] = kind === 'food' || kind === 'water' || kind === 'wood' ? clamp(H[kind] + n, 0, cap(H)) : Math.max(0, (H[kind] || 0) + n); };
@@ -387,7 +387,7 @@ const Sim = (() => {
   // Your own people have the beds. Captives, and anyone there's no bed for, sleep on straw by the fire.
   function berth(S, u, list) { const own = sworn(u) || !list.some(sworn), used = new Set(list.filter(v => v !== u && v.berth != null).map(v => v.berth)); for (let k = own ? 0 : 6; k < 18; k++) if (!used.has(k)) return k; return 17; }
   // Where somebody sits by the fire: your own people have the seats, captives the near end of the straw
-  function place(list, u) { const own = sworn(u); let n = 0, m = 0; for (const v of list) { if (v === u) break; if (sworn(v) === own) n++; } if (!own) return 6 + n; if (n < 6) return n; for (const v of list) if (!sworn(v)) m++; return n + m; }
+  function place(list, u, S) { const own = sworn(u); if (own && S && S.ring && u.house === S.me && !S.seats) { const i = S.ring.indexOf(u.id); if (i >= 0 && i < 6) return i; } let n = 0, m = 0; for (const v of list) { if (v === u) break; if (sworn(v) === own) n++; } if (!own) return 6 + n; if (n < 6) return n; for (const v of list) if (!sworn(v)) m++; return n + m; }
   function rested(S, u) { if (u.bed && S.e.tc < u.look * 5.3 % 17) return false; /* some are slower to get up */ const h = S.house[u.house]; if (S.e.dark > .5 && !(u.back && u.back.night)) return false; for (const k in DUTY) if (u[k] < 90 && h[DUTY[k]] > 1) return false; return u.hp >= u.max * .7 || low(u) < 30; }
   function channel(u, need, dt) { u.ch += dt / need; u.chOn = true; if (u.ch >= 1) { u.ch = 0; return true; } return false; }
   function spot(S, u, n) { // where this person stands to work a node
@@ -427,7 +427,7 @@ const Sim = (() => {
       case 'revive': { const t = get(S, o.id); if (!t || !t.down || t.house !== u.house) return guard(u); if (go(S, u, t.x, t.z, 1.2, dt, t.l, 1)) { face(u, t); if (channel(u, u.trait === 'mender' ? 2 : 4, dt)) { t.down = 0; t.hp = t.max * .4; t.gx = t.x; t.gz = t.z; t.gl = t.l; trust(S, t, 3); bond(S, u, t, 8); xp(S, u, 8); tell(S, t.house, `${first(u)} gets ${first(t)} back up`, t, 'good'); fx(S, 'up', t); } } return; }
       case 'rest': { const P = K.plan(u.house); if (u.pack) { const s = P.nodes[P.store]; if (go(S, u, s.x, s.z, 1.2, dt, s.l)) unload(S, u); return; }
         // by the fire until they're tired, then to bed one after another; everyone keeps the same berth till morning
-        const list = S.units.filter(v => v.house === u.house), i = list.indexOf(u), late = tired(S, u), k = late ? 0 : place(list, u), Q = !late && P.place[k]; if (!late) { u.berth = null; u.bed = false; } else if (u.berth == null) u.berth = berth(S, u, list);
+        const list = S.units.filter(v => v.house === u.house), i = list.indexOf(u), late = tired(S, u), k = late ? 0 : place(list, u, S), Q = !late && P.place[k]; if (!late) { u.berth = null; u.bed = false; } else if (u.berth == null) u.berth = berth(S, u, list);
         const w = late && P.berths[u.berth], q = w ? { x: w.sx, z: w.sz, l: w.l } : Q || P.seat[(late ? i + 6 : k) % P.seat.length], there = go(S, u, q.x, q.z, late && !u.bed ? .5 : 1.1, dt, q.l); u.sit = Q && there ? k : null; if (late) u.bed = u.bed || there; if (there) { face(u, late ? { x: q.x + (w ? w.dx : 0), z: q.z + (w ? w.dz : 1) } : home); if (u.lost) refit(S, u); }
         if (there && rested(S, u)) { const b = u.back; u.back = null; u.bed = false; u.berth = null; guard(u); if (b) { u.o = b; if (b.k === 'move') { u.gx = b.x; u.gz = b.z; u.gl = b.l || 0; } } } return; }
       case 'hunt': return Sim.wild ? Sim.wild.hunt(S, u, dt) : guard(u);

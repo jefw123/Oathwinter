@@ -2141,22 +2141,22 @@ const Fireside = (() => {
 !chose I closed {x}'s eyes. The door had opened by then, and I made it wait.
 !after My mother said the fire takes whatever it's given, and never says thank you. I understand the fire better than I did.
 @b0
-!chose There was a moss on that floor I'd never seen. It was under {x}. I didn't take any.
+!chose There was a moss on that floor I'd never seen. It was under the other one. I didn't take any.
 !after There's one lichen that only grows on bone. I always thought that was sad. Now I think it's got a point.
 @b1
-!chose {x} fell. ... No. I'll not say that one. Not that one.
+!chose They fell. ... No. I'll not say that one. Not that one.
 !after They looked at me different when I came up. Good. I looked at them different an' all.
 @b2
-!chose I sang to {x}, after. I got right to the end of the verse. It's the only time I've ever remembered it.
+!chose I sang to them, after. I got right to the end of the verse. It's the only time I've ever remembered it.
 !after I've written a new verse. Nobody's asked to hear it. They can all hear me humming it.
 @b3
-!chose It was warm, that's what I noticed. All over my hands. {x} was so much warmer than I am.
+!chose It was warm, that's what I noticed. All over my hands. They were so much warmer than I am.
 !after The lake took the cold off me. That room took something else. I've been through all my pockets, and I can't work out what.
 @b4
-!chose I set {x}'s arm straight before I left. It was broken. It didn't matter any more. I set it anyway.
+!chose I set their arm straight before I left. It was broken. It didn't matter any more. I set it anyway.
 !after Somebody asked if I was all right, and I said, 'Which of us?' It just came out.
 @b5
-!chose {x} asked me for one word. I couldn't think of it. I've thought of it since.
+!chose They asked me for one word. I couldn't think of it. I've thought of it since.
 !after I used to ask what a thing would cost. I know what it costs. I find that I can afford it.
 @p0
 !chose I told the bees about {x}. There aren't any bees here. I told them all the same.
@@ -2536,12 +2536,15 @@ const Fireside = (() => {
   /* ---- Who's talking ---- a: whoever began it, b: whoever they're talking to, ids: everyone with a line in it, who: which of them says each line, end: when each line is over, tone: how it's said. */
   const any = l => l[Math.random() * l.length | 0], NAMES = {}; let NRX = null;
   const K = u => Sim.pid(u), temperOf = u => { const p = u && Sim.persona(u); return p && EAR[p[7]] ? p[7] : 'warm'; }, away = u => u.house !== u.born;
+  // The one each of the blue house tells things to. What the listener says back is recorded in that voice, so it's them if they're there
+  const CONF = { b0: ['b4', 'b2'], b1: ['b2', 'b0'], b2: ['b1', 'b3'], b3: ['b4', 'b2'], b4: ['b3', 'b0'], b5: ['b0', 'b4'] }, mate = (me, i) => CONF[me] ? CONF[me][i % 2] : null;
+  const api = { secs: null }, spokenFor = (u, t) => api.secs ? api.secs(u, t) : 0; // how long the recording of a line is, when there is one (say.js)
   const long = t => Math.max(2.4, Math.min(11, 1.6 + t.length * .056)); // seconds on screen, so there's time to read it
   // Everyone a line mentions has to be here and alive, or it would sound very odd
   function here(S, lines, own) { if (!NRX) { for (const h in Sim.HOUSES) Sim.HOUSES[h].people.forEach((p, i) => { NAMES[p[0].split(' ')[0]] = h[0] + i; }); Sim.STRAYS.forEach((p, i) => { NAMES[p[0].split(' ')[0]] = 'o' + i; }); NRX = new RegExp('\\b(' + Object.keys(NAMES).join('|') + ')\\b', 'g'); } for (const [, t] of lines) for (const m of t.matchAll(NRX)) { const id = NAMES[m[1]]; if (id !== own && !S.units.some(u => K(u) === id && u.house === S.me)) return false; } return true; }
   // others: anyone else round the fire, who may put a word in where a line is left to the listener
   function make(S, a, b, part, x = {}, others = []) { const ids = [a.id, b.id], cast = [a, b], used = [], tone = [], who = [], lines = part.map(([w, t], i) => { const m = t.match(/^\{(\w+)\}$/); if (!m) { who.push(w); tone.push(''); return t; } let n = w; if (w && others.length && i < part.length - 1 && Math.random() < .45) { const c = any(others); n = ids.indexOf(c.id); if (n < 0) { n = ids.push(c.id) - 1; cast.push(c); } } const l = EAR[temperOf(cast[n])][m[1]], q = l.filter(s => !used.includes(s)), s = any(q.length ? q : l); used.push(s); who.push(n); tone.push(m[1]); return s; });
-    let t = 0; return { a: a.id, b: b.id, ids, lines, who, tone, end: lines.map(s => t = Math.round((t + long(s)) * 100) / 100), t: 0, ...x }; }
+    let t = 0; return { a: a.id, b: b.id, ids, lines, who, tone, end: lines.map((s, i) => { const v = spokenFor(cast[who[i]], s); return t = Math.round((t + (v ? v + .42 : long(s))) * 100) / 100; }), t: 0, ...x }; }
   // Which line is being said, or -1 when they've finished
   const at = k => { if (!k.end) { const i = Math.floor(k.t / 3.6); return i < k.lines.length ? i : -1; } for (let i = 0; i < k.end.length; i++) if (k.t < k.end[i]) return i; return -1; };
   const speaker = k => { const i = at(k); return i < 0 ? null : k.ids ? k.ids[k.who[i]] : i % 2 ? k.b : k.a; }, line = k => { const i = at(k); return i < 0 ? '' : k.lines[i]; }, over = k => k.t > (k.end ? k.end[k.end.length - 1] : 3.6 * k.lines.length) + .8, mood = k => { const i = at(k); return i < 0 || !k.tone ? '' : k.tone[i]; };
@@ -2560,7 +2563,7 @@ const Fireside = (() => {
   /* Pick something for the people within earshot to say. fire: they're sitting round it at night, which is when stories get told and questions get asked. */
   function choose(S, near, fire) { const F = book(S), day = S.e.n, N = S.nights, CY = Sim.CYCLE, sworn = u => u.st === 'sworn', told = k => F.said[k], fresh = (k, d) => told(k) == null || day - told(k) >= d, bag = { ev: [], tale: [], ask: [], pair: [], back: [], low: [] }; if (F.n !== day) { F.n = day; F.tonight = 0; }
     const pals = a => near.filter(b => b !== a && Sim.D(a, b) < (fire ? 7.5 : 5.5)), add = (k, w, f) => bag[k].push([w, f]), cap = N < 12 ? 5 : 3;
-    for (const a of near) { const me = K(a), w = WHO[me], bs = pals(a); if (!w || !bs.length) continue; const partner = () => { const l = bs.filter(b => b.id !== F.last), s = l.filter(sworn); return any(s.length ? s : l.length ? l : bs); }, rest = b => bs.filter(c => c !== b), ease = sworn(a) || a.trust > 40, again = F.last === a.id ? .2 : 1, gone = away(a);
+    for (const a of near) { const me = K(a), w = WHO[me], bs = pals(a); if (!w || !bs.length) continue; const partner = i => { const m = i != null && mate(me, i), c = m && bs.find(b => K(b) === m && sworn(b)); if (c) return c; const l = bs.filter(b => b.id !== F.last), s = l.filter(sworn); return any(s.length ? s : l.length ? l : bs); }, rest = b => bs.filter(c => c !== b), ease = sworn(a) || a.trust > 40, again = F.last === a.id ? .2 : 1, gone = away(a);
       // what has just happened
       if (!(gone && (me === 'p0' || me === 'p2'))) for (const k in F.ev) if (w.on[k] && S.t - F.ev[k] < CY * (AGE[k] || .8) && fresh(me + k, GRAVE[k] ? 5 : 12) && (ease || PLAIN.includes(k)) && here(S, [[0, w.on[k]]], me)) add('ev', (GRAVE[k] || 1) * (S.t - F.ev[k] < CY * .4 ? 1.6 : 1) * again, () => { const b = partner(), kb = K(b), wb = WHO[kb], P = [[0, w.on[k]]]; F.said[me + k] = day; if (wb && wb.on[k] && fresh(kb + k, 12) && Math.random() < .5 && (sworn(b) || b.trust > 40) && here(S, [[0, wb.on[k]]], kb)) { F.said[kb + k] = day; P.push([1, wb.on[k]]); } else P.push([1, '{ev}']); return make(S, a, b, P, { k: 'ev' }); });
       { const sad = bs.find(b => sworn(b) && b.trust < 34); if (sad && sworn(a) && fresh(me + 'sad', 6)) add('low', again, () => { F.said[me + 'sad'] = day; return make(S, a, sad, [[0, w.on.sad], [1, '{quiet}']], { k: 'ev' }); }); }
@@ -2570,10 +2573,10 @@ const Fireside = (() => {
       if (fire && ease) {
         // a piece of their story: one a night from each of them, and only so many in an evening. A piece that can't be told any more is passed over.
         let i = F.tale[me] || 0; const can = p => !(p.own && gone) && here(S, p, me); while (i < w.tale.length && !can(w.tale[i]) && day > need(i, N) + 1) F.tale[me] = ++i;
-        if (i < w.tale.length && day >= need(i, N) && F.night[me] !== day && F.tonight < cap && can(w.tale[i])) add('tale', again * (1 + day - need(i, N)), () => { const b = partner(); F.tale[me] = i + 1; F.night[me] = day; F.tonight++; return make(S, a, b, w.tale[i], { k: 'tale', id: me, i }, rest(b)); });
-        const z = (day - 1) / Math.max(1, N - 1), st = z < .34 ? 'e' : z < .7 ? 'm' : 'l'; if (w.ask[st] && !told(me + st) && can(w.ask[st])) add('ask', again, () => { F.said[me + st] = day; return make(S, a, partner(), w.ask[st], { k: 'ask' }); });
+        if (i < w.tale.length && day >= need(i, N) && F.night[me] !== day && F.tonight < cap && can(w.tale[i])) add('tale', again * (1 + day - need(i, N)), () => { const b = partner(i); F.tale[me] = i + 1; F.night[me] = day; F.tonight++; return make(S, a, b, w.tale[i], { k: 'tale', id: me, i }, rest(b)); });
+        const z = (day - 1) / Math.max(1, N - 1), st = z < .34 ? 'e' : z < .7 ? 'm' : 'l'; if (w.ask[st] && !told(me + st) && can(w.ask[st])) add('ask', again, () => { F.said[me + st] = day; return make(S, a, partner('eml'.indexOf(st)), w.ask[st], { k: 'ask' }); });
         // what they made of the answer you gave them
-        const q = F.q[me]; if (q && q.c != null && !q.b && day >= q.n + Math.min(3, Math.ceil(N / 7)) && w.q.o[q.c]) add('back', again, () => { q.b = day; return make(S, a, partner(), w.q.o[q.c].later, { k: 'back' }); }); }
+        const q = F.q[me]; if (q && q.c != null && !q.b && day >= q.n + Math.min(3, Math.ceil(N / 7)) && w.q.o[q.c]) add('back', again, () => { q.b = day; return make(S, a, partner(q.c), w.q.o[q.c].later, { k: 'back' }); }); }
       // the way these two are with each other
       for (const b of bs) { const key = me + K(b), l = PAIR[key]; if (!l || !sworn(a) || !sworn(b)) continue; const i = F.said[key + 'n'] || 0; if (i >= l.length || i && (day - (told(key) || 0) < 3 || day < 1 + N * .55 * i / l.length) || !here(S, l[i], me)) continue; add('pair', 1, () => { F.said[key] = day; F.said[key + 'n'] = i + 1; return make(S, a, b, l[i], { k: 'pair' }); }); } }
     const roll = l => { let z = Math.random() * l.reduce((s, p) => s + p[0], 0); for (const p of l) if ((z -= p[0]) <= 0) return p; return l[l.length - 1]; }, heavy = Math.max(0, ...bag.ev.map(p => p[0]));
@@ -2587,6 +2590,6 @@ const Fireside = (() => {
   function told(S) { const F = S.saga.fire; if (!F) return []; const out = []; for (const id in WHO) { const w = WHO[id], n = Math.min(w.tale.length, F.tale[id] || 0), q = F.q && F.q[id]; if (!n && !(q && q.c != null)) continue; out.push({ id, title: w.title, n, of: w.tale.length, parts: w.tale.slice(0, n).map(p => p.filter(([, t]) => t[0] !== '{')), q: q && q.c != null && w.q.o[q.c] ? { ask: spoken(w.q.text), said: w.q.o[q.c].label, reply: w.q.o[q.c].reply, later: q.b ? w.q.o[q.c].later.filter(([, t]) => t[0] !== '{') : null } : null }); } return out; }
 
   const COUNT = () => { let n = 0; for (const k in WHO) { const w = WHO[k]; for (const p of w.tale) n += p.length; for (const q in w.ask) n += w.ask[q].length; n += Object.keys(w.on).length; if (w.q) { n++; for (const o of w.q.o) n += 2 + o.later.length; } } for (const k in PAIR) for (const p of PAIR[k]) n += p.length; for (const k in EAR) for (const q in EAR[k]) n += EAR[k][q].length; return n; };
-  return { WHO, PAIR, EAR, COUNT, choose, wonder, answer, notice, make, at, speaker, line, mood, over, book, need, told, spoken };
+  return { api, mate, WHO, PAIR, EAR, COUNT, choose, wonder, answer, notice, make, at, speaker, line, mood, over, book, need, told, spoken };
 })();
 if (typeof module !== 'undefined') module.exports = Fireside;
