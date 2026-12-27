@@ -2,6 +2,7 @@
 const View = (() => {
   const L = Land, { lerp, TAU } = L, T = THREE;
   const U = { uTime: { value: 0 }, uWind: { value: new T.Vector2() }, uSnow: { value: .3 }, uFocus: { value: 30 }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uSky: { value: new T.Color() }, uHor: { value: new T.Color() }, uNight: { value: 0 }, uTrail: { value: null }, uOff: { value: new T.Vector3() }, uFow: { value: null }, uFowOn: { value: 0 }, uAir: { value: new T.Vector3(.0015, .004, 0) }, uCloud: { value: .5 }, uPw: { value: .001 }, uRing: { value: 0 } }; // uPw: how wide one pixel is, a metre away
+  for (const k in U) if (!['uTrail', 'uFow'].includes(k)) U[k].same = 1; // the same for every surface, so each kind of surface is told once a picture and not once for every object (see upload in three.min.js)
   const // what every surface shares: cloud shadow, air you can see, and ground nobody has walked yet
     AIR = `uniform sampler2D uFow; uniform float uFowOn,uCloud; uniform vec3 uAir,uSun,uSunCol,uHor,uSky; uniform vec2 uWind;
     float seenAt(vec2 p){ float e=smoothstep(112.,126.,length(p)), k=textureLod(uFow,p/250.+.5,0.).r; if(uFowOn>.5&&k>.01&&k<.99){ vec2 o=textureLod(uNz,p*.0085+uTime*.0004,2.).rg-.5; o+=(textureLod(uNz,p*.027-uTime*.0008,1.).gr-.5)*.16; k=textureLod(uFow,(p+o*12.)/250.+.5,0.).r; } return max(mix(k,.86,e),1.-uFowOn); } // the edge of the mist wanders
@@ -83,7 +84,7 @@ const View = (() => {
         { if(uCloud>.005) reflectedLight.directDiffuse*=1.-uCloud*smoothstep(.40,.72,textureLod(uNz,(vW.xz*.013+uWind*uTime*.0022+7.)*.125,0.).r); ${o.leaf ? 'reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*pow(max(0.,dot(normalize(vW-cameraPosition),uSun)),3.)*.30;' : ''} ${o.rim ? 'float rm=pow(1.-clamp(dot(normalize(cameraPosition-vW),normalize(vWN)),0.,1.),3.); reflectedLight.indirectDiffuse+=(uSky*.8+uHor*.5)*rm*.5+uSunCol*rm*.12;' : ''} }`)
         .replace('#include <fog_fragment>', o.air === false ? '' : o.air === 'high' ? 'gl_FragColor.rgb=hazy(gl_FragColor.rgb,vW,cameraPosition);' : 'gl_FragColor.rgb=airy(gl_FragColor.rgb,vW,cameraPosition,uTime);')
         .replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '').replace('#include <dithering_fragment>', '#include <tonemapping_fragment>\n#include <colorspace_fragment>')
-        .replace('#include <map_fragment>', `float fade=1.; ${o.near ? `{ float q=vViewPosition.z/uFocus; fade=smoothstep(${o.near.toFixed(2)}${o.clear ? '+uRing*.26' : ''},${(o.nearTo || .62).toFixed(2)}${o.clear ? '+uRing*.24' : ''},q); if(fade<.03) discard; }` : ''} float gSnw=0.;
+        .replace('#include <map_fragment>', `${o.gone || ''} float fade=1.; ${o.near ? `{ float q=vViewPosition.z/uFocus; fade=smoothstep(${o.near.toFixed(2)}${o.clear ? '+uRing*.26' : ''},${(o.nearTo || .62).toFixed(2)}${o.clear ? '+uRing*.24' : ''},q); if(fade<.03) discard; }` : ''} float gSnw=0.;
         ${o.relief ? RELIEF : o.bark ? `{ vec4 tx=texture2D(map,vMapUv); if(vMapUv.x>5.){ vec2 bq=vec2(atan(vWN.x,vWN.z)*2.2,vW.y*1.7); float n=vn(bq*vec2(4.,1.3))*.6+vn(bq*vec2(11.,3.))*.4; float pale=step(.62,vColor.r); diffuseColor.rgb*=mix(.55+.8*n,1.-smoothstep(.70,.78,vn(vec2(bq.x*1.4,bq.y*13.)))*.82,pale); } else diffuseColor*=tx; }` : '#include <map_fragment>'}`)
         .replace('#include <alphatest_fragment>', m.alphaTest ? '{ float cv=(diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),.0001)+.5; diffuseColor.a=clamp(cv,0.,1.); if(diffuseColor.a<.02) discard; }' : '')
         .replace('#include <opaque_fragment>', o.near || m.alphaTest ? `gl_FragColor=vec4(outgoingLight,${m.alphaTest ? 'diffuseColor.a*' : ''}(fade>.985?1.:clamp(fade+(ign(gl_FragCoord.xy)-.5)*.25,0.,1.)));` : '#include <opaque_fragment>')
@@ -96,7 +97,7 @@ const View = (() => {
       if (o.cap) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'if(!gl_FrontFacing) outgoingLight=vec3(.060,.046,.046)*(.45+.55*(1.-uNight));\n#include <opaque_fragment>').replace(/gl_FragColor=vec4\(outgoingLight,/, 'if(!gl_FrontFacing) outgoingLight=vec3(.060,.046,.046)*(.45+.55*(1.-uNight)); gl_FragColor=vec4(outgoingLight,'); if (o.light) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + o.light);
       if (o.more) o.more(s);
     };
-    m.customProgramCacheKey = () => JSON.stringify([o.relief, o.weather, m.alphaTest, o.nearTo, o.clear, o.blade, o.snow, o.sway, o.pow, o.flutter, o.near, o.card, o.sky, o.cap, o.frag, o.light, !!o.more, o.id, o.uvk, o.leaf, o.rim, o.air, o.bark]);
+    m.customProgramCacheKey = () => JSON.stringify([o.relief, o.weather, m.alphaTest, o.nearTo, o.clear, o.blade, o.snow, o.sway, o.pow, o.flutter, o.near, o.card, o.sky, o.cap, o.frag, o.light, !!o.more, o.id, o.uvk, o.leaf, o.rim, o.air, o.bark, o.gone]);
     return m;
   }
   const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };

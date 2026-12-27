@@ -9,6 +9,12 @@ const Shadow = (() => {
     return ( w0.x * w0.y * texture( m, vec3( a0, c.z ) ) + w1.x * w0.y * texture( m, vec3( a1.x, a0.y, c.z ) ) + w0.x * w1.y * texture( m, vec3( a0.x, a1.y, c.z ) ) + w1.x * w1.y * texture( m, vec3( a1, c.z ) ) ) * .0625;
   }
   float getShadow( sampler2D`);
+  /* Five fires can burn at once, and there are always five, lit or not, so that no surface has to be made ready again when one is lit. A fire that's out, too far off or behind the surface adds nothing, so it's
+     passed over before any of the work. The same for the sun's shadow on a face that's turned away from the sun. The picture is the same to the last point. */
+  { const L0 = C.lights_fragment_begin, swap = (s, a, b) => { if (!s.includes(a)) throw Error('The light code has changed: ' + a); return s.replace(a, b); };
+    let s = swap(L0, 'getPointLightInfo( pointLight, geometryPosition, directLight );', '{ vec3 pTo = pointLight.position - geometryPosition; if ( pointLight.color.r + pointLight.color.b > 0. && dot( pTo, geometryNormal ) > 0. && ( pointLight.distance <= 0. || dot( pTo, pTo ) < pointLight.distance * pointLight.distance ) ) { getPointLightInfo( pointLight, geometryPosition, directLight );');
+    const at = s.indexOf('RE_Direct('), end = s.indexOf(';', at) + 1; s = s.slice(0, end) + ' } }' + s.slice(end);
+    C.lights_fragment_begin = swap(s, '( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap', '( receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) ? getShadow( directionalShadowMap'); }
   let gl, sun, scene, still, live, size = 0, seen = false, stale = true, age = 0, stirred = 0, n = 0; const eye = { still: null, moves: null }, at = { x: 1e9, z: 0, y: 0, r: 0, s: new V() };
 
   function target() { const d = new T.DepthTexture(size, size, T.UnsignedIntType); d.minFilter = d.magFilter = T.LinearFilter; d.compareFunction = T.LessEqualCompare; const t = new T.WebGLRenderTarget(size, size, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: d }), c = t.texture; Object.defineProperty(t, 'texture', { get: () => seen ? d : c, set() {} }); return t; } // surfaces look things up in the depth, not in the colours
