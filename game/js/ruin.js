@@ -40,6 +40,10 @@ const Ruin = (() => {
   function ashore(S, u, limp) { const I = u.ice; if (!I) return; const n = Math.max(.1, Math.sqrt((I.bx - I.x) ** 2 + (I.bz - I.z) ** 2)), x = I.x + (I.bx - I.x) / n * 3.1, z = I.z + (I.bz - I.z) / n * 3.1; u.ice = null; u.x = x; u.z = z; u.hop = { x, z, l: 0 }; u.wetT = S.t; u.gx = x; u.gz = z; if (!limp) { u.o = { k: 'rest' }; u.heat = Math.min(u.heat, 26); if (Math.random() < .3) sicken(S, u, .15); } }
   function pull(S, u, dt, go, channel) { const v = get(S, u.o.id), I = v && v.ice; if (!I) return done(u); const n = Math.max(.1, D({ x: I.bx, z: I.bz }, I)), p = { x: I.x + (I.bx - I.x) / n * 2.7, z: I.z + (I.bz - I.z) / n * 2.7 }; if (!go(S, u, p.x, p.z, .7, dt, 0, 1)) return; u.at = Math.atan2(I.z - u.z, I.x - u.x); u.pull = S.t; if (channel(u, Math.max(1.6, 4.2 - M.stat(u, 'might') * .2), dt)) { ashore(S, v); M.trust(S, v, 6); M.bond(S, u, v, 24); M.xp(S, u, 16); tell(S, u.house, `${first(u)} has got ${first(v)} out. Home, now, and dry clothes`, v, 'good'); done(u); } }
 
+  // What's coming tomorrow, for anyone who reads the sky the night before
+  const deal_ = R => { if (!R.bag.length) { const l = R.last; R.bag = ['storm', 'cough', 'slope', 'ice'].sort(() => Math.random() - .5); if (l && R.bag.indexOf(l) < 2) R.bag = R.bag.filter(k => k !== l).concat(l); } return R.bag; };
+  const omen = S => { const R = S.ruin; return R && !R.now && S.e.n + 1 >= R.nx && S.e.n + 1 < S.nights ? deal_(R)[0] : null; };
+
   /* ---- Round and round ---- */
   function tick(S, dt) {
     if (S.guest || M.ended(S) || S.bothAI || !S.e) return; const e = S.e, R = S.ruin || (S.ruin = { nx: 4, bag: [], n: 0 }); sliding(S, dt);
@@ -52,7 +56,7 @@ const Ruin = (() => {
     // Somebody nearby doesn't wait to be asked
     for (const v of S.units) if (v.ice && S.t - v.ice.t > (M.human(S, v.house) ? 9 : 4) && !S.units.some(u => u.o.k === 'pull' && u.o.id === v.id)) { const u = near(S, w => w !== v && w.house === v.house && spare(w) && D(w, v) < 13, v, 1)[0]; if (u) send(u, { k: 'pull', id: v.id }); }
     // One thing at a time, every two days or three
-    if (R.day !== e.n && !e.night && e.tc > 20) { R.day = e.n; if (e.n >= R.nx && e.n < S.nights) { if (!R.bag.length) { const l = R.last; R.bag = ['storm', 'cough', 'slope', 'ice'].sort(() => Math.random() - .5); if (l && R.bag.indexOf(l) < 2) R.bag = R.bag.filter(k => k !== l).concat(l); } R.now = R.last = R.bag.shift(); R.at = S.t + (R.now === 'storm' ? 6 : rnd(60, 260)); R.lim = S.t + 380; R.nx = e.n + 2 + (Math.random() < .5 ? 1 : 0); if (R.now === 'storm') { storm(S); R.now = null; } } }
+    if (R.day !== e.n && !e.night && e.tc > 20) { R.day = e.n; if (e.n >= R.nx && e.n < S.nights) { R.now = R.last = deal_(R).shift(); R.at = S.t + (R.now === 'storm' ? 6 : rnd(40, 150)); R.lim = S.t + 230; R.nx = e.n + 2 + (Math.random() < .5 ? 1 : 0); if (R.now === 'storm') { storm(S); R.now = null; } } }
     if (!R.now || S.t < R.at) return; const war = (S.eng || []).length || S.duel; if (war) return;
     if (R.now === 'cough') { cough(S); R.now = null; }
     else if (R.now === 'slope') { const C = runs().map(r => [S.units.filter(u => !u.down && !K.at(u) && along(u, r.P)[0] < 5.5).length, r]).sort((a, b) => b[0] - a[0]); if (C.length && (C[0][0] || S.t > R.lim)) { slip(S, C[0][0] ? C[0][1] : pick(C.slice(0, 5))[1]); R.now = null; } else if (!C.length) R.now = null; }
@@ -74,6 +78,6 @@ const Ruin = (() => {
       o('A bed apart, up by the stores', () => { u.iso = 1; M.trust(S, u, -5); M.order(S, u, { k: 'rest' }); return `${n} goes up with a candle and a blanket, and doesn\u2019t look round. Somebody leaves a cup outside the door every hour. In the morning all the cups are empty, and lined up in order of size.`; }, 'It won\u2019t spread from there. Lonely, though'), o('A bed by the fire, with everyone else', () => { M.trust(S, u, 6); M.order(S, u, { k: 'rest' }); for (const v of up(S, S.me)) if (v !== u) M.bond(S, u, v, 5); return `They put ${n} in the warm place and take turns. It\u2019s a good evening, as it goes. There\u2019s a lot of coughing in it.`; }, 'They\u2019ll love you for it. Others may catch it'),
       ...(pine ? [o('Boil pine needles, for the whole house', () => { H.wood -= 10; H.water -= 10; S.saga.pine = S.e.n + 4; M.order(S, u, { k: 'rest' }); return `It tastes like a forest that has been told off. Everyone has to finish the cup, and you watch them do it.`; }, '10 wood, 10 water. It spreads much less')] : [])] }; } } });
   M.ruin = { dig, pull, inice }; M.drifted = buried; M.ailing = u => u.ill ? 1 - .45 * u.ill.s : 1;
-  return { tick, trouble, answer, buried, runs, slip, through, crack, storm, cough, sicken, mine };
+  return { tick, omen, trouble, answer, buried, runs, slip, through, crack, storm, cough, sicken, mine };
 })();
 if (typeof module !== 'undefined') module.exports = Ruin;

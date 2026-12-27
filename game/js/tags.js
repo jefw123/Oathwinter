@@ -14,7 +14,7 @@ const Tags = (() => {
   // Each face is painted by the same hand as the cards, with the same warmth or frost behind it.
   const face = u => Faces.disc(u);
 
-  const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill(); };
   const glyph = (g, P2, k, x, y, s, c = '#fff') => { if (!P2[k]) return; g.save(); g.translate(x - 12 * s, y - 12 * s); g.scale(s, s); g.fillStyle = c; g.fill(P2[k]); g.restore(); };
   const arc = (g, x, y, r, k, c, w) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * clamp(k, 0, 1)); g.stroke(); };
   const life = v => v > .6 ? '#6cc38a' : v > .3 ? '#ffc05c' : '#ff5a3c';

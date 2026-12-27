@@ -191,6 +191,17 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 .lead h2{font-size:30px}
 .lead p{line-height:1.38}
 .say{font-size:17px;line-height:1.42}
+#nightfall{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 80% at 50% 110%,#4a2438,#1d1026 55%,#0d0716);display:grid;place-content:center;justify-items:center;gap:26px;opacity:0}#nightfall[hidden]{display:none}
+#nightfall .arc{width:min(66vw,300px);height:min(33vw,150px);border-radius:300px 300px 0 0;border:1.5px dashed #ffffff33;border-bottom:0;position:relative}
+#nightfall .arc i{position:absolute;left:50%;bottom:-15px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#f3ead8;box-shadow:0 0 34px #f3ead899,inset -7px -3px 0 #d8c9ae;transform-origin:50% 50%;transform:rotate(calc(-90deg + 180deg*var(--p,0))) translateY(calc(-1*min(33vw,150px)))}
+#nightfall p{font:700 27px/1.1 "Grenze Gotisch",Georgia,serif;color:#e9dccb;margin:0}
+.dyT{display:grid;gap:8px}.dyT>div{display:flex;gap:10px;align-items:flex-start}.dyT p{margin:0;font-size:16.5px;line-height:1.36}.dyT .i{flex:none;width:19px;height:19px;margin-top:2px;opacity:.75}.dyT .t-bad .i,.dyT .t-alert .i{color:#ff9a80;opacity:1}.dyT .t-good .i{color:var(--gold);opacity:1}
+.dyS{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.dyS span{display:flex;align-items:center;gap:7px;background:var(--plum2);border-radius:12px;padding:8px 10px;font-weight:700;font-size:18px}.dyS b{display:grid}.dyS .i{width:20px;height:20px}.dyS i{font-style:normal;font-weight:500;font-size:14.5px;color:var(--soft);margin-left:auto}.dyS i.no{color:#ff9a80}
+.dyH{display:flex;gap:13px;align-items:flex-start;border-top:1.5px solid #ffffff22;padding:14px 2px 4px}.dyH .i{flex:none;width:30px;height:30px;color:var(--gold);margin-top:3px}.dyH p{margin:0;font:600 24px/1.18 "Grenze Gotisch",Georgia,serif}.dyH .also{font:500 16.5px/1.36 inherit;font-family:inherit;margin-top:8px;color:var(--soft)}
+.dyD .pri{min-height:54px;font-size:18px}.dyD .dyQ,.dyL{text-align:center;justify-content:center;background:none!important;box-shadow:none!important;color:var(--soft);min-height:44px}.dyW,.dyQ{margin:0;color:var(--soft);font-size:16.5px}
+.dyF{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.dyF button{padding:4px 2px 6px;display:grid;justify-items:center;gap:1px;min-width:0;border-radius:11px}.dyF canvas{width:100%;max-width:58px;aspect-ratio:48/43;border-radius:8px}.dyF span{font-size:13.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:clip}.dyF small{font-size:13.5px;font-weight:600;margin:0;color:var(--soft)}.dyF .h1{color:#ffc58a}.dyF .h2{color:#ff9a80}
+.dyA{background:var(--plum2);border-radius:16px;padding:13px 13px 13px;display:grid;gap:10px}.dyA h3{margin:0;font:800 25px/1.05 "Grenze Gotisch",Georgia,serif}.dyA p{margin:0}.dyA .opts button{background:var(--plum3)}.dyB{min-height:54px;font-size:18px}
+.lead.dyP{display:flex;gap:12px}.dyP canvas{width:64px;height:56px;flex:none}.dyP b{font-size:15px;color:var(--gold)}.dyP p{margin:2px 0 0;font-size:16px}.dyP button{margin-top:8px;width:100%}#panel.day #pHead h2{font-size:34px}@media(max-height:480px){.dyH p{font-size:21px}.dyH{padding-top:10px}.dyD .pri{min-height:48px}}
 .opts{display:grid;gap:7px}
 .opts button{text-align:left;padding:9px 14px;min-height:50px;line-height:1.2;font-weight:700;font-size:17px;display:grid;gap:1px;align-content:center;box-shadow:var(--lift);border-radius:12px}
 .opts button.ic{grid-template-columns:26px 1fr;column-gap:12px;align-items:center}
@@ -341,6 +352,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
     <div class="body"><p id="gift"></p><div class="seg" id="sLen" role="radiogroup" aria-label="How long"></div><div class="seg" id="sMode" role="radiogroup" aria-label="How hard"></div></div>
     <div class="go"><button id="bBegin" class="pri">Begin</button></div></div>
 </section>
+<div id="nightfall" hidden aria-live="polite"><div class="arc"><i></i></div><p id="nfT"></p></div>
 <section id="help" class="sheet dim" hidden><div class="box2" role="dialog" aria-label="Menu and help"><h2>Menu</h2>
   <div class="in"><div class="set" id="sets"></div><h3 class="sub">How to play</h3><button id="bGuide">Show me the tutorial again</button><div id="rules"></div></div>
   <div class="go"><button id="bQuit">Save and leave</button><button id="bClose" class="pri">Back to the valley</button></div></div></section>
@@ -461,7 +473,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 
 <script src="lib/three.min.js"></script>
 <script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script>
-<script src="js/sim.js"></script><script src="js/fireside.js"></script><script src="js/story.js"></script><script src="js/shades.js"></script><script src="js/rivals.js"></script><script src="js/treason.js"></script><script src="js/siege.js"></script><script src="js/tactics.js"></script><script src="js/scars.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/quarry.js"></script><script src="js/ruin.js"></script><script src="js/works.js"></script><script src="js/phys.js"></script>
+<script src="js/sim.js"></script><script src="js/fireside.js"></script><script src="js/story.js"></script><script src="js/shades.js"></script><script src="js/rivals.js"></script><script src="js/treason.js"></script><script src="js/siege.js"></script><script src="js/tactics.js"></script><script src="js/scars.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/quarry.js"></script><script src="js/ruin.js"></script><script src="js/works.js"></script><script src="js/daybook.js"></script><script src="js/phys.js"></script>
 <script src="js/pace.js"></script><script src="js/view.js"></script><script src="js/shadow.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script>
 <script src="js/arms.js"></script>
 <script src="js/say.js"></script>
