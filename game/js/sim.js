@@ -431,6 +431,7 @@ const Sim = (() => {
         const w = late && P.berths[u.berth], q = w ? { x: w.sx, z: w.sz, l: w.l } : Q || P.seat[(late ? i + 6 : k) % P.seat.length], there = go(S, u, q.x, q.z, late && !u.bed ? .5 : 1.1, dt, q.l); u.sit = Q && there ? k : null; if (late) u.bed = u.bed || there; if (there) { face(u, late ? { x: q.x + (w ? w.dx : 0), z: q.z + (w ? w.dz : 1) } : home); if (u.lost) refit(S, u); }
         if (there && rested(S, u)) { const b = u.back; u.back = null; u.bed = false; u.berth = null; guard(u); if (b) { u.o = b; if (b.k === 'move') { u.gx = b.x; u.gz = b.z; u.gl = b.l || 0; } } } return; }
       case 'hunt': return Sim.wild ? Sim.wild.hunt(S, u, dt) : guard(u);
+      case 'fetch': if (u.pack) { const P = K.plan(u.house), s = P.nodes[P.store]; if (go(S, u, s.x, s.z, 1.2, dt, s.l)) unload(S, u); return; } return Sim.fetch ? Sim.fetch(S, u, dt, go, channel) : guard(u);
       case 'dig': return Sim.ruin ? Sim.ruin.dig(S, u, dt, go, channel) : guard(u);
       case 'pull': return Sim.ruin ? Sim.ruin.pull(S, u, dt, go, channel) : guard(u);
       case 'inice': return Sim.ruin ? Sim.ruin.inice(S, u, dt) : guard(u);
