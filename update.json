@@ -1,7 +1,7 @@
 {
- "v": 40,
- "notes": "A fix: asking your lamp-priests for the long look no longer makes the winter stand still.",
- "at": "abf58af88303810732df290338977419d697b738",
+ "v": 41,
+ "notes": "Runs more smoothly with a big household.",
+ "at": "5cc6bb85546b0ce4bcea610ed87bf4daae11e3b5",
  "shell": 4,
  "needs": 1,
  "files": {
@@ -111,7 +111,7 @@
   "js/castle.js": "9dfe7469ce982a6f6b13bd5a19d51379ec888b22f026e09c8fe020b3060565ed",
   "js/choosing.js": "555470541f721f55cd72d6a720d3b4b2558e629a0406984c1305cf71dc5335db",
   "js/court.js": "27a3d742e479e048a32d8693d13bae826443ba8d3f2f46bd2309b67930439eb9",
-  "js/crowd.js": "eac5d1134abcaa674724d13fca2740f40150e8c2d8437d8c20d0a70d359e98ee",
+  "js/crowd.js": "18f7f9a7bbf473f895e15168f01ad5a97f90265441e8a17626640a3becbcbabe",
   "js/daybook.js": "b188ca3dc9a143293782baa2d6fc8a53b4929b0c565e56b32bc7cc8a66376a57",
   "js/den.js": "e8a91098a201627e39a5fd5dab37a83052a3f69b239b93bca67628479b1e49f9",
   "js/engines.js": "2c4e9c098914ca9ed099cebd66fe26228531e481267e67190f5f411e09184bb9",
