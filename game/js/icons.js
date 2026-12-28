@@ -4,7 +4,7 @@ const Icons = (() => {
   // work: a building, for a house. item: anything carried, worn or used. good: iron, hides, pelts and the rest
   const css = n => { const i = AT[n]; return i == null ? '' : `background-position:${(i % COLS) / (COLS - 1) * 100}% ${(i / COLS | 0) / (ROWS - 1) * 100}%`; }, art = (n, c = '') => AT[n] == null ? '' : `<i class="art ${c}" style="${css(n)}"></i>`;
   // The picture is fetched once, and the same one serves the panels (through --art) and what's drawn over the scene
-  let im = null; function load() { if (im) return; im = new Image(); im.onload = () => document.documentElement.style.setProperty('--art', `url("${im.src}")`); im.onerror = () => { im = null; setTimeout(load, 15000); }; im.src = 'art/icons.webp'; }
+  let im = null; function load() { if (im) return; im = new Image(); im.onload = () => document.documentElement.style.setProperty('--art', `url("${im.src}")`); im.onerror = () => { im = null; setTimeout(load, 15000); }; im.src = 'art/icons.webp'; const w = new Image(); w.onload = () => document.documentElement.style.setProperty('--ward', `url("${w.src}")`); w.src = 'art/ward.webp'; } // the second one: what can be put up in the lower ward
   const key = (h, w) => (w === 'stakes' ? 'b' : h[0]) + ':' + w;
   function paint(g, h, w, x, y, s) { const i = AT[key(h, w)]; if (i == null || !im || !im.complete || !im.naturalWidth) return; const c = im.naturalWidth / COLS; g.drawImage(im, i % COLS * c, (i / COLS | 0) * c, c, c, x - s / 2, y - s / 2, s, s); }
   return { css, load, paint, work: (h, w, c) => art(key(h, w), c), item: (id, c) => art(id, c), good: (k, c) => art('g:' + k, c), has: n => AT[n] != null };
