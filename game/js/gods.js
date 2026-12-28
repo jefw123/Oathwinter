@@ -85,7 +85,7 @@ const Gods = (() => {
   }
   const mood = (S, id) => { const j = S.gods.joy[id]; return j > 80 ? 'Delighted' : j > 58 ? 'Enjoying it' : j > 32 ? 'Watching' : j > 14 ? 'Bored' : 'Sulking'; };
   const AT = { board: 'at the board, looking over the pieces', feast: 'at the long table, eating', rim: 'on the edge, feet over the drop', garden: 'under the orange trees', steps: 'on the temple steps', pool: 'by the pool' };
-  const doing = (S, id) => S.gods.show ? 'Over the fighting with a cup in hand' : cap(AT[S.gods.spot[id]]), cap = t => t[0].toUpperCase() + t.slice(1);
+  const doing = (S, id) => S.gods.show ? 'At the edge with a cup, watching the fighting' : cap(AT[S.gods.spot[id]]), cap = t => t[0].toUpperCase() + t.slice(1);
   const table = S => { const g = S.gods || init(S); return ALL.map(id => ({ id, ...WHO[id], mood: mood(S, id), doing: doing(S, id), cups: g.cups[id], bet: g.last['bet' + id] })); };
   return { WHO, ALL, SEATS, DUET, DARES, AT, init, tick, say, joy, table, dareText, mood, doing, drop, mineId, line: S => S.gods && S.gods.line };
 })();

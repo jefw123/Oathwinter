@@ -3,7 +3,7 @@
    A* finds the cheapest way, then the route is pulled tight so people walk in long natural lines, not along the grid. */
 const Path = (() => {
   const L = typeof Land !== 'undefined' ? Land : require('./land.js'), K = typeof Keep !== 'undefined' ? Keep : require('./keep.js');
-  const O = 124, N = O * 2, BODY = .42, shut = new Uint8Array(N * N), base = new Float32Array(N * N), soft = new Uint8Array(N * N), wall = new Int8Array(N * N).fill(-1);
+  const O = L.E, N = O * 2, BODY = .42, shut = new Uint8Array(N * N), base = new Float32Array(N * N), soft = new Uint8Array(N * N), wall = new Int8Array(N * N).fill(-1);
   let ready = false, blocks = null, trees = new Map(), seen = null, plans = 0; const cell = v => Math.min(N - 1, Math.max(0, Math.floor(v + O))), id = (x, z) => cell(z) * N + cell(x), mid = i => i + .5 - O;
 
   // Add or take away one round obstacle.
@@ -90,6 +90,6 @@ const Path = (() => {
   }
   // Can a person stand here: clear of every trunk and rock, on ground they can walk to?
   function fits(x, z) { if (!ready) survey(); flood(); const c = id(x, z); if (shut[c] >= 150) return false; for (let i = x - 2 + 200 >> 2; i <= x + 2 + 200 >> 2; i++) for (let j = z - 2 + 200 >> 2; j <= z + 2 + 200 >> 2; j++) for (const b of blocks.get(i * 1000 + j) || []) if (hyp(b.x - x, b.z - z) < b.r + .36) return false; return true; }
-  return { fits, next, plan: (S, ax, az, bx, bz, lane, foes) => { if (!ready) survey(); sync(S); foe = foes; return plan(ax, az, bx, bz, lane); }, line: (ax, az, bx, bz) => { if (!ready) survey(); foe = null; return line(ax, az, bx, bz); }, open: (x, z) => { if (!ready) survey(); return open(x, z); }, free: (x, z) => { if (!ready) survey(); const c = free(x, z); return c < 0 ? { x, z } : { x: mid(c % N), z: mid(c / N | 0) }; }, survey: () => ready || survey(), get plans() { return plans; }, way: u => ways.get(u), N, shut, base, soft };
+  return { __grid: () => { if (!ready) survey(); return shut; }, fits, next, plan: (S, ax, az, bx, bz, lane, foes) => { if (!ready) survey(); sync(S); foe = foes; return plan(ax, az, bx, bz, lane); }, line: (ax, az, bx, bz) => { if (!ready) survey(); foe = null; return line(ax, az, bx, bz); }, open: (x, z) => { if (!ready) survey(); return open(x, z); }, free: (x, z) => { if (!ready) survey(); const c = free(x, z); return c < 0 ? { x, z } : { x: mid(c % N), z: mid(c / N | 0) }; }, survey: () => ready || survey(), get plans() { return plans; }, way: u => ways.get(u), N, shut, base, soft };
 })();
 if (typeof module !== 'undefined') module.exports = Path;

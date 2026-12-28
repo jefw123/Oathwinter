@@ -136,7 +136,7 @@ const Beds = (() => {
 
   /* ---- After everyone is drawn ---- lay the blankets, bring out or roll up the straw */
   const M4 = new T.Matrix4();
-  function update(S, dt) { const t = U.uTime.value; for (const h in all) { const A = all[h], o = Castle.all[h], show = o.open > .02; A.m.visible = straw[h].visible = show; if (!show) { A.shut = 1; continue; } const snap = A.shut || S !== A.S; A.shut = 0; A.S = S;
+  function update(S, dt) { const t = U.uTime.value; for (const h in all) { const A = all[h], o = Castle.all[h], show = o.open > .02 || o.wopen > .02; A.m.visible = straw[h].visible = show; if (!show) { A.shut = 1; continue; } const snap = A.shut || S !== A.S; A.shut = 0; A.S = S;
       const bunks = S.house[h] && S.house[h].works.bunks >= 1, map = bunks ? fur || (fur = pelts()) : A.cloth; if (A.m.material.map !== map) A.m.material.map = map; let n = 0;
       for (const s of A.berths) { const b = s.b, live = s.who && t - s.t < .2 && s.who.ab > 0; if (live) { cap.set(s.who.cap); s.T += (s.want - s.T) * (snap || s.state !== 'in' && !s.T ? 1 : 1 - Math.exp(-dt * 6)); lay(A, s, s.caps, s.T, snap ? 1 : 1 - Math.exp(-dt * 11), s.caps ? 0 : .6); s.state = 'in'; if (b.low) { const k = smooth(0, .8, s.who.ab); M4.makeRotationY(Math.atan2(-b.hx, -b.hz)).scale(new T.Vector3(1, .3 + .7 * k, Math.max(.12, k))).setPosition(b.x + b.hx * (1 - k) * .8, s.y - .115 + .012, b.z + b.hz * (1 - k) * .8); straw[h].setMatrixAt(n++, M4); } }
         else if (b.low) { if (s.state !== 'away') { away(A, s); s.state = 'away'; } }

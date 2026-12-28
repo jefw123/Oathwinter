@@ -5,7 +5,7 @@ const View = (() => {
   for (const k in U) if (!['uTrail', 'uFow'].includes(k)) U[k].same = 1; // the same for every surface, so each kind of surface is told once a picture and not once for every object (see upload in three.min.js)
   const // what every surface shares: cloud shadow, air you can see, and ground nobody has walked yet
     AIR = `uniform sampler2D uFow; uniform float uFowOn,uCloud; uniform vec3 uAir,uSun,uSunCol,uHor,uSky; uniform vec2 uWind;
-    float seenAt(vec2 p){ float e=smoothstep(112.,126.,length(p)), k=textureLod(uFow,p/250.+.5,0.).r; if(uFowOn>.5&&k>.01&&k<.99){ vec2 o=textureLod(uNz,p*.0085+uTime*.0004,2.).rg-.5; o+=(textureLod(uNz,p*.027-uTime*.0008,1.).gr-.5)*.16; k=textureLod(uFow,(p+o*12.)/250.+.5,0.).r; } return max(mix(k,.86,e),1.-uFowOn); } // the edge of the mist wanders
+    float seenAt(vec2 p){ float e=smoothstep(${L.R - 10}.,${L.R + 4}.,length(p)), k=textureLod(uFow,p/${L.WILD ? 360 : 250}.+.5,0.).r; if(uFowOn>.5&&k>.01&&k<.99){ vec2 o=textureLod(uNz,p*.0085+uTime*.0004,2.).rg-.5; o+=(textureLod(uNz,p*.027-uTime*.0008,1.).gr-.5)*.16; k=textureLod(uFow,(p+o*12.)/${L.WILD ? 360 : 250}.+.5,0.).r; } return max(mix(k,.86,e),1.-uFowOn); } // the edge of the mist wanders
     vec3 hazy(vec3 c, vec3 w, vec3 cam){ vec3 d=w-cam; float l=length(d); d/=max(l,.001); float s=pow(max(0.,dot(d,uSun)),7.); return mix(c,mix(uHor,uSunCol*.8+uHor*.35,s*.55),clamp(1.-exp(-l*uAir.x*.8),0.,1.)); }
     vec3 airy(vec3 c, vec3 w, vec3 cam, float t){ vec3 d=w-cam; float l=length(d); d/=max(l,.001); float s=pow(max(0.,dot(d,uSun)),7.); vec3 hz=mix(uHor,uSunCol*.8+uHor*.35,s*.55);
       float low=exp(-max(0.,w.y-.5)*.16); float f=1.-exp(-l*(uAir.x+uAir.y*low)); c=mix(c,hz,clamp(f,0.,1.));

@@ -26,7 +26,7 @@ const Phys = (() => {
   async function load(mod) { R = mod; await R.init(); }
   let lay0 = null; function start(S, lay) { lay0 = lay;
     if (W) try { W.free(); } catch { /* a world that has broken can't be tidied away */ } W = new R.World(v3(0, -g, 0)); W.timestep = H; S0 = S; acc = 0; men.clear(); rags.clear(); loose.clear(); beasts.clear(); cells.clear(); fixed.clear(); awake.clear(); logs = []; sled = null; bits = [];
-    const n = 254, a = new Float32Array((n + 1) * (n + 1)); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) a[i + j * (n + 1)] = L.y(j - n / 2, i - n / 2); ices = [...L.NODES.filter(n => n.look === 'tarn').map(n => ({ x: n.x, z: n.z, r: 4.36 })), { x: L.REG.mirror.x, z: L.REG.mirror.z, r: 15 }, ...L.MERES];
+    const n = L.SPAN + 6, a = new Float32Array((n + 1) * (n + 1)); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) a[i + j * (n + 1)] = L.y(j - n / 2, i - n / 2); ices = [...L.NODES.filter(n => n.look === 'tarn').map(n => ({ x: n.x, z: n.z, r: 4.36 })), { x: L.REG.mirror.x, z: L.REG.mirror.z, r: 15 }, ...L.MERES];
     W.createCollider(R.ColliderDesc.heightfield(n, n, a, v3(n, 1, n)).setFriction(.55).setCollisionGroups(grp(T, 255)));
     lay.block.forEach(b => {
       if (b.tree && b.tree.node != null && S.nodes[b.tree.node].gone.includes(b.tree.i)) return;
