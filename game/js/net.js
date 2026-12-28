@@ -95,7 +95,7 @@ const Duo = (() => {
   // Each of you goes down into the room on your own phone, three times. The match starts when both of you are back.
   let picks = null;
   function chose(cast, choice) { if (phase !== 'pit') return; if (role === 'guest') { send({ k: 'cast', c: cast, l: choice || [] }); return change(); } picks.me = [cast, choice || []]; both(); }
-  function both() { if (!picks.me || !picks.you) return change(); S = Saga.start(Sim.newGame(lobby.host, { mode: lobby.mode, nights: lobby.nights, mate: lobby.guest, cast: { [lobby.host]: picks.me[0] || [], [lobby.guest]: picks.you[0] || [] }, choice: [...picks.me[1], ...picks.you[1]] })); play(); }
+  function both() { if (!picks.me || !picks.you) return change(); S = Saga.start(Sim.newGame(lobby.host, { mode: lobby.mode, nights: lobby.nights, five: true, mate: lobby.guest, cast: { [lobby.host]: picks.me[0] || [], [lobby.guest]: picks.you[0] || [] }, choice: [...picks.me[1], ...picks.you[1]] })); play(); }
   const tidy = m => { const ok = v => typeof v === 'string' && /^[a-z]\d$/.test(v), c = Array.isArray(m.c) ? Array.from({ length: 6 }, (_, i) => picks.s.includes(m.c[i]) && m.c.indexOf(m.c[i]) === i ? m.c[i] : null) : null, l = (Array.isArray(m.l) ? m.l : []).slice(0, 6).filter(q => q && ok(q.w) && ok(q.lp) && typeof q.l === 'string' && /^[\p{L}' -]{1,24}$/u.test(q.l)).map(q => ({ w: q.w, l: q.l, lp: q.lp })); return [c, l]; };
   function up() { if (phase !== 'pit') return false; phase = role === 'host' ? 'lobby' : 'looking'; picks = null; UI.pitOff(); return true; } // one of you has gone before it began
   // Leaving on purpose. The other phone is told.

@@ -111,5 +111,5 @@ const Body = (() => {
     get tris() { return this.m.geometry.index ? this.m.geometry.index.count / 3 : 0; }
   }
   const joints = look => D.joint.subarray(look * NB * 3, (look + 1) * NB * 3);
-  return { load, bytes, Person, joints, get ready() { return ready; }, get data() { return J; }, get moves() { return M; }, get tex() { return tex; }, NB };
+  return { load, bytes, build, material, Person, joints, get ready() { return ready; }, get data() { return J; }, get moves() { return M; }, get tex() { return tex; }, NB };
 })();

@@ -151,7 +151,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 .card.dot::after{content:"";position:absolute;top:-1px;right:1px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
 .card.dn canvas{opacity:.35}
 .card em{position:absolute;inset:12px 0 auto;font:800 17px "Alegreya Sans",sans-serif;color:var(--bad)}
-#tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:3px 6px 0}
+#tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:3px 5px 0}
 #tabs button{background:none;display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;font-weight:700;line-height:1.05;min-height:50px;padding:0;color:var(--soft);position:relative}
 #tabs button svg{width:22px;height:22px}
 #tabs button[aria-pressed=true]{color:#25142d;background:var(--gold)}
@@ -236,6 +236,9 @@ em.up{background:var(--gold)!important}.eqS em.up{width:13px;height:13px;top:5px
 .dyF{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.dyF button{padding:4px 2px 6px;display:grid;justify-items:center;gap:1px;min-width:0;border-radius:11px}.dyF canvas{width:100%;max-width:58px;aspect-ratio:48/43;border-radius:8px}.dyF span{font-size:13.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:clip}.dyF small{font-size:13.5px;font-weight:600;margin:0;color:var(--soft)}.dyF .h1{color:#ffc58a}.dyF .h2{color:#ff9a80}
 .dyA{background:var(--plum2);border-radius:16px;padding:13px 13px 13px;display:grid;gap:10px}.dyA h3{margin:0;font:800 25px/1.05 "Grenze Gotisch",Georgia,serif}.dyA p{margin:0}.dyA .opts button{background:var(--plum3)}.dyB{min-height:54px;font-size:18px}
 .lead.dyP{display:flex;gap:12px}.dyP canvas{width:64px;height:56px;flex:none}.dyP b{font-size:15px;color:var(--gold)}.dyP p{margin:2px 0 0;font-size:16px}.dyP button{margin-top:8px;width:100%}#panel.day #pHead h2{font-size:34px}@media(max-height:480px){.dyH p{font-size:21px}.dyH{padding-top:10px}.dyD .pri{min-height:48px}}
+.ctP{display:flex;min-height:104px;flex:none;gap:3px;border-radius:14px;overflow:hidden}.ctP button{flex:var(--p) 1 0;min-width:44px;padding:0 0 5px;display:grid;justify-items:center;gap:1px;background:color-mix(in srgb,var(--k) 34%,var(--plum2));border-radius:0;line-height:1.05;overflow:hidden}.ctP canvas{width:100%;height:62px;object-fit:cover;object-position:50% 30%}.ctP b{font-size:17px}.ctP span{font-size:13px;font-weight:600;white-space:nowrap}
+.ctR{display:grid;grid-template-columns:34px 1fr auto;gap:2px 10px;align-items:center;background:var(--plum2);border-radius:14px;padding:9px 9px 9px 11px}.ctR>svg{width:26px;height:26px;color:var(--gold);grid-row:1/3}.ctR>div{min-width:0}.ctR b{font-size:17px}.ctR p{margin:0;font-size:14.5px;line-height:1.25;color:var(--soft)}.ctR .n{display:flex;align-items:center;gap:5px}.ctR .n button{width:44px;min-height:44px;padding:0;font-size:24px;font-weight:700;line-height:1;display:grid;place-items:center}.ctR .n u{text-decoration:none;font-weight:800;font-size:21px;min-width:1.3em;text-align:center}.ctR .n button:disabled{opacity:.35}.ctR .w{color:#ffc58a}
+.ctS{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;text-align:left;padding:7px 12px 7px 7px;border-radius:14px;width:100%;line-height:1.2}.ctS canvas{width:52px;height:52px;border-radius:12px;object-fit:cover}.ctS i.e{width:52px;height:52px;border-radius:12px;background:var(--plum3);display:grid;place-items:center}.ctS b{font-size:17px;display:block}.ctS small{font-size:14px;color:var(--soft);font-weight:500;display:block}.ctS em{font-style:normal;font-size:14px;font-weight:700}.ctB{display:flex;gap:8px;align-items:center;background:var(--plum2);border-radius:14px;padding:9px 12px}.ctB p{margin:0;flex:1;font-size:16px;line-height:1.25}.ctB button{min-height:44px;padding:0 14px}.ctW{display:grid;gap:4px}.ctW .bar{height:9px;border-radius:5px;background:var(--plum3);overflow:hidden}.ctW .bar i{display:block;height:100%;width:var(--w);background:var(--gold);border-radius:5px}
 .opts{display:grid;gap:7px}
 .opts button{text-align:left;padding:9px 14px;min-height:50px;line-height:1.2;font-weight:700;font-size:17px;display:grid;gap:1px;align-content:center;box-shadow:var(--lift);border-radius:12px}
 .opts button.ic{grid-template-columns:26px 1fr;column-gap:12px;align-items:center}
@@ -483,7 +486,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .land .card span{font-size:12.5px;line-height:1}
 .land .card i{height:2px;margin:1.5px 4px 0}
 .land .card.many{position:sticky;right:auto;bottom:0;order:8;width:58px;background:#3a3633}.land .card u{min-width:17px;height:17px;line-height:17px;font-size:13px}
-.land #tabs{position:absolute;right:var(--r);bottom:max(4px,var(--sb));width:290px;background:#25142df0;border-radius:14px;padding:3px}
+.land #tabs{position:absolute;right:var(--r);bottom:max(4px,var(--sb));width:340px;background:#25142df0;border-radius:14px;padding:3px}
 .land #tabs button{min-height:44px;font-size:14px;border-radius:11px}.land #tabs button svg{width:19px;height:19px}
 .land #cmd{position:absolute;right:var(--r);bottom:calc(max(4px,var(--sb)) + 55px);width:326px;gap:4px;padding:0}
 .land #cmd button{min-height:44px;font-size:14px;flex-direction:column;gap:1px;background:#382042f5}
@@ -520,9 +523,9 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <script src="js/say.js"></script>
 <script src="js/voices.js"></script>
 <script src="js/faces.js"></script>
-<script src="js/sources.js"></script><script src="js/yards.js"></script><script src="js/engines.js"></script><script src="js/havoc.js"></script><script src="js/larder.js"></script><script src="js/icons.js"></script><script src="js/plans.js"></script><script src="js/roll.js"></script><script src="js/ward.js"></script><script src="js/wish.js"></script><script src="js/mirror.js"></script><script src="js/ring.js"></script>
+<script src="js/sources.js"></script><script src="js/yards.js"></script><script src="js/engines.js"></script><script src="js/havoc.js"></script><script src="js/larder.js"></script><script src="js/icons.js"></script><script src="js/plans.js"></script><script src="js/roll.js"></script><script src="js/ward.js"></script><script src="js/wish.js"></script><script src="js/court.js"></script><script src="js/mirror.js"></script><script src="js/ring.js"></script>
 <script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/labour.js"></script><script src="js/strike.js"></script>
-<script src="js/folk.js"></script><script src="js/beds.js"></script><script src="js/ranks.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
+<script src="js/folk.js"></script><script src="js/crowd.js"></script><script src="js/beds.js"></script><script src="js/ranks.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
 <script src="js/cast.js"></script><script src="js/net.js"></script><script src="js/music.js"></script><script src="js/bones.js"></script>
 <script src="js/den.js"></script>
 <script src="js/choosing.js"></script><script src="js/main.js"></script><script src="js/pit.js"></script><script src="js/guide.js"></script><script src="js/ui.js"></script>
