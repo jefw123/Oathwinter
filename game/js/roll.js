@@ -65,7 +65,7 @@ const Roll = (() => {
   const free = u => sworn(u) && !u.down && !u.ice && !u.cl && !(u.hurt > 0) && u.hp > u.max * .18 && !['revive', 'attack', 'crew', 'climb', 'push', 'douse', 'pull', 'bind'].includes(u.o.k);
   const foes = (S, p, r) => S.units.some(f => sworn(f) && !f.down && f.house !== S.me && M.hostile(S, S.me, f.house) && D(f, p) < r), going = (S, v) => S.units.filter(u => u.o.k === 'revive' && u.o.id === v.id && !u.down);
   function go(S, u, v) { const b = ['gather', 'build', 'craft'].includes(u.o.k) ? { ...u.o } : null; u.bed = false; u.berth = null; if (!M.order(S, u, { k: 'revive', id: v.id })) return false; u.back = b; return true; }
-  const best = (S, v, far) => ours(S).filter(u => u !== v && free(u) && D(u, v) < far).sort((a, b) => D(a, v) * (a.trait === 'mender' ? .5 : 1) - D(b, v) * (b.trait === 'mender' ? .5 : 1))[0];
+  const best = (S, v, far) => ours(S).filter(u => u !== v && free(u) && D(u, v) < far).sort((a, b) => D(a, v) * (Sim.klass(a) === 'healer' ? .5 : 1) - D(b, v) * (Sim.klass(b) === 'healer' ? .5 : 1))[0];
   function tick(S, dt) { if (!solo(S) || !S.e || M.ended(S)) return; const g = S.saga; if ((g.rollT = (g.rollT || 0) - dt) > 0) return; g.rollT = .5; call(S); if (g.rollD !== S.e.n) { g.rollD = S.e.n; for (const u of ours(S)) if (u.worn && Math.min(u.food, u.water, u.heat) > 40) u.worn = Math.max(0, u.worn - 1); } doorstep(S); rout(S); letters(S); sureties(S); hungry(S); pity(S, .5); g.fallen = ours(S).filter(v => v.down > 0).length;
     for (const v of ours(S)) { v.pinned = v.down > 0 && foes(S, v, 12) ? 1 : 0; if (v.down > 0 && !v.under && !v.ice) { if (v.down < (v.full || TIME) - 4 && !going(S, v).length && !foes(S, v, 9)) { const u = best(S, v, 26); if (u) go(S, u, v); } }
       // Word of it before they drop

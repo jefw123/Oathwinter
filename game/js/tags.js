@@ -29,6 +29,8 @@ const Tags = (() => {
     disc(g, x, y, R + 1.700, PLUM); disc(g, x, y, R - 1, able ? '#5b3a1c' : '#3f2a4b'); if (able) arc(g, x, y, R, 1, '#ffd047', 2.600); else { arc(g, x, y, R, 1, '#5d4869', 2); if (k > .01) arc(g, x, y, R, k, '#9886a5', 2); }
     const s = R * .066; g.save(); g.translate(x, y); if (A) { g.rotate(id === 'pick' || id === 'maul' ? .55 : .78); g.scale(s, s); g.fillStyle = A[2]; g.fill(A[0]); g.fillStyle = A[3]; g.fill(A[1]); } else { g.scale(s * .94, s * .94); g.fillStyle = '#f0c9a4'; g.fill(FIST[0]); g.lineWidth = 2; g.strokeStyle = able ? '#5b3a1c' : '#3f2a4b'; g.stroke(FIST[1]); g.fill(FIST[1]); } g.restore(); }
 
+  function calling(g, P2, u, x, y, r) { const c = Sim.CLASS[Sim.klass(u)]; disc(g, x, y, r + 1.8, PLUM); disc(g, x, y, r, c[2]); glyph(g, P2, c[1], x, y, r * .062, '#25142d'); }
+
   function paint(g, t, C) {
     const { P2, KIND, COL, calm, clock } = C, r = t.r, { x, y } = t, u = t.u[0], n = t.u.length, own = u.house === C.me, cap = !Sim.sworn(u), col = cap && own ? '#8d8474' : COL[u.house];
     if (!t.link && !t.hub) { g.fillStyle = t.sel ? '#ffd9a0' : PLUM; g.beginPath(); const a = Math.atan2(t.ty - y, t.tx - x), w = .42, q = r + 1.5; g.moveTo(t.tx, t.ty); g.lineTo(x + Math.cos(a - w) * q, y + Math.sin(a - w) * q); g.lineTo(x + Math.cos(a + w) * q, y + Math.sin(a + w) * q); g.closePath(); g.fill(); }
@@ -44,6 +46,8 @@ const Tags = (() => {
     else if (own) { const k = cap ? 'link' : job(u); if (k !== 'people' && !t.link) { const bx = x + r * .80, by = y + r * .74; disc(g, bx, by, 8.4, PLUM); disc(g, bx, by, 7, tint(k, KIND)); glyph(g, P2, k, bx, by, .40); } }
     else if (cap) { const bx = x + r * .80, by = y + r * .74; disc(g, bx, by, 8, PLUM); glyph(g, P2, 'link', bx, by, .42, '#d8cfc0'); }
     if (own) { let w = null, v = 28; for (const p of t.u) for (const k of ['food', 'water', 'heat']) if (p[k] < v) { v = p[k]; w = k; } if (w) { const bx = x - r * .86, by = y - r * .66 - (calm ? 0 : Math.abs(Math.sin(clock * 4)) * 2.5); disc(g, bx, by, 9.2, PLUM); disc(g, bx, by, 7.6, KIND[w]); glyph(g, P2, w, bx, by, .42); } }
+    // what they're best at
+    if (n === 1 && !cap && (own || r > 15)) calling(g, P2, u, x + r * .84, y - r * .70, own ? 7.4 : 6.2);
     // what they'd fight with (on the outer side when faces are joined up), in a ring that fills as their ability comes back and glows gold once it's ready
     if (own && !cap && n === 1 && !(charge && charge.id === u.id)) { const wait = Math.max(0, (u.ready || 0) - C.S.t), able = !wait && !Sim.needs(u); weapon(g, u, x + (t.link && t.ox > 1 ? .84 : -.84) * r, y + r * .76, able, able ? 1 : 1 - wait / Sim.TRAITS[u.trait][4], calm ? .8 : .72 + .28 * Math.sin(clock * 3 + u.look)); }
     if (t.name) { g.font = '800 13px "Alegreya Sans",sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = PLUM; g.strokeText(t.name, x, y + r + 17); g.fillStyle = t.sel ? '#ffd9a0' : '#fff'; g.fillText(t.name, x, y + r + 17); }
@@ -105,5 +109,5 @@ const Tags = (() => {
   const open = ids => { fan = { ids: new Set(ids), t: was, k: 0 }; }, fold = () => { fan = null; }, stay = () => { if (fan) fan.t = was; };
   // Where someone's words should start: above their portrait.
   const top = u => { const b = bursts.find(b => b.u === u); if (b) return b.y - b.R - 62 < 130 ? b.y + b.R + 64 : b.y - b.R - 62; if (charge && charge.id === u.id && charge.y) return charge.y - charge.R - 34; if (alpha < .1) return 0; const t = shown.find(t => !t.hub && !t.card && t.u.includes(u)); return t ? t.y - t.r - 6 : 0; };
-  return { weapon, tone: t => (POWER[t] || [0, '#ffd47a'])[1], draw, press, release, get held() { return charge; }, get busy() { return !!charge || bursts.length > 0; }, hit, open, fold, stay, top, reset() { Faces.reset(); Ranks.reset(); moved.clear(); groups.clear(); shown = []; fan = null; charge = null; bursts = []; order.clear(); }, get fan() { return fan; }, get shown() { return shown; }, get alpha() { return alpha; }, job };
+  return { weapon, calling, tone: t => (POWER[t] || [0, '#ffd47a'])[1], draw, press, release, get held() { return charge; }, get busy() { return !!charge || bursts.length > 0; }, hit, open, fold, stay, top, reset() { Faces.reset(); Ranks.reset(); moved.clear(); groups.clear(); shown = []; fan = null; charge = null; bursts = []; order.clear(); }, get fan() { return fan; }, get shown() { return shown; }, get alpha() { return alpha; }, job };
 })();

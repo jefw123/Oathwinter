@@ -33,7 +33,7 @@ const Ward = (() => {
 
   /* ---- Hurts that last ---- */
   // Got to in time. That isn't always the end of it
-  M.saved = (S, t, by) => { if (['fight', 'beast', 'blood'].includes(t.why) && !t.ill) { const H = S.house[S.me], neat = by && (by.trait === 'mender' || (by.gear && by.gear.c) === 'satchel'); if (Math.random() < (neat ? .10 : H.works.healer >= 1 ? .18 : .36)) t.sore = S.t + rnd(50, 170); } t.why = null; t.slain = null; if (by) { const n = S.saga.saves = (S.saga.saves || 0) + 1; void n; } };
+  M.saved = (S, t, by) => { if (['fight', 'beast', 'blood'].includes(t.why) && !t.ill) { const H = S.house[S.me], neat = by && (Sim.klass(by) === 'healer' || (by.gear && by.gear.c) === 'satchel'); if (Math.random() < (neat ? .10 : H.works.healer >= 1 ? .18 : .36)) t.sore = S.t + rnd(50, 170); } t.why = null; t.slain = null; if (by) { const n = S.saga.saves = (S.saga.saves || 0) + 1; void n; } };
   const cosy = (S, u) => K.at(u) === u.house || S.camps.some(c => D(c, u) < 5.2);
   function hurts(S, dt) { for (const u of R.ours(S)) { if (u.down) continue;
       if (!u.ill && u.heat < 26 && S.e.n > 2 && !(u.well > S.e.n) && Math.random() < dt * .0022 * (u.trait === 'iceblood' ? .3 : 1) * (S.saga.pine > S.e.n ? .3 : 1)) { u.ill = { s: .16, t: S.t, d: S.e.n }; M.say(S, `${first(u)} has been cold too long, and has started to cough`, u, 'alert'); }
@@ -45,7 +45,7 @@ const Ward = (() => {
   const poorly = u => !u.down && (u.ill || u.frost && u.frostAt || u.hp < u.max * .45);
   function nurse(S, u, dt, go) { const v = get(S, u.o.id); if (!v || v.house !== u.house) { u.o = { k: 'idle' }; u.gx = u.x; u.gz = u.z; return; } if (v.down) { M.order(S, u, { k: 'revive', id: v.id }); return; } if (!v.ill && !(v.frost && v.frostAt) && v.hp > v.max * .85) { M.say(S, `${first(v)} doesn\u2019t need looking after any more`, v, 'good'); u.o = { k: 'idle' }; u.gx = u.x; u.gz = u.z; u.gl = u.l; return; } if (needs(u) < 18) { u.o = { k: 'rest' }; return; }
     if (['gather', 'build', 'craft', 'hunt'].includes(v.o.k)) M.order(S, v, { k: 'rest' }); if (!go(S, u, v.x, v.z, 1.25, dt, v.l)) return; u.at = Math.atan2(v.z - u.z, v.x - u.x); v.hp = Math.min(v.max, v.hp + .55 * dt); u.tend = (u.tend || 0) + dt; if (u.tend > 9) { u.tend = 0; M.bond(S, u, v, 1.4); M.trust(S, v, .5); M.xp(S, u, 1.2); } }
-  const carers = (S, v) => R.ours(S).filter(u => u !== v && !u.down && !u.ill && !u.ice && !(u.hurt > 0) && !['nurse', 'revive', 'attack', 'leave', 'after'].includes(u.o.k)).sort((a, b) => (b.trait === 'mender' ? 60 : 0) + M.bond(S, b, v) - (a.trait === 'mender' ? 60 : 0) - M.bond(S, a, v));
+  const carers = (S, v) => R.ours(S).filter(u => u !== v && !u.down && !u.ill && !u.ice && !(u.hurt > 0) && !['nurse', 'revive', 'attack', 'leave', 'after'].includes(u.o.k)).sort((a, b) => (Sim.klass(b) === 'healer' ? 60 : 0) + M.bond(S, b, v) - (Sim.klass(a) === 'healer' ? 60 : 0) - M.bond(S, a, v));
   function sit(S, id, by) { const v = get(S, id), u = by ? get(S, by) : v && carers(S, v)[0]; if (!v || !u) return false; u.bed = false; u.berth = null; if (['gather', 'build', 'craft', 'hunt', 'idle', 'move'].includes(v.o.k)) M.order(S, v, { k: 'rest' }); u.o = { k: 'nurse', id: v.id }; u.back = null; return u; }
 
   /* ---- Every second ---- */

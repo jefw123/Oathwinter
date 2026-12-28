@@ -84,7 +84,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 @keyframes post{0%{transform:scale(.6) rotate(-14deg)}60%{transform:scale(1.22) rotate(8deg)}100%{transform:none}}
 #letter i{position:absolute;top:1px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--gold);color:#25142d;font:800 12px/17px "Alegreya Sans",sans-serif;text-align:center;display:none}#letter.many i{display:block}
 @keyframes bob{50%{transform:translateY(3px)}}
-#log{display:grid;gap:4px;justify-items:start;transition:opacity .2s}
+#log{display:grid;gap:4px;justify-items:start;transition:opacity .2s}#log .who{padding:4px 10px 4px 4px;gap:8px}#log .who canvas{width:42px;height:38px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 2px #0000,0 0 0 2px var(--h,#ffd9a0)}#log .who canvas:last-child{margin-right:-4px}#log .who .gst{filter:grayscale(.9) brightness(.8)}
 .charging #log{opacity:.12}
 #log button{min-height:0;text-align:left;padding:6px 12px 6px 8px;font-size:15px;line-height:1.22;background:#25142df0;border-radius:12px;max-width:420px;display:flex;gap:7px;align-items:flex-start;animation:come .22s ease-out}
 #log svg{width:16px;height:16px;margin-top:1px;color:var(--gold)}
@@ -99,7 +99,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #pop .tip{padding:7px 9px 8px;display:grid;gap:3px;line-height:1.3;font-size:15px}
 #pop .tip b{font:800 23px/1.05 "Grenze Gotisch",Georgia,serif}
 </style>
-<main id="field"><canvas id="gl"></canvas><canvas id="map" aria-label="The valley. Tap ground to move the people you have picked."></canvas><div id="frost"></div></main>
+<main id="field"><canvas id="gl"></canvas><canvas id="map" aria-label="The valley. Tap ground to move the people you have picked."></canvas><div id="frost"></div><div id="cast" hidden></div></main>
 
 <style>
 #deck{background:var(--plum);padding:0 0 calc(4px + var(--sb));width:100%;max-width:780px;margin:0 auto;border-radius:18px 18px 0 0;box-shadow:0 -4px 22px #25142d59;pointer-events:auto}
@@ -134,6 +134,18 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 .card i{display:block;height:4px;border-radius:2px;background:#170b1d;margin:3px 3px 0;overflow:hidden}
 .card i::before{content:"";display:block;height:100%;width:var(--v);background:var(--c)}
 .card svg{position:absolute;right:3px;top:3px;width:17px;height:17px;color:var(--gold)}
+#cast{position:absolute;inset:0;touch-action:none}#cast[hidden]{display:none}
+.cp{position:absolute;transform:translateX(-50%);width:max-content;display:grid;justify-items:center;gap:1px;text-align:center;padding:5px 12px 7px;border-radius:13px;background:#1b0f22d1;pointer-events:none;animation:cpin .4s .18s both}@keyframes cpin{from{opacity:0;transform:translate(-50%,10px)}}
+.cp small{display:flex;align-items:center;gap:4px;font-size:13.5px;font-weight:700;color:var(--soft);line-height:1.05}.cp small svg{width:14px;height:14px}.cp.sp small{color:var(--gold)}
+.cp b{font:800 23px/1 "Grenze Gotisch",Georgia,serif;color:#fff}.cp.ab b{font-size:20px}.cp .kl{font-size:14px;white-space:normal;justify-content:center}
+#app.cast #mid,#app.cast #deck,#app.cast #trouble,#app.cast #bout{opacity:0;pointer-events:none}
+@media (max-height:500px){.cp{padding:3px 10px 5px}.cp b{font-size:20px}.cp.ab b{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.cp{animation:none}}
+.kl{display:inline-flex;align-items:center;gap:5px;color:var(--k);font-weight:800;font-family:"Alegreya Sans",sans-serif;font-size:15px;line-height:1;white-space:nowrap}.kl svg{width:16px;height:16px;position:static;color:var(--k)}
+#who strong .kl{margin-left:9px;vertical-align:1px}
+.kl.dot{position:absolute;left:3px;top:2px;width:20px;height:20px;border-radius:50%;background:var(--k);justify-content:center;box-shadow:0 0 0 2px var(--plum)}.kl.dot svg,.card .kl.dot svg{position:static;width:14px;height:14px;color:#25142d}
+.card span.kl.dot,.eqW span.kl.dot,.dyF span.kl.dot{display:flex;overflow:visible;max-width:none}.dyF button{position:relative}
+.klC{display:grid;grid-template-columns:42px 1fr;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--k) 17%,var(--plum3))}.klC svg{width:36px;height:36px;color:var(--k)}.klC b{font-size:19px;color:var(--k);line-height:1.1}.klC p{margin:1px 0 0;line-height:1.25}
 .card.many{overflow:visible;position:sticky;right:-8px;z-index:1;flex:none;width:62px;box-shadow:0 0 0 3px var(--plum)}
 .card u{position:absolute;left:2px;top:2px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#25142d;font-weight:800;font-size:15px;line-height:20px;text-decoration:none;padding:0 5px}
 .card.dot::after{content:"";position:absolute;top:-1px;right:1px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
@@ -218,6 +230,7 @@ em.up{background:var(--gold)!important}.eqS em.up{width:13px;height:13px;top:5px
 #nightfall p{font:700 27px/1.1 "Grenze Gotisch",Georgia,serif;color:#e9dccb;margin:0}
 .dyT{display:grid;gap:8px}.dyT>div{display:flex;gap:10px;align-items:flex-start}.dyT p{margin:0;font-size:16.5px;line-height:1.36}.dyT .i{flex:none;width:19px;height:19px;margin-top:2px;opacity:.75}.dyT .t-bad .i,.dyT .t-alert .i{color:#ff9a80;opacity:1}.dyT .t-good .i{color:var(--gold);opacity:1}
 .dyS{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.dyS span{display:flex;align-items:center;gap:7px;background:var(--plum2);border-radius:12px;padding:8px 10px;font-weight:700;font-size:18px}.dyS b{display:grid}.dyS .i{width:20px;height:20px}.dyS i{font-style:normal;font-weight:500;font-size:14.5px;color:var(--soft);margin-left:auto}.dyS i.no{color:#ff9a80}
+.dyT canvas,.dyG canvas,.fiS canvas{width:46px;height:42px;border-radius:10px;flex:none;box-shadow:0 0 0 2px var(--h,#ffd9a0)}.dyT canvas:last-child{margin-left:auto}.gst{filter:grayscale(.9) brightness(.8)}.dyG{display:flex;flex-wrap:wrap;gap:9px;align-items:flex-start}.dyG canvas{width:58px;height:53px}.dyG p{flex:1 1 180px}.fiS.who{display:flex;gap:11px;align-items:center}.fiS.who>div{flex:1;min-width:0}.fiS canvas{width:62px;height:57px}
 .dyH{display:flex;gap:13px;align-items:flex-start;border-top:1.5px solid #ffffff22;padding:14px 2px 4px}.dyH .i{flex:none;width:30px;height:30px;color:var(--gold);margin-top:3px}.dyH p{margin:0;font:600 24px/1.18 "Grenze Gotisch",Georgia,serif}.dyH .also{font:500 16.5px/1.36 inherit;font-family:inherit;margin-top:8px;color:var(--soft)}
 .dyD .pri{min-height:54px;font-size:18px}.dyD .dyQ,.dyL{text-align:center;justify-content:center;background:none!important;box-shadow:none!important;color:var(--soft);min-height:44px}.dyW,.dyQ{margin:0;color:var(--soft);font-size:16.5px}
 .dyF{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.dyF button{padding:4px 2px 6px;display:grid;justify-items:center;gap:1px;min-width:0;border-radius:11px}.dyF canvas{width:100%;max-width:58px;aspect-ratio:48/43;border-radius:8px}.dyF span{font-size:13.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:clip}.dyF small{font-size:13.5px;font-weight:600;margin:0;color:var(--soft)}.dyF .h1{color:#ffc58a}.dyF .h2{color:#ff9a80}
@@ -510,7 +523,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <script src="js/sources.js"></script><script src="js/yards.js"></script><script src="js/engines.js"></script><script src="js/havoc.js"></script><script src="js/larder.js"></script><script src="js/icons.js"></script><script src="js/plans.js"></script><script src="js/roll.js"></script><script src="js/ward.js"></script><script src="js/wish.js"></script><script src="js/mirror.js"></script><script src="js/ring.js"></script>
 <script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/labour.js"></script><script src="js/strike.js"></script>
 <script src="js/folk.js"></script><script src="js/beds.js"></script><script src="js/ranks.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
-<script src="js/net.js"></script><script src="js/music.js"></script><script src="js/bones.js"></script>
+<script src="js/cast.js"></script><script src="js/net.js"></script><script src="js/music.js"></script><script src="js/bones.js"></script>
 <script src="js/den.js"></script>
 <script src="js/choosing.js"></script><script src="js/main.js"></script><script src="js/pit.js"></script><script src="js/guide.js"></script><script src="js/ui.js"></script>
 </body>
