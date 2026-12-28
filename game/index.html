@@ -113,9 +113,13 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #who em{font-style:normal;margin-left:auto;font-weight:800;color:var(--gold);white-space:nowrap}
 #who em.b{background:var(--plum2);color:var(--text);border-radius:17px;padding:8px 14px;box-shadow:var(--lift)}
 #cAble{flex:none;max-width:44%;background:var(--mine);position:relative;overflow:hidden;font-weight:800;font-size:15px;line-height:1.08;display:flex;align-items:center;gap:6px;padding:0 12px 0 9px;border-radius:12px;box-shadow:var(--lift)}
-#cAble i{position:absolute;inset:0 auto 0 0;width:var(--v,0%);background:#0006}
-#cAble>:not(i){position:relative}
-#cmd{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 6px 5px}
+#cAble .pc{position:relative;flex:none;width:42px;height:42px}.gift{display:block;width:100%;height:100%;border-radius:50%;background:var(--gifts) 0 0/600% 300%}#cAble .cd{position:absolute;inset:1px;border-radius:50%;background:conic-gradient(#170b1dcc var(--v,0%),transparent 0)}#cAble.rdy{box-shadow:0 0 0 2px var(--gold),0 0 14px #ffc85a66}#cAble:disabled{opacity:1;background:var(--plum2)}#cAble:disabled span{color:var(--soft)}
+.gfB{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:start;background:var(--plum2);border-radius:16px;padding:11px 12px}.gfB .gift{width:76px;height:76px}.gfB b{font-size:19px;color:var(--gold)}.gfB p{margin:1px 0 0;line-height:1.27}.gfB p b{font-size:inherit;color:inherit}
+.lvB{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center}.lvB>b{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:800 27px/1 "Alegreya Sans",sans-serif;background:var(--gold);color:#25142d}.lvB strong{font-size:19px}.lvB strong small{font-size:15px;color:var(--soft);font-weight:600}.lvB .bar{margin:4px 0 3px}.lvB p{margin:0;font-size:15px;color:var(--soft);line-height:1.2}
+.lsn{display:grid;gap:7px;background:var(--plum2);border-radius:16px;padding:10px;box-shadow:inset 0 0 0 2px var(--gold)}.lsn h4{margin:0 2px;font-size:18px;color:var(--gold)}.lsn button,.lsd div{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;text-align:left}.lsn button{padding:10px 12px;border-radius:12px;background:var(--plum3);min-height:58px}.lsn svg,.lsd svg{width:28px;height:28px;color:var(--k)}.lsn b{display:block;font-size:18px;line-height:1.1}.lsn small{font-size:15px;color:var(--soft)}.lsd{display:grid;gap:6px}.lsd svg{width:22px;height:22px;justify-self:center}.lsd b{color:var(--k)}
+.card .lv{position:absolute;right:2px;top:28px;min-width:18px;height:18px;border-radius:9px;background:var(--plum);color:var(--gold);font-weight:800;font-size:14px;line-height:18px;text-decoration:none;padding:0 3px}.card.due::after,.eqW .due::after{content:"";position:absolute;top:-1px;right:1px;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--plum)}.eqW button{position:relative}.land.people #storeys{margin-left:66px}.land .card .lv{top:14px;right:1px;min-width:14px;height:14px;line-height:14px;font-size:12px}.land .card>svg,.land .card b svg{width:13px;height:13px;top:1px;right:2px}
+.one #who{min-width:0}.one #who span{min-width:0;flex:1}.one #who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.one #who strong{white-space:nowrap}.one #who strong .kl{font-size:0;margin-left:6px;vertical-align:-2px}.one #who .kl svg{width:18px;height:18px}.one #cAble{align-self:center;min-height:50px;max-width:46%;padding:3px 12px 3px 5px}.one #who em.b{padding:8px 11px}
+#cmd{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0}
 #cmd button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:14px;font-weight:700;min-height:44px;padding:3px 1px;line-height:1.02;box-shadow:var(--lift)}
 #cmd button svg{width:18px;height:18px;color:var(--gold)}
 #cmd button[hidden]{display:none}#cmd.six #c-work{grid-column:span 2}#cmd.war{grid-template-columns:repeat(4,1fr)}#cmd.many.war{grid-template-columns:repeat(5,1fr)}#cmd.many #c-fight{grid-column:auto}
@@ -152,10 +156,11 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 .card.dn canvas{opacity:.35}
 .card em{position:absolute;inset:12px 0 auto;font:800 17px "Alegreya Sans",sans-serif;color:var(--bad)}
 #tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:3px 5px 0}
-#tabs button{background:none;display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;font-weight:700;line-height:1.05;min-height:50px;padding:0;color:var(--soft);position:relative}
-#tabs button svg{width:22px;height:22px}
-#tabs button[aria-pressed=true]{color:#25142d;background:var(--gold)}
-#tabs button.dot::after{content:"";position:absolute;top:3px;left:calc(50% + 10px);width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--plum)}
+#tabs>button{background:none;display:grid;justify-items:center;align-content:center;gap:2px;font-size:14px;font-weight:700;line-height:1.05;min-height:50px;padding:0;color:var(--soft);position:relative}
+#tabs>button svg{width:22px;height:22px}
+.picked #tabs{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:66px minmax(0,1fr);gap:5px;align-items:stretch}.picked #tabs>button:not(#t-people){display:none}#cmd[hidden]{display:none}
+#tabs>button[aria-pressed=true]{color:#25142d;background:var(--gold)}
+#tabs>button.dot::after{content:"";position:absolute;top:3px;left:calc(50% + 10px);width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--plum)}
 /* Up on Olympus the valley's controls step aside */
 #sky{padding:12px 14px 10px;display:grid;gap:10px}
 #sky p{display:flex;align-items:baseline;gap:10px;color:var(--soft);font-size:15px;line-height:1.2}
@@ -291,7 +296,7 @@ em.up{background:var(--gold)!important}.eqS em.up{width:13px;height:13px;top:5px
 .renown div{display:grid;grid-template-columns:64px 1fr 34px;gap:9px;align-items:center;font-weight:800;line-height:1}
 .renown div>i{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--h) var(--w),var(--ink) 0)}
 .renown span:last-child{text-align:right;font-variant-numeric:lining-nums tabular-nums}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;text-align:center}.stats svg{width:17px;height:17px;color:var(--k);display:block;margin:0 auto 1px}.stats em{font-style:normal;color:#9be0a4;font-weight:800;margin-left:3px}
 .stats div{background:var(--plum2);border-radius:10px;padding:7px 2px;font-size:14px;line-height:1.1;color:var(--soft)}
 .stats b{display:block;font-size:22px;color:var(--text)}
 .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -487,15 +492,15 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .land .card span{font-size:12.5px;line-height:1}
 .land .card i{height:2px;margin:1.5px 4px 0}
 .land .card.many{position:sticky;right:auto;bottom:0;order:8;width:58px;background:#3a3633}.land .card u{min-width:17px;height:17px;line-height:17px;font-size:13px}
-.land #tabs{position:absolute;right:var(--r);bottom:max(4px,var(--sb));width:340px;background:#25142df0;border-radius:14px;padding:3px}
-.land #tabs button{min-height:44px;font-size:14px;border-radius:11px}.land #tabs button svg{width:19px;height:19px}
-.land #cmd{position:absolute;right:var(--r);bottom:calc(max(4px,var(--sb)) + 55px);width:326px;gap:4px;padding:0}
+.land #tabs{position:absolute;right:var(--r);bottom:max(4px,var(--sb));width:var(--tw);background:#25142df0;border-radius:14px;padding:3px}
+.land #tabs>button{min-height:44px;font-size:14px;border-radius:11px}.land #tabs>button svg{width:19px;height:19px}
+.land{--tw:340px}.land.picked{--tw:404px}.land.picked:not(.one){--tw:372px}@media(max-width:780px){.land{--tw:318px}.land.picked{--tw:352px}}
 .land #cmd button{min-height:44px;font-size:14px;flex-direction:column;gap:1px;background:#382042f5}
 .land #cmd button.on{background:var(--snow)}
-.land:not(.people) #bar{left:calc(var(--l) + 2px)}.land #bar{position:absolute;left:calc(var(--l) + 68px);right:calc(var(--r) + 298px);bottom:max(4px,var(--sb));padding:0;gap:5px}
+.land:not(.people) #bar{left:calc(var(--l) + 2px)}.land #bar{position:absolute;left:calc(var(--l) + 68px);right:calc(var(--r) + var(--tw) + 6px);bottom:max(4px,var(--sb));padding:0;gap:5px}
 .land #who{min-height:48px;max-height:48px;overflow:hidden;background:#25142df0;border-radius:14px;padding:2px 8px;font-size:14px;gap:8px}
 .land #who .ic{width:32px;height:32px}.land #who strong{font-size:16px}.land #who small{font-size:14px}.land #who em.b{padding:7px 12px}
-.land #cAble{max-width:46%;font-size:14px;border-radius:14px}
+.land #cAble{max-width:none;font-size:14px;border-radius:14px;padding:0 10px 0 4px;min-height:48px;background:#2f4fbd}.land #cAble:disabled{background:#25142df0}.land.one #who{min-width:0;flex:1 1 0}.land.one #who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .land #sky{position:absolute;left:50%;bottom:max(6px,var(--sb));transform:translateX(-50%);width:min(560px,96%);background:#25142df2;border-radius:18px;padding:8px 10px;grid-template-columns:1fr auto;align-items:center;gap:6px 12px}
 .land #sky p{grid-column:1/3}.land #sky b{font-size:22px}.land #gods canvas{width:40px;height:32px;object-fit:cover}.land #gods button{padding:2px 1px 5px}
 .land #sky .pri{min-height:48px;font-size:16px;padding:0 14px}
@@ -519,7 +524,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 <script>/* Which valley to build. The last one, if a winter is being played there; otherwise somewhere new */
 var OATH_LAND = (function () { if (window.__land != null) return +window.__land; var roll = function () { var n; do n = 1001 + Math.floor(Math.random() * 240); while ([1001, 1007, 1041, 1107, 1152].indexOf(n) >= 0); return n; }, h = /land=(\d+)/.exec(location.hash); try { var k = localStorage.getItem('oathwinter-land'), go = localStorage.getItem('oathwinter-go'), old = null; try { old = localStorage.getItem('oathwinter-saga-1') || (window.OathApp && OathApp.load ? OathApp.load() : null); } catch (e) {} if (k == null || k === '') k = old ? 0 : roll(); else if (k === '0' && !old && !go) k = roll(); localStorage.setItem('oathwinter-land', k); return +k; } catch (e) { return h ? +h[1] : roll(); } })();</script>
 <script src="lib/three.min.js"></script>
-<script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script>
+<script src="js/land.js"></script><script src="js/keep.js"></script><script src="js/gear.js"></script><script src="js/path.js"></script><script src="js/growth.js"></script>
 <script src="js/sim.js"></script><script src="js/fireside.js"></script><script src="js/story.js"></script><script src="js/shades.js"></script><script src="js/hearts.js"></script><script src="js/rivals.js"></script><script src="js/treason.js"></script><script src="js/siege.js"></script><script src="js/tactics.js"></script><script src="js/scars.js"></script><script src="js/gods.js"></script><script src="js/hold.js"></script><script src="js/wild.js"></script><script src="js/quarry.js"></script><script src="js/ruin.js"></script><script src="js/works.js"></script><script src="js/daybook.js"></script><script src="js/phys.js"></script>
 <script src="js/pace.js"></script><script src="js/view.js"></script><script src="js/shadow.js"></script><script src="js/post.js"></script><script src="js/snow.js"></script><script src="js/world.js"></script><script src="js/flora.js"></script><script src="js/castle.js"></script><script src="js/places.js"></script>
 <script src="js/arms.js"></script>
