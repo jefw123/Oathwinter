@@ -1,0 +1,72 @@
+/* What the household does between dark and dawn, and how the castle fills up as the winter goes on.
+   Supper first, together, in the great hall if there is one and round the yard fire if there isn't. Then a couple of hours of their own: talk, dice, a walk, a bout in the yard, the fire, a prayer. Then bed, a few at a time.
+   Half of the soldiers walk the wall with torches while the rest sleep. Nothing here changes what's in the stores. a and b are measured the way keep.js measures the lower ward. */
+const Evening = (() => {
+  const L = typeof Land !== 'undefined' ? Land : require('./land.js'), K = typeof Keep !== 'undefined' ? Keep : require('./keep.js'), TAU = Math.PI * 2;
+  const SUP = 80, PIT = [.2, 27.9], hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  // How big the place has become. w: what it takes
+  const SIZE = [{ n: 'A bare keep', w: 0 }, { n: 'A small hold', w: 12, t: 'Lamps go up, and somebody stacks the barrels straight' }, { n: 'A busy hold', w: 20, t: 'A stall opens in the yard, and there are lanterns strung across it' }, { n: 'A great hold', w: 29, t: 'Shields on the walls, tables in the yard, and more lanterns' }, { n: 'A seat of lords', w: 40, t: 'Banners on every wall, and a statue in the yard' }];
+  const worth = (S, C) => { const b = C.built; return b ? C.P.length + b.hall * 3 + b.kitchen * 2 + b.stable * 2 + b.up + (S.e ? S.e.n : 1) * .5 : 0; };
+  function grow(S, C, quiet) { const b = C.built; if (!b) return 0; const w = worth(S, C); let s = b.st || 0; const was = s; while (s < 4 && w >= SIZE[s + 1].w) s++; b.st = s; return !quiet && s > was ? s : 0; }
+
+  /* ---- Where people go ---- */
+  const maps = {};
+  function map(P) { if (maps[P.h]) return maps[P.h]; const at = (a, b, la, lb, l = 0) => { const p = P.w(a, b, l), q = P.w(la, lb, l); return { x: p.x, z: p.z, l, at: Math.atan2(q.z - p.z, q.x - p.x) }; }, m = {};
+    m.hall = []; for (const k of [0, 1, -1]) for (const s of [1, -1]) for (const [a, b] of [[-1.9, 34], [4, 40.2], [4, 34], [-1.9, 40.2]]) m.hall.push({ ...at(a + k * 1.08, b + s * .92, a + k * 1.08, b, .05), by: P.w(a + k * 1.08, b + s * 1.5) });
+    m.high = [2, 1, 3, 0, 4].map(i => ({ ...at(-7.24, 34.7 + i * 1.2, -6, 34.7 + i * 1.2, .12), by: P.w(-5, i < 2 ? 33.2 : 41) }));
+    m.pit = []; for (const t of LOGS) for (const d of [-.20, .20]) { const c = Math.cos(t + d), s = Math.sin(t + d); m.pit.push({ ...at(PIT[0] + c * 1.95, PIT[1] + s * 1.95, ...PIT), by: P.w(PIT[0] + c * 2.6, PIT[1] + s * 2.6) }); }
+    m.round = []; for (let i = 0; i < 12; i++) { const t = i / 12 * TAU + .2; m.round.push(at(PIT[0] + Math.cos(t) * 2.9, PIT[1] + Math.sin(t) * 2.9, ...PIT)); }
+    m.hearth = [[1.4, 35.7], [.2, 38.6], [2.7, 38.6], [-.2, 35.7], [3, 35.7], [1.4, 38.7]].map(q => at(...q, 1.4, 37.1, .05)); m.stove = at(12.75, 36.3, 13.8, 36.3); m.pot = at(PIT[0] - .2, PIT[1] - 1.25, ...PIT); m.hallpot = at(1.4, 35.9, 1.4, 37.1, .05);
+    const pair = (a, b, r, l = 0) => { const c = Math.cos(r) * .48, s = Math.sin(r) * .48; return [at(a - c, b - s, a, b, l), at(a + c, b + s, a, b, l)]; };
+    m.yard = [[-2.6, 17.4, .3], [2.6, 19.2, 1.2], [-5.4, 21.6, 0], [4.7, 23.4, .8], [-2.3, 24.2, 1.6], [7.4, 27.7, .2], [2.3, 15.6, .6], [-6.6, 28.2, 1.3], [4.6, 30.6, 0], [-3.2, 30.9, .2]].map(q => pair(...q)); m.in = [[7.4, 36, 1.4], [-3.9, 36, .2], [8.4, 39.7, .9], [-3.8, 38.7, 1.2], [6.2, 38.1, .1], [1, 33.5, 0]].map(q => pair(...q, .05));
+    m.dice = [[4, 34, 0], [-1.9, 40.2, 1], [4, 40.2, 0], [-1.9, 34, -1]].map(([a, b, k]) => [-1, 1].map(s => ({ ...at(a + k * 1.08, b + s * .92, a + k * 1.08, b, .05), by: P.w(a + k * 1.08, b + s * 1.5) }))); m.ring = [pair(5.8, 23.4, .4), pair(-5.4, 19.4, 1.2)]; m.pray = [at(.75, 20.6, 0, 22.4), at(-.75, 20.6, 0, 22.4)]; m.men = [at(5.0, 20.1, 5.6, 19.4), at(6.1, 22.0, 6.6, 21.2)]; m.shop = [at(-4.9, 15.55, -4.9, 18), at(4.5, 15.75, 4.5, 18)]; m.song = at(-1.4, 37.1, -5, 37.1, .05); m.privy = P.w(6.2, 16.7);
+    const N = P.nodes; m.wall = N.filter(n => n.room === 'walk' && P.N[n.id][1] > 12).map(n => ({ x: n.x, z: n.z, l: n.l, a: Math.atan2(P.N[n.id][1] - 28, P.N[n.id][0]) })).sort((a, b) => a.a - b.a); m.mid = P.w(0, 28); m.lap = [[0, 16], [-3.6, 20], [-3.4, 26], [.8, 30.6], [3.6, 26], [3.4, 20]].map(q => P.w(...q));
+    return maps[P.h] = m; }
+  const LOGS = [.05, 1.1, 2.05, 3.1, 5.2]; // the logs round the yard fire, by angle. The gap is where the cook stands
+
+  /* ---- Tonight ---- */
+  let told = { t: -1 };
+  function tonight(S, C, R) { // worked out twice a second, not for every person
+    if (told.S === S && Math.abs(S.t - told.t) < .5) return told; const n = S.e.n, P = C.P.filter(p => p.hp > 0), war = P.filter(p => R[p.r].war), b = C.built, T = { S, t: S.t, n, hall: b.hall, kitchen: b.kitchen, seat: {}, job: {}, bed: {} };
+    const H = S.house.boreas, dead = (S.dead || []).some(u => u.house === 'boreas' && S.t - u.dead < 260); T.grim = dead || H.food < 6; T.storm = S.wx.kind === 'blizzard'; war.forEach((p, i) => { T.job[p.id] = war.length === 1 ? 'one' : (i + n) % 2 ? 'late' : 'early'; });
+    const rest = P.filter(p => !R[p.r].war).sort((x, y) => (R[x.r].r - R[y.r].r) || (+x.id.slice(2) - +y.id.slice(2))), cook = rest.find(p => p.r === 'picker') || rest.find(p => R[p.r].r === 0) || rest[0]; if (cook) T.job[cook.id] = 'cook'; if (b.hall && b.kitchen && rest.length > 6) { const s = rest.find(p => p !== cook && R[p.r].r === 0); if (s) T.job[s.id] = 'serve'; }
+    let hi = 0, lo = 0; for (const p of [...rest].reverse().concat(war)) { const j = T.job[p.id]; if (j === 'cook' || j === 'early' || j === 'serve') continue; T.seat[p.id] = b.hall && R[p.r].r === 2 && hi < 5 ? ['high', hi++] : [b.hall ? 'hall' : 'pit', lo++]; }
+    for (const p of P) T.bed[p.id] = [126, 140, 152][R[p.r].r] + hash(+p.id.slice(2), n) * 54; T.free = P.filter(p => T.job[p.id] !== 'early').sort((x, y) => hash(+x.id.slice(2), n * 3.1) - hash(+y.id.slice(2), n * 3.1)).map(p => p.id); return told = T; }
+
+  // One person, one step. False: nothing for them to do, so they go to bed. walk is court.js's own
+  function turn(S, p, dt, C, R, walk_, DAY) {
+    const e = S.e, w = e.tc - DAY; if (!C.built) return false; const P = K.plan(p.house), inside = K.at(p) === p.house, walk = (S, p, x, z, stop, dt, l) => walk_(S, p, x, z, stop, dt, l, inside ? 0 : 1); if (w < 0 && (!inside || R[p.r].r === 0)) return false; const m = map(P), T = tonight(S, C, R), i = +p.id.slice(2), h = hash(i, T.n), job = T.job[p.id]; p.ex = null;
+    const go = (q0, act, o = {}) => { const q = act === 'warm' || o.near ? { ...q0, x: q0.x + Math.cos(i * 2.4) * .42, z: q0.z + Math.sin(i * 2.4) * .42 } : q0; if (walk(S, p, q.x, q.z, o.stop || .45, dt, q.l || 0)) { p.act = act; if (q.at != null) p.at = q.at; p.ex = o.ex || null; if (q.l > 0 && q.l < 1) p.in = 1; return true; } p.act = o.way || ''; if (o.ex && o.way) p.ex = o.ex; return true; };
+    const sit = (q, act, ex) => { if (walk(S, p, q.by.x, q.by.z, .7, dt, q.l > 1 ? q.l : 0)) { p.act = act; p.at = q.at; p.in = 1; p.ex = ex || null; p.from = [p.x, p.z, p.l]; p.sat = 1; p.x = q.x; p.z = q.z; p.l = q.l; } else p.act = ''; return true; };
+    const stand = () => { if (T.storm) return false; const W = m.wall; if (!W.length) return false; if (p.wp == null || !W[p.wp]) p.wp = Math.floor(hash(i, 5) * W.length); const q = W[p.wp], out = Math.atan2(q.z - m.mid.z, q.x - m.mid.x); if (walk(S, p, q.x, q.z, .4, dt, q.l)) { p.act = 'watch'; p.at = out + Math.sin(S.t * .35 + i) * .5; p.wt = (p.wt || 0) + dt; if (p.wt > 5 + h * 4) { p.wt = 0; p.wp = (p.wp + (i % 2 ? 1 : W.length - 1)) % W.length; } } else p.act = 'round'; p.ex = p.r === 'archer' ? null : 'torch'; return true; };
+    if (T.storm && !T.hall) return false;
+    if (job === 'early' && w < 122 || job === 'late' && w > 126 || job === 'one' && w > 66 && w < 168) { if (stand()) return true; } if (job === 'early') { if (w > 150) return false; const q = T.hall ? m.hall[(i * 5) % 24] : m.pit[i % m.pit.length]; return sit(q, 'eat', 'bowl'); } if (job === 'late' && w > 112) return stand();
+    if (job === 'cook') { const q = T.kitchen ? m.stove : T.hall ? m.hallpot : m.pot; if (w < 66 || w > 196) return go(q, 'stir'); if (w < 92) return sit(T.hall ? m.hall[23] : m.pit[m.pit.length - 1], 'eat', 'bowl'); }
+    if (job === 'serve' && w < 74) { p.leg = p.leg || 0; const q = p.leg % 2 ? m.hall[(p.leg * 5) % 24].by : m.stove; if (walk(S, p, q.x, q.z, .8, dt, 0)) { p.wt = (p.wt || 0) + dt; p.act = p.leg % 2 ? 'give' : 'stir'; if (p.wt > 1.8) { p.wt = 0; p.leg++; } } else p.act = p.leg % 2 ? 'carry' : ''; if (p.leg % 2) p.ex = 'tray'; return true; }
+    const st = T.seat[p.id]; if (st && w < SUP + (h - .5) * 18) { const Q = m[st[0]], q = Q[st[1]]; if (!q) return st[0] === 'pit' ? go(m.round[(st[1] - Q.length) % 12], 'warm') : go(m.hearth[st[1] % 6], 'warm'); const say = hash(i, Math.floor(S.t / 7)) ; return sit(q, say < .5 ? 'eat' : say < .72 ? 'sup' : say < .88 ? 'sitalk' : 'sit', say < .5 ? 'bowl' : say < .72 ? 'cup' : null); }
+    if (w > T.bed[p.id]) { const up = 152 + hash(i, T.n + 9) * 34; if (hash(i, T.n * 2 + 1) < .16 && w > up && w < up + 26 && !T.storm) return go({ ...m.privy, at: null }, 'stand', { stop: .8, ex: 'torch', way: 'round' }); return false; }
+    /* their own time: a new pairing and a new place every forty seconds or so */
+    const slot = Math.floor((w - 60) / 40), F = T.free, k = F.indexOf(p.id); if (k < 0) return false; const mate = F[k ^ 1], z = k & 1, pr = k >> 1; if (!mate || w > T.bed[mate]) return w > 105 ? false : go((T.hall ? m.hearth : m.round)[(k * 5 + slot) % (T.hall ? 6 : 12)], 'warm');
+    const r = hash(pr * 3.3 + slot * 7.7, T.n), turn_ = (Math.floor(S.t / 4.4) + z) % 2, talk = turn_ ? 'gab' : 'hark'; let kind = T.storm ? r < .5 ? 'in' : 'dice' : T.grim ? r < .4 ? 'fire' : r < .6 ? 'pray' : 'yard' : r < .16 ? 'fire' : r < .36 ? 'dice' : r < .54 ? 'walk' : r < .64 ? 'ring' : r < .72 ? 'pray' : r < .86 ? 'in' : 'yard'; if (!T.hall && (kind === 'dice' || kind === 'in')) kind = r < .7 ? 'pitside' : 'yard'; const n = pr + slot * 3;
+    if (kind === 'pray' && pr > 0 && !(p.r === 'priest')) kind = 'yard'; if (kind === 'ring' && pr % 5 > 1) kind = T.hall ? 'in' : 'yard';
+    if (kind === 'fire') return go((T.hall && n % 2 ? m.hearth : m.round)[(n * 2 + z) % (T.hall && n % 2 ? 6 : 12)], turn_ ? 'warm' : 'gab', { near: 1 });
+    if (kind === 'pitside') return sit(m.pit[(n * 2 + z) % m.pit.length], turn_ ? 'sitalk' : 'sup', turn_ ? null : 'cup');
+    if (kind === 'dice') return sit(m.dice[pr % 4][z], turn_ ? 'sitalk' : 'sup', turn_ ? null : 'cup');
+    if (kind === 'ring') { const q = m.ring[pr % 5][z]; return go(q, 'spar'); }
+    if (kind === 'pray') return go(m.pray[z], 'pray');
+    if (kind === 'walk') { const W = m.lap; if (p.wp == null || p.ws !== slot) { p.ws = slot; p.wp = (pr * 2) % W.length; } const q = W[p.wp % W.length], o = z ? .8 : -.1; if (walk(S, p, q.x + o, q.z + o * .6, .7, dt, 0)) p.wp++; p.act = z ? 'round' : ''; p.ex = z ? 'torch' : null; return true; }
+    return go((kind === 'in' ? m.in : m.yard)[(pr + slot) % (kind === 'in' ? m.in : m.yard).length][z], talk); }
+  /* By day, for whoever has nothing to do: soldiers at the straw men or crossing swords, everybody else in twos about the yard. Half of the soldiers stay by the gate */
+  function idle(S, p, dt, C, R, walk) {
+    if (!C.built) return false; const m = map(K.plan(p.house)), i = +p.id.slice(2), F = C.P.filter(q => !!R[q.r].war === !!R[p.r].war && q.hp > 0 && (R[q.r].war || R[q.r].r === 2)), k = F.indexOf(p); if (k < 0) return false; const mate = F[k ^ 1], z = k & 1, pr = k >> 1, slot = Math.floor(S.t / 38), r = hash(pr * 5.1 + slot * 3.7, 4), go = (q, act) => { if (walk(S, p, q.x, q.z, .45, dt, q.l || 0)) { p.act = act; p.at = q.at; } else p.act = ''; return true; };
+    if (R[p.r].war) { if (r > .62) return false; const q = mate && r < .34 && pr < 2 ? m.ring[pr][z] : pr < 2 ? m.men[(k + slot) % 2] : null; return q ? go(q, 'spar') : false; }
+    if (p.r === 'priest' && r < .3) return go(m.pray[0], 'pray'); if (!mate) return go(m.yard[(slot + i) % m.yard.length][0], 'stand'); return go(m.yard[(pr * 3 + slot) % m.yard.length][z], (Math.floor(S.t / 4.4) + z) % 2 ? 'gab' : 'hark'); }
+  /* People who come because the place is worth coming to. They eat here and sleep by the fire, and bring their own share, so they cost nothing and count for nothing */
+  const COME = [{ id: 'gu901', r: 'pedlar', st: 2 }, { id: 'gu902', r: 'pedlar', st: 3, two: 1 }, { id: 'gu903', r: 'minstrel', st: 3 }];
+  function guests(S, C, dt, walk_, DAY, alarm) { const b = C.built, st = b && b.st || 0, P = K.plan('boreas'); C.G = C.G || []; for (const g of COME) if (st >= g.st && !C.G.some(q => q.id === g.id)) { const q = P.w(0, 15); C.G.push({ id: g.id, r: g.r, house: 'boreas', name: g.r, x: q.x, z: q.z, l: 0, hp: 40, max: 40, look: +g.id.slice(4), act: '', vx: 0, vz: 0, nav: null, o: { k: 'idle' }, born: 'boreas', st: 'sworn', trait: '', might: 4, swift: 4, grit: 5, craft: 5, gear: {}, b: {}, food: 80, water: 80, heat: 100, down: 0, hurt: 0, n: 0 }); } if (!C.G.length) return; const m = map(P), w = S.e.tc - DAY, walk = (p, q, act, stop = .4) => { if (walk_(S, p, q.x, q.z, stop, dt, q.l || 0)) { p.act = act; if (q.at != null) p.at = q.at; } else p.act = ''; };
+    C.G.forEach((p, i) => { if (p.sat) { p.sat = 0; [p.x, p.z, p.l] = p.from; } p.ex = null; if (alarm) return walk(p, m.hearth[i], 'stand'); const storm = S.wx.kind === 'blizzard', sit = (q, act, ex) => { if (walk_(S, p, q.by.x, q.by.z, .7, dt, 0)) { p.act = act; p.at = q.at; p.ex = ex; p.from = [p.x, p.z, p.l]; p.sat = 1; p.x = q.x; p.z = q.z; p.l = q.l; } else p.act = ''; };
+      if (p.r === 'minstrel') { if (w > 130) return walk(p, m.hearth[4], 'sleep'); if (w > 4) return b.hall ? walk(p, m.song, Math.floor(S.t / 9) % 3 ? 'sing' : 'gab') : walk(p, m.round[3], 'sing'); return walk(p, storm ? m.hearth[4] : m.yard[Math.floor(S.t / 60) % m.yard.length][0], 'gab'); }
+      if (w > 120) return walk(p, m.hearth[i], 'sleep'); if (w > 4) return b.hall ? sit(m.hall[21 + i], Math.floor(S.t / 8) % 2 ? 'eat' : 'sitalk', Math.floor(S.t / 8) % 2 ? 'bowl' : null) : walk(p, m.round[8 + i], 'warm'); if (storm) return walk(p, m.hearth[i], 'warm'); walk(p, m.shop[i], Math.floor(S.t / 11 + i) % 2 ? 'sell' : 'stand', .3); }); }
+  return { idle, guests, SIZE, SUP, PIT, LOGS, worth, grow, turn, map, tonight, hash };
+})();
+if (typeof module !== 'undefined') module.exports = Evening;
