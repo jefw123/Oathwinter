@@ -30,10 +30,17 @@ const Path = (() => {
   // One finished cost sheet for each set of strongholds to avoid, rebuilt when a tree falls.
   const sheets = new Map(); let felled = 0;
   function blend() { const k = foe ? foe.reduce((a, f, i) => a + (f ? 1 << i : 0), 0) : 0; let q = sheets.get(k); if (!q || q.n !== felled) { q = q ? q.a : new Float32Array(N * N); for (let c = 0; c < N * N; c++) q[c] = base[c] + (soft[c] ? .55 : 0) + (wall[c] >= 0 && k >> wall[c] & 1 ? 2.2 : 0); q = { a: q, n: felled }; sheets.set(k, q); } return q.a; }
+  /* Worn ways. Everybody who walks over snow packs it down a little, packed snow is easier going, and so the next person goes the same way: before long there are paths. New snow and wind fill them in again.
+     S.worn holds them, square by square, so they're saved with the game. ez: how much easier each square has become. pack: the same, for the picture of the snow */
+  const ez = new Float32Array(N * N).fill(1), pack = new Uint8Array(N * N); let wornOf = null, wornAt = 0, fresh_ = 0;
+  const setW = (c, v) => { ez[c] = 1 - .40 * v; const q = v * 255 | 0; if (pack[c] !== q) { pack[c] = q; fresh_++; } };
+  function wearing(S) { if (wornOf !== S.worn || !S.worn) { ez.fill(1); pack.fill(0); fresh_++; wornOf = S.worn || (S.worn = {}); for (const c in wornOf) setW(+c, wornOf[c]); wornAt = S.t; } const dt = S.t - wornAt; if (dt >= 0 && dt < 3) return; wornAt = S.t; if (dt < 0) return; const f = Math.min(dt, 60) * (.00035 + (S.wx ? S.wx.fall : 0) * .0022 + Math.max(0, (S.e ? S.e.wind : 0) - 7) * .0004), W = wornOf; for (const c in W) { const v = W[c] - f; if (v < .02) { delete W[c]; setW(+c, 0); } else { W[c] = Math.round(v * 1e4) / 1e4; setW(+c, v); } } }
+  function tread(S, x, z, m) { if (!ready || S.worn !== wornOf || !wornOf) return; const c = id(x, z), W = wornOf, add = (c, k) => { if (shut[c] || c < 0 || c >= N * N) return; const v = W[c] || 0, n = Math.min(1, v + (1 - v) * k); W[c] = n; setW(c, n); }; add(c, m * .09); const fx = x + O - Math.floor(x + O) - .5, fz = z + O - Math.floor(z + O) - .5; add(c + (fx > 0 ? 1 : -1), m * .09 * Math.abs(fx)); add(c + (fz > 0 ? N : -N), m * .09 * Math.abs(fz)); }
+  const worn = (x, z) => ready ? pack[id(x, z)] / 255 : 0;
   // Is the straight line open, and what does it cost? Trees are tested exactly, ground by the square. Returns -1 when shut.
   function line(ax, az, bx, bz, pad = BODY) {
     const dx = bx - ax, dz = bz - az, d = hyp(dx, dz); if (d < .01) return 0; const n = Math.ceil(d / .5), st = d / n; let sum = 0;
-    for (let i = 1; i <= n; i++) { const t = (i - .5) / n, x = ax + dx * t, z = az + dz * t, c = id(x, z); if (shut[c] >= 150) return -1; sum += (base[c] + (foe && wall[c] >= 0 && foe[wall[c]] ? 2.2 : 0)) * st; }
+    for (let i = 1; i <= n; i++) { const t = (i - .5) / n, x = ax + dx * t, z = az + dz * t, c = id(x, z); if (shut[c] >= 150) return -1; sum += (base[c] + (foe && wall[c] >= 0 && foe[wall[c]] ? 2.2 : 0)) * ez[c] * st; }
     const ux = dx / d, uz = dz / d, x0 = Math.min(ax, bx) - 3 + 200 >> 2, x1 = Math.max(ax, bx) + 3 + 200 >> 2, z0 = Math.min(az, bz) - 3 + 200 >> 2, z1 = Math.max(az, bz) + 3 + 200 >> 2;
     for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const q = blocks.get(i * 1000 + j); if (q) for (const b of q) { const rx = b.x - ax, rz = b.z - az, f = Math.min(d, Math.max(0, rx * ux + rz * uz)), g = hyp(rx - ux * f, rz - uz * f) - b.r - pad; if (g < 0 && f > .05 && (f < d - .05 || g < -.3)) return -1; if (g < .5) sum += .3; } }
     return sum;
@@ -57,10 +64,10 @@ const Path = (() => {
   const pop = () => { const r = hc[0], f = hf[--hn], c = hc[hn]; let i = 0; for (;;) { let k = 2 * i + 1; if (k >= hn) break; if (k + 1 < hn && hf[k + 1] < hf[k]) k++; if (hf[k] >= f) break; hf[i] = hf[k]; hc[i] = hc[k]; i = k; } hf[i] = f; hc[i] = c; return r; };
   const STEP = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
   function search(s, t) {
-    if (++turn > 4e9) { mark.fill(0); done.fill(0); turn = 1; } hn = 0; const ti = t % N, tj = t / N | 0, est = c => { const a = Math.abs(c % N - ti), b = Math.abs((c / N | 0) - tj); return (Math.max(a, b) + .4142 * Math.min(a, b)) * 1.18; };
+    if (++turn > 4e9) { mark.fill(0); done.fill(0); turn = 1; } hn = 0; const ti = t % N, tj = t / N | 0, est = c => { const a = Math.abs(c % N - ti), b = Math.abs((c / N | 0) - tj); return (Math.max(a, b) + .4142 * Math.min(a, b)) * 1.02; };
     const field = blend(); g[s] = 0; mark[s] = turn; from[s] = -1; push(s, est(s)); let best = s, bh = est(s);
-    while (hn) { const c = pop(), e = est(c); if (done[c] === turn) continue; done[c] = turn; if (e < bh) { bh = e; best = c; } if (c === t) { best = c; break; } const i = c % N, j = c / N | 0, here = field[c];
-      for (const [a, b, w] of STEP) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= N || q >= N) continue; const n = q * N + p; if (done[n] === turn || shut[n] || w > 1 && (shut[j * N + p] || shut[q * N + i])) continue; const k = g[c] + w * (field[n] + here) * .5; if (mark[n] === turn && g[n] <= k) continue; mark[n] = turn; g[n] = k; from[n] = c; push(n, k + est(n)); } }
+    while (hn) { const c = pop(), e = est(c); if (done[c] === turn) continue; done[c] = turn; if (e < bh) { bh = e; best = c; } if (c === t) { best = c; break; } const i = c % N, j = c / N | 0, here = field[c] * ez[c];
+      for (const [a, b, w] of STEP) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= N || q >= N) continue; const n = q * N + p; if (done[n] === turn || shut[n] || w > 1 && (shut[j * N + p] || shut[q * N + i])) continue; const k = g[c] + w * (field[n] * ez[n] + here) * .5; if (mark[n] === turn && g[n] <= k) continue; mark[n] = turn; g[n] = k; from[n] = c; push(n, k + est(n)); } }
     const out = []; for (let c = best; c >= 0; c = from[c]) out.push(c); return out.reverse();
   }
   // A full route as points to walk through. `lane` sets a person a little to one side, so a group walks abreast.
@@ -74,22 +81,22 @@ const Path = (() => {
   const ways = new WeakMap(); let budget = 2, bt = -1;
   // The next point for this walker to head for. Routes are kept until the goal moves, the walker strays or time passes.
   function next(S, u, x, z, foes) {
-    if (!ready) survey(); if (S.t !== bt) { if (S.t < bt || bt < 0) seen && sync(S); if (Math.floor(S.t) !== Math.floor(bt)) sync(S); bt = S.t; budget = 2; }
+    if (!ready) survey(); if (S.t !== bt) { if (S.t < bt || bt < 0) seen && sync(S); if (Math.floor(S.t) !== Math.floor(bt)) sync(S); wearing(S); bt = S.t; budget = 2; }
     const far = hyp(x - u.x, z - u.z), stuckIn = shut[id(u.x, u.z)] >= 150; let w = ways.get(u); foe = foes; if (far < 1.2 && line(u.x, u.z, x, z, .33) >= 0) return { x, z, near: 1 };
     const moved = w ? hyp(x - w.gx, z - w.gz) : 1e9;
     if (w && (moved > Math.max(.4, Math.min(5, far * .12)) || Math.abs(u.x - w.px) + Math.abs(u.z - w.pz) > 4)) w = null;
     if (!w || S.t > w.look) { // open ground all the way: just go
       if (far < 26 && !stuckIn && line(u.x, u.z, x, z) >= 0 && line(u.x, u.z, x, z) < far * 1.35 + .8) { ways.set(u, { gx: x, gz: z, px: u.x, pz: u.z, pts: [{ x, z }], i: 0, look: S.t + .5 + Math.random() * .3, t: S.t, near: 1e9, nt: S.t }); return { x, z, near: 1 }; }
-      if (!w) { if (budget <= 0 && !(w = null)) { const o = ways.get(u); return o && moved < 14 && o.pts[o.i] ? o.pts[o.i] : { x: u.x + (x - u.x) / far * .8, z: u.z + (z - u.z) / far * .8 }; } budget -= far > 40 ? 2 : 1; const lane = far > 14 ? ((u.look || 0) * 7 % 5 - 2) * .62 : 0; w = { gx: x, gz: z, pts: plan(u.x, u.z, x, z, lane), i: 0, look: S.t + .4, t: S.t, near: 1e9, nt: S.t }; ways.set(u, w); }
+      if (!w) { if (budget <= 0 && !(w = null)) { const o = ways.get(u); return o && moved < 14 && o.pts[o.i] ? o.pts[o.i] : { x: u.x + (x - u.x) / far * .8, z: u.z + (z - u.z) / far * .8 }; } budget -= far > 40 ? 2 : 1; const lane = far > 14 ? ((u.look || 0) * 7 % 5 - 2) * .40 : 0; w = { gx: x, gz: z, pts: plan(u.x, u.z, x, z, lane), i: 0, look: S.t + .4, t: S.t, near: 1e9, nt: S.t }; ways.set(u, w); }
       else { w.look = S.t + .35 + Math.random() * .2; for (let k = Math.min(w.pts.length - 1, w.i + 2); k > w.i; k--) { const p = w.pts[k], d = hyp(p.x - u.x, p.z - u.z), c = d < 30 ? line(u.x, u.z, p.x, p.z) : -1; if (c >= 0 && c < d * 1.6 + 1) { w.i = k; w.near = 1e9; w.nt = S.t; break; } } } }
     w.px = u.x; w.pz = u.z; let p = w.pts[w.i], d = hyp(p.x - u.x, p.z - u.z);
     while (w.i < w.pts.length - 1) { const q = w.pts[w.i + 1], past = (u.x - p.x) * (q.x - p.x) + (u.z - p.z) * (q.z - p.z) > 0; if (d < .55 || past && d < 1.6) { w.i++; p = q; d = hyp(p.x - u.x, p.z - u.z); w.near = 1e9; w.nt = S.t; } else break; }
     if (d < w.near - .5) { w.near = d; w.nt = S.t; } else if (S.t - w.nt > 2.5) { ways.delete(u); } // no closer for a while: think again from here
-    const last = w.i === w.pts.length - 1; if (!last && d < 1.5) { const q = w.pts[w.i + 1], e = hyp(q.x - p.x, q.z - p.z) || 1, k = Math.min(e, 1.5 - d); const m = { x: p.x + (q.x - p.x) / e * k, z: p.z + (q.z - p.z) / e * k }; if (line(u.x, u.z, m.x, m.z) >= 0) return m; } // round the corner early
+    const last = w.i === w.pts.length - 1, R = 1.5 + Math.min(1.5, Math.hypot(u.vx || 0, u.vz || 0) * .5); if (!last && d < R) { const q = w.pts[w.i + 1], e = hyp(q.x - p.x, q.z - p.z) || 1, k = Math.min(e, R - d); const m = { x: p.x + (q.x - p.x) / e * k, z: p.z + (q.z - p.z) / e * k }; if (line(u.x, u.z, m.x, m.z) >= 0) return m; } // round the corner early
     return { x: p.x, z: p.z, near: last ? 1 : 0 };
   }
   // Can a person stand here: clear of every trunk and rock, on ground they can walk to?
   function fits(x, z) { if (!ready) survey(); flood(); const c = id(x, z); if (shut[c] >= 150) return false; for (let i = x - 2 + 200 >> 2; i <= x + 2 + 200 >> 2; i++) for (let j = z - 2 + 200 >> 2; j <= z + 2 + 200 >> 2; j++) for (const b of blocks.get(i * 1000 + j) || []) if (hyp(b.x - x, b.z - z) < b.r + .36) return false; return true; }
-  return { __grid: () => { if (!ready) survey(); return shut; }, fits, next, plan: (S, ax, az, bx, bz, lane, foes) => { if (!ready) survey(); sync(S); foe = foes; return plan(ax, az, bx, bz, lane); }, line: (ax, az, bx, bz) => { if (!ready) survey(); foe = null; return line(ax, az, bx, bz); }, open: (x, z) => { if (!ready) survey(); return open(x, z); }, free: (x, z) => { if (!ready) survey(); const c = free(x, z); return c < 0 ? { x, z } : { x: mid(c % N), z: mid(c / N | 0) }; }, survey: () => ready || survey(), get plans() { return plans; }, way: u => ways.get(u), N, shut, base, soft };
+  return { __grid: () => { if (!ready) survey(); return shut; }, fits, next, tread, worn, pack, get packed() { return fresh_; }, plan: (S, ax, az, bx, bz, lane, foes) => { if (!ready) survey(); sync(S); foe = foes; return plan(ax, az, bx, bz, lane); }, line: (ax, az, bx, bz) => { if (!ready) survey(); foe = null; return line(ax, az, bx, bz); }, open: (x, z) => { if (!ready) survey(); return open(x, z); }, free: (x, z) => { if (!ready) survey(); const c = free(x, z); return c < 0 ? { x, z } : { x: mid(c % N), z: mid(c / N | 0) }; }, survey: () => ready || survey(), get plans() { return plans; }, way: u => ways.get(u), N, shut, base, soft };
 })();
 if (typeof module !== 'undefined') module.exports = Path;

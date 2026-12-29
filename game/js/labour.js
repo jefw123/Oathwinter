@@ -5,7 +5,7 @@ const Labour = (() => {
   // a curve through three points, there at 0, 1/2 and 1
   const bow = (a, b, c, k) => a.map((v, i) => v * (1 - k) * (1 - 2 * k) + b[i] * 4 * k * (1 - k) + c[i] * k * (2 * k - 1));
   const on = {}; // what the rest of the game does about it: chip, brow, grab, snap, miss, tie, slice, tug, bite, land
-  const once = (s, k, f) => { if (!(s.done || (s.done = new Set())).has(k)) { s.done.add(k); f(); } };
+  let mute = 0; const once = (s, k, f) => { if (mute) return; if (!(s.done || (s.done = new Set())).has(k)) { s.done.add(k); f(); } };
 
   /* ---- Felling ---- The axe comes round level, from behind the right shoulder, and bites into the side of the trunk. A wrench to free it, and round again. Every few strokes they stop for breath. */
   const READY = { T: [-.12, .92, .36], d: [.10, .06, .99], f: [1, -.1, 0] }, BACK = { T: [-.40, 1.20, -.08], d: [-.50, .56, -.66], f: [-.72, -.60, .05] }, ROUND = { T: [-.40, 1.00, .28], d: [-.90, .12, .42], f: [.42, -.12, .90] }, BITE = { T: [-.15, .87, .50], d: [.08, -.08, .99], f: [1, -.12, -.1] };
@@ -19,7 +19,7 @@ const Labour = (() => {
     if (t < .60) { const k = smooth(0, .56, t); a = { T: bow(READY.T, [-.36, .98, .16], BACK.T, k), d: bow(READY.d, [-.55, .30, .55], BACK.d, k), f: V(READY.f, BACK.f, k), y: lerp(.02, -.78, k), l: lerp(.16, .02, k), h: lerp(.05, .02, k), x: 0 }; }
     else if (t < .84) { const k = ((t - .60) / .24) ** 1.65; a = { T: bow(BACK.T, ROUND.T, BITE.T, k), d: bow(BACK.d, ROUND.d, BITE.d, k), f: k < .5 ? V(BACK.f, ROUND.f, k * 2) : V(ROUND.f, BITE.f, k * 2 - 1), y: lerp(-.78, .34, k), l: lerp(.02, .30, k), h: lerp(.02, .10, k), x: k }; }
     else { const q = t - .84, jar = Math.exp(-q * 16) * Math.sin(q * 74) * .016, w = smooth(.20, .34, q), r = smooth(.32, .74, q), rock = Math.sin(clamp((q - .18) / .22, 0, 1) * Math.PI * 2) * .10; a = { T: V([BITE.T[0] + jar, BITE.T[1] + jar, BITE.T[2]], READY.T, r), d: V([BITE.d[0], BITE.d[1] + rock, BITE.d[2]], READY.d, r), f: V(BITE.f, READY.f, r), y: lerp(.34, .02, r) - w * (1 - r) * .10, l: lerp(.30, .16, r), h: lerp(.10, .05, r), x: 1 - r }; once(s, 'bite', () => on.bite?.(u, n, Q, s)); }
-    J.T1 = [a.T[0], a.T[1] + low * a.x, a.T[2]]; J.up = a.d; J.fw = a.f; J.w1 = 1; { const h = on.trunk?.(u, n); if (h) { J.fwd = clamp(Math.sqrt((h.x - s.x) ** 2 + (h.z - s.z) ** 2) - (h.g || .1) - .87, -.25, .32); J.turn = Math.atan2(h.x - s.x, h.z - s.z); } } J.pole = [-1, -.45, -.35]; J.yaw = a.y; J.lean = a.l - .34; J.drop = a.h; J.hy = -a.y * .8; J.hx = .10; J.beat = Math.exp(-(((t - .86) / .13) ** 2)); return J; }
+    J.T1 = [a.T[0], a.T[1] + low * a.x, a.T[2]]; J.up = a.d; J.fw = a.f; J.w1 = 1; { const h = mute ? null : on.trunk?.(u, n); if (h) { J.fwd = clamp(Math.sqrt((h.x - s.x) ** 2 + (h.z - s.z) ** 2) - (h.g || .1) - .87, -.25, .32); J.turn = Math.atan2(h.x - s.x, h.z - s.z); } } J.pole = [-1, -.45, -.35]; J.yaw = a.y; J.lean = a.l - .34; J.drop = a.h; J.hy = -a.y * .8; J.hx = .10; J.beat = Math.exp(-(((t - .86) / .13) ** 2)); return J; }
 
   /* ---- Small game ---- Down low, closer, closer, and then all at once. Sometimes there's a hare in it. */
   function snatch(u, s, S, dt, n) {
@@ -44,5 +44,7 @@ const Labour = (() => {
   // What this person's hands are busy with now, if it's any of these
   function at(u, s, S, dt, still) { let J = null; if (still && !u.down && !(u.hurt > 0) && !u.mv && u.st) { const o = u.o; if (S.t - (u.butch ?? -9) < .4) J = gut(u, s, S, dt); else if (o.k === 'gather' && S.t - u.work < .4) { const n = S.nodes[o.node], Q = n && Land.SRC[n.look]; if (Q) J = Q.tree ? fell(u, s, S, dt, n, Q) : n.look === 'hares' || n.look === 'grouse' ? snatch(u, s, S, dt, n) : Q.act === 'fish' && u.perch ? angle(u, s, S, dt) : null; } }
     if (!J && s.job) { if (s.lured) on.loose?.(s.lured); s.lured = null; s.jt = null; s.stage = null; s.beat = null; s.done = null; } s.job = J ? J.kind : null; if (J) { s.stage = J.stage || null; if (J.beat != null) { s.beat = J.beat; s.beatT = performance.now() / 1000; } } return J; }
-  return { at, on };
+  // Just the movement, for toil.js to teach the household: nothing is chipped, and nobody is there
+  function bare(k, t) { mute = 1; const s = { job: 'fell', jt: t, jn: 1, wipe: 0, done: new Set() }; try { return fell({ look: 0, st: 'sworn' }, s, null, 0, null, null); } finally { mute = 0; } }
+  return { at, on, bare };
 })();
