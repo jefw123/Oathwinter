@@ -258,7 +258,7 @@ const Sim = (() => {
   function strike(S, u, t, dt) {
     if (on(S, u, 'cow') && cower(S, u, dt)) return;
     const d = D(u, t), b = Math.atan2(t.z - u.z, t.x - u.x), h = K.at(u), kt = K.at(t), wall = h && !near2(h, u, t) || !h && kt && barred(S, kt), w = gearOf(u, 'w');
-    if (isBow(u) && d > 2.6 && !bears(S, u) && !fights(S, u)) { const hunter = u.trait === 'hunter', range = (hunter ? 28 : 20) * Math.max(.55, S.e.see) * (h === u.house && done(S, h, 'gallery') ? 1.33 : 1); if (d > range || wall && !(u.l > 2.2)) { go(S, u, t.x, t.z, 1, dt, t.l, 1); return; } u.at = b; u.aim = S.t; if (u.cd <= 0) { u.cd = (hunter ? 2.3 : 3.2) / (gearOf(u, 'c').quick || 1); if (on(S, u, 'volley')) u.cd = .32; u.swing = .35; loose(S, u, t); } return; }
+    if (isBow(u) && d > 2.6 && !bears(S, u) && !fights(S, u)) { const hunter = u.trait === 'hunter', range = (hunter ? 28 : 20) * Math.max(.55, S.e.see) * (h === u.house && done(S, h, 'gallery') ? 1.33 : 1); if (d > range || wall && !(u.l > 2.2)) { go(S, u, t.x, t.z, 1, dt, t.l, 1); return; } u.at = b; if (S.t - (u.aim ?? -9) > 1.2 && u.cd < .55 && !on(S, u, 'volley')) { u.cd = .55; u.cm = 2.6; } /* the first one has to be drawn as well */ u.aim = S.t; if (u.cd <= 0) { u.cd = (hunter ? 2.3 : 3.2) / (gearOf(u, 'c').quick || 1); if (on(S, u, 'volley')) u.cd = .32; u.cm = u.cd; u.swing = .35; loose(S, u, t); } return; }
     const reach = 1.7 + (w.reach || 0), rage = on(S, u, 'wrath'), flatFloor = !h && !kt; war(S, u, t, d);
     if (flatFloor && d > 2.5 && d < (rage ? 6 : 4.8) && !bears(S, u) && u.hp > u.max * .3 && S.t > (u.leapt || 0) && Math.random() < dt * (rage ? 3 : 1.1) * (.4 + stat(u, 'swift') * .1)) { u.leapt = S.t + (rage ? 4 : 11); return begin(S, u, t, 'leap'); }
     if (d > reach || wall) { go(S, u, t.x, t.z, reach - .5, dt, t.l, 1); return; } u.at = b;
@@ -379,7 +379,7 @@ const Sim = (() => {
   function fly(S, dt) {
     const wx = Math.cos(S.wx.dir) * S.e.wind, wz = Math.sin(S.wx.dir) * S.e.wind;
     for (const a of S.arrows) {
-      a.t += dt; if (a.stuck) continue; if (a.dud && a.t > .9) { a.stuck = 1; a.t = 99; continue; } const by = get(S, a.by) || { id: a.by, house: a.h, might: a.m, x: a.x, z: a.z, name: 'The watchtower', ghost: 1 }, steps = 6, h = dt / steps;
+      a.t += dt; if (a.stuck) continue; if (a.dud && a.t > (a.end || .9)) { a.stuck = 1; a.t = 99; continue; } const by = get(S, a.by) || { id: a.by, house: a.h, might: a.m, x: a.x, z: a.z, name: 'The watchtower', ghost: 1 }, steps = 6, h = dt / steps;
       for (let i = 0; i < steps && !a.stuck; i++) {
         const rx = a.vx - wx, ry = a.vy, rz = a.vz - wz, v = hyp(rx, ry, rz) * (a.sp ? DRAG * .4 : DRAG); a.vx -= rx * v * h; a.vy -= (ry * v + 9.81) * h; a.vz -= rz * v * h; a.x += a.vx * h; a.y += a.vy * h; a.z += a.vz * h;
         const g = L.y(a.x, a.z); if (a.y < g) { a.y = g; a.stuck = 1; break; } if (S.solid && a.t > .04 && S.solid(a, h)) { a.stuck = 1; break; }
