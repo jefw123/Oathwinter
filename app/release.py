@@ -18,5 +18,5 @@ for r,_,fs in os.walk(out):
 shell=int(re.search(r'SHELL = (\d+)',open(os.path.join(here,'src/game/oathwinter/Updater.java')).read()).group(1)); files=dict(sorted(files.items())); changed=[k for k in files if old.get('files',{}).get(k)!=files[k]]
 if not changed and old.get('files',{}).keys()==files.keys(): sys.exit('nothing has changed')
 git('add','-A'); git('commit','-q','-m',f'Version {old["v"]+1}: {notes}'); at=git('rev-parse','HEAD')
-json.dump({'v':old['v']+1,'notes':notes,'at':at,'shell':shell,'needs':old['needs'],'files':files},open(keep,'w'),indent=1); git('add','update.json'); git('commit','-q','-m',f'Release version {old["v"]+1}')
+json.dump({**old,'v':old['v']+1,'notes':notes,'at':at,'shell':shell,'needs':old['needs'],'files':files},open(keep,'w'),indent=1); git('add','update.json'); git('commit','-q','-m',f'Release version {old["v"]+1}')
 print('version',old['v']+1,'|',len(changed),'files changed,',round(sum(os.path.getsize(os.path.join(out,k)) for k in changed)/1e6,2),'MB')

@@ -1,0 +1,1 @@
+{ "name": "oathwinter", "productName": "Oathwinter", "version": "1.0.0", "description": "Oathwinter for Mac: play it, and work on it", "main": "main.js", "private": true, "license": "UNLICENSED", "dependencies": { "ws": "^8.18.0" } }

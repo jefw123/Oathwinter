@@ -1,0 +1,31 @@
+# Working on Oathwinter
+
+A slow 3D strategy saga: five people lead a house through twenty nights in a snowbound valley. It runs as an Android app, a Mac app and a page on a PC, all from the same files in `game/`. There is no build step for the game: edit a file in `game/` and it is the game.
+
+## The one rule about copies
+GitHub holds the shared copy. Work happens on a Mac, and in a Claude chat started from a phone, sometimes on the same day. So:
+1. **Before changing anything**, run `node app/mac/project.js latest`.
+2. **When stopping**, run `node app/mac/project.js save "what you did"`. That puts the work on GitHub. Nobody's phone gets it.
+3. **Only when the person asks for it to go to the phone**, run `node app/mac/project.js release "what changed, in one or two plain sentences"`. Every phone and Mac gets it the next time the game opens, and the sentence is shown in the game.
+
+If node isn't installed, the Mac app can stand in for it: `ELECTRON_RUN_AS_NODE=1 ~/Applications/Oathwinter.app/Contents/MacOS/Oathwinter app/mac/project.js latest`.
+
+Never edit `update.json` by hand: `release` writes it, with a fingerprint for every file. Never rewrite history on `main`, because the apps fetch files from the commit that `update.json` names. This repository is public: no keys, passwords or personal details, and the Android signing key is never in here.
+
+## Trying it
+With the Mac app playing from this folder, saving a file reloads the running game and carries on with the same winter. A script that doesn't parse is refused, and the window's title says which line. View has the phone's screen, upright and sideways, with touch. **The phone is the main version: check every change upright (412 x 915) and sideways (915 x 412).** The Mac is much faster than a phone, so keep an eye on anything that costs time in every frame.
+
+`node app/mac/project.js check` reads every script and makes sure every named file is there.
+
+## What is where
+- `game/index.html`: the page, its styles and the order the scripts load in. Scripts are plain files that share top-level `const` names, such as `Sim`, `Saga`, `Folk`, `UI`. No modules, no bundler.
+- Rules, which also run in plain Node without a page: `sim.js` (people, needs, work, fighting), `saga.js` (events and talk), `court.js` (the household), `charter.js`, `evening.js`, `path.js`, `land.js`, `pace.js`.
+- Pictures: `view.js`, `folk.js` and `body.js` (the five), `crowd.js` and `toil.js` (the household and its movements), `faces.js`, `castle.js` and `keep.js`, `snow.js`, `world.js`.
+- Everything else: `ui.js`, `tags.js` (portraits in the world), `main.js` (the loop, saves, orders), `music.js`, `net.js` (two players).
+- `window.OathApp` is what the app around the game offers: saves, clipboard, updates, playing over Wi-Fi. Android has it in `app/src`, the Mac in `app/mac/preload.js`. The game must still work where it is missing.
+- A `//` comment in the middle of a long line swallows the rest of the line. Use `/* */` there.
+
+## Taste
+- The story, names, symbols and art are the game's own. Don't bring in names, terms, characters or art from any book, film or other game. Everybody in it is an adult, and the gore setting is always respected.
+- Words in the game are plain and short, and the people speak like people.
+- Saved winters from older versions must still open.
