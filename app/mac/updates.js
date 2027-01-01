@@ -27,7 +27,7 @@ class Updates {
   info() { return { v: this.cur.v, state: this.state, pct: this.pct, notes: this.notes, next: this.nextV || undefined, app: SHELL, why: this.state === 'offline' ? this.why : undefined }; }
   set(s) { this.state = s; this.news(); }
   again() { this.mark({ bad: -1 }); return this.check(); }
-  stale() { if (Date.now() - this.checked > 600000) this.check(); }
+  stale() { if (Date.now() - this.checked > 85000) this.check(); }
   async check() {
     if (this.busy) return; this.busy = true; this.checked = Date.now(); if (this.state !== 'ready') this.set('checking');
     try { await this.look(); } catch (e) { this.why = /fetch|network|ENOTFOUND|ERR_/i.test(e.message) ? 'no internet' : e.message; this.checked = 0; this.set(fs.existsSync(this.next) ? 'ready' : 'offline'); } finally { this.busy = false; }

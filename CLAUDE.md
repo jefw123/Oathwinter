@@ -4,13 +4,15 @@ A slow 3D strategy saga: five people lead a house through twenty nights in a sno
 
 ## The one rule about copies
 GitHub holds the shared copy. Work happens on a Mac, and in a Claude chat started from a phone, sometimes on the same day. So:
-1. **Before changing anything**, run `node app/mac/project.js latest`.
-2. **When stopping**, run `node app/mac/project.js save "what you did"`. That puts the work on GitHub. Nobody's phone gets it.
-3. **Only when the person asks for it to go to the phone**, run `node app/mac/project.js release "what changed, in one or two plain sentences"`. Every phone and Mac gets it the next time the game opens, and the sentence is shown in the game.
+1. **Before changing anything**, run `node app/mac/project.js latest`. It brings in whatever was done on the other device.
+2. **Whenever a piece of work is finished and tested, send it, without asking**: `node app/mac/project.js sync "what changed, in one or two plain sentences"`. It goes to GitHub, and every phone and Mac gets it the next time the game opens. The sentence is shown in the game. Tell the owner which version it became. The owner has asked for this to happen every time, so that both apps always match.
+3. **Stopping halfway, with something broken or unfinished?** Run `node app/mac/project.js save "where it's up to"` instead. That puts it on GitHub so it can be carried on from the other device, and no phone gets it.
+
+Test before you sync, because it reaches the phone. If the same file was changed in two places, `latest` or `sync` says so and touches nothing: put the two together by hand, then sync again. If GitHub asks for a sign-in, tell the owner. Never ask for a password or token in chat.
 
 If node isn't installed, the Mac app can stand in for it: `ELECTRON_RUN_AS_NODE=1 ~/Applications/Oathwinter.app/Contents/MacOS/Oathwinter app/mac/project.js latest`.
 
-Never edit `update.json` by hand: `release` writes it, with a fingerprint for every file. Never rewrite history on `main`, because the apps fetch files from the commit that `update.json` names. This repository is public: no keys, passwords or personal details, and the Android signing key is never in here.
+Never edit `update.json` by hand: `sync` writes it, with a fingerprint for every file. Never rewrite history on `main`, because the apps fetch files from the commit that `update.json` names. This repository is public: no keys, passwords or personal details, and the Android signing key is never in here.
 
 ## Trying it
 With the Mac app playing from this folder, saving a file reloads the running game and carries on with the same winter. A script that doesn't parse is refused, and the window's title says which line. View has the phone's screen, upright and sideways, with touch. **The phone is the main version: check every change upright (412 x 915) and sideways (915 x 412).** The Mac is much faster than a phone, so keep an eye on anything that costs time in every frame.

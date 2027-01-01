@@ -2,7 +2,7 @@
 'use strict';
 /* Your own copy of the game, on this Mac. GitHub holds the shared one: the phone app, this app and Claude all work from it.
    The app's Develop menu uses this file. So can a terminal, from the project folder:
-     node app/mac/project.js status | check | latest | save ["what changed"] | release "what changed" */
+     node app/mac/project.js status | check | latest | sync "what changed" | save ["what changed"] | release "what changed" */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { execFile } = require('child_process'), { sha, NAME } = require('./updates');
 const REPO = 'https://github.com/jefw123/Oathwinter.git', PATHS = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
 class Trouble extends Error { constructor(kind, msg, more) { super(msg); this.kind = kind; this.more = more || ''; } }
@@ -62,10 +62,12 @@ class Project {
     const un = this.unreleased(); if (!un.length) { if (await this.count('origin/main..HEAD')) { await this.push(); return { v: this.release().v, files: [] }; } throw new Trouble('same', 'The phones already have all of this.'); } const old = this.release(), m = { ...old, v: old.v + 1, notes, at: await this.git('rev-parse', 'HEAD'), files: this.prints() }, back = await this.git('rev-parse', 'HEAD');
     fs.writeFileSync(path.join(this.dir, 'update.json'), JSON.stringify(m, null, 1)); await this.git('add', 'update.json'); await this.git('commit', '--quiet', '-m', `Release version ${m.v}`); try { await this.push(); } catch (e) { if (e.kind === 'raced' || e.kind === 'offline') { await this.git('reset', '--hard', '--quiet', back); } throw e; } return { v: m.v, files: un };
   }
+  /* Finished work, wherever it was done: on GitHub, on the phones and in the Mac apps, in one go. If the game itself didn't change (only a note, or the app around it), it goes to GitHub and no new version is made */
+  async sync(notes) { if (this.unreleased().length) return { released: await this.ship(notes) }; const r = await this.save(notes); await this.latest(); return { saved: r, v: this.release().v }; }
 }
 module.exports = { Project, Trouble, hasGit };
 
 if (require.main === module) (async () => {
   const [what, ...rest] = process.argv.slice(2), P = new Project(path.resolve(__dirname, '../..')), say = o => console.log(typeof o === 'string' ? o : JSON.stringify(o, null, 1)), note = rest.join(' ');
-  if (what === 'status') say(await P.status(true)); else if (what === 'check') { const b = P.check(); say(b.length ? b.join('\n') : 'ok'); process.exitCode = b.length ? 1 : 0; } else if (what === 'latest') say(await P.latest()); else if (what === 'save') say(await P.save(note)); else if (what === 'release') say(await P.ship(note)); else say('status | check | latest | save ["what changed"] | release "what changed"');
+  if (what === 'status') say(await P.status(true)); else if (what === 'check') { const b = P.check(); say(b.length ? b.join('\n') : 'ok'); process.exitCode = b.length ? 1 : 0; } else if (what === 'latest') say(await P.latest()); else if (what === 'sync') say(await P.sync(note)); else if (what === 'save') say(await P.save(note)); else if (what === 'release') say(await P.ship(note)); else say('status | check | latest | sync "what changed" | save ["what changed"] | release "what changed"');
 })().catch(e => { console.error(e.message + (e.more ? '\n' + e.more : '')); process.exitCode = 1; });

@@ -4,7 +4,7 @@
 const { app, BrowserWindow, Menu, protocol, session, shell, clipboard, ipcMain, dialog, powerSaveBlocker, net } = require('electron');
 const fs = require('fs'), path = require('path'), os = require('os'), { execFile, execFileSync } = require('child_process'), { pathToFileURL } = require('url');
 const { Updates, write, read } = require('./updates'), { Project } = require('./project'), { Lan } = require('./lan');
-const TEST = process.env.OATH_TEST, MAC = process.platform === 'darwin', NAME = '1.0', TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg', woff2: 'font/woff2', wasm: 'application/wasm' };
+const TEST = process.env.OATH_TEST, MAC = process.platform === 'darwin', NAME = '1.1', TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg', woff2: 'font/woff2', wasm: 'application/wasm' };
 if (process.env.OATH_DATA) app.setPath('userData', process.env.OATH_DATA); app.setName('Oathwinter'); app.commandLine.appendSwitch('disable-component-update');
 protocol.registerSchemesAsPrivileged([{ scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -67,7 +67,7 @@ async function work(t, f) { if (working) return null; working = true; menu(); pa
 /* ---- The project folder ---- */
 async function measure(ask) { if (!dev() || !P.linked) { st = null; return title(); } if (working) return title(); try { st = await P.status(ask); } catch { /* offline, or no git: the title simply says less */ } title(); menu(); }
 // Coming back to the window picks up what was done on the phone, as long as nothing here is in its way
-async function fresh() { if (Date.now() - gotAt < 120000 || working || !P.linked) return measure(); gotAt = Date.now(); await measure(true); if (st && st.behind && !st.changed.length && !st.ahead) { try { working = true; await P.latest(); } catch { /* the menu will say why */ } finally { working = false; } measure(); } }
+async function fresh() { if (Date.now() - gotAt < 60000 || working || !P.linked) return measure(); gotAt = Date.now(); await measure(true); if (st && st.behind && !st.changed.length && !st.ahead) { try { working = true; await P.latest(); } catch { /* the menu will say why */ } finally { working = false; } measure(); } }
 let wait = 0; function watch() { if (watcher) { watcher.close(); watcher = null; } if (!dev()) return; try { watcher = fs.watch(P.game, { recursive: true }, (e, f) => { if (f && /(^|[\\/])\.|~$|\.(part|tmp|swp)$/.test(f)) return; clearTimeout(wait); wait = setTimeout(async () => { const bad = P.there ? P.check() : ['index.html is missing']; if (bad.length) { broken = bad[0]; title(); return; } broken = null; await reload(); measure(); }, 450); }); watcher.on('error', () => {}); } catch { /* reload by hand */ } }
 function use(on) { set.dev = on; keepSet(); watch(); st = null; if (!on) up.open(); load(); menu(); on ? measure(true) : up.check(); }
 async function setUp() {
@@ -97,6 +97,7 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 app.whenReady().then(() => {
   const own = app.isPackaged ? process.resourcesPath : process.env.OATH_SHIPPED; up = new Updates(path.join(own, 'shipped'), path.join(DATA, 'up'), () => js('window.oathNews&&oathNews()'), (u, o) => net.fetch(u, o)); lan = new Lan(myName); up.open();
   const s = session.defaultSession; s.protocol.handle('game', serve); s.setPermissionRequestHandler((w, p, ok) => ok(p === 'fullscreen' || p === 'clipboard-sanitized-write')); s.webRequest.onBeforeRequest((d, ok) => { const page = d.webContents && win && d.webContents.id === win.webContents.id; ok({ cancel: !!page && !/^(game|blob|data|devtools|chrome-extension):/.test(d.url) }); });
+  /* Left open, it still keeps up with what's done elsewhere */ setInterval(() => { if (win && !win.isDestroyed() && !working) dev() ? fresh() : up.stale(); }, 90000);
   menu(); open(); watch(); if (dev()) { gotAt = Date.now(); measure(true).then(() => { if (st && st.behind && !st.changed.length && !st.ahead) { gotAt = 0; fresh(); } }); } else up.check();
   if (TEST) global.T = { get win() { return win; }, get panel() { return panelW; }, answer: (k, v) => answers && answers(k, v), get up() { return up; }, get st() { return st; }, get broken() { return broken; }, get P() { return P; }, set, look, use, setUp, latest, keep, send, reload, lan };
 });
