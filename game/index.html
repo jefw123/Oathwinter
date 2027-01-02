@@ -62,7 +62,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 #side{position:absolute;right:8px;top:116px;width:104px;display:grid;gap:6px;justify-items:stretch}
 #storeys{position:absolute;left:8px;bottom:12px;display:grid;gap:3px;justify-items:start}#storeys button{min-height:36px;padding:0 13px;border-radius:18px;background:#25142dc4;font-size:14.5px;font-weight:700;color:var(--soft);box-shadow:none}#storeys button.on{background:var(--gold);color:#25142d;font-weight:800}#app.open:not(.land) #storeys{display:none}
 #side button{min-height:42px;border-radius:21px;background:var(--plum);font-weight:800;font-size:15px;line-height:1.1;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--lift)}
-#ctl #bOly{padding:0}#bOly .crest{background:linear-gradient(#ffedcd,#edbd78);color:#3a1d2c}
+#ctl #bBook{padding:0}#bBook .crest{background:linear-gradient(#a06a45,#7c4a30);color:#ffeeda}#bBook[aria-expanded=true] .crest{box-shadow:0 0 0 2px var(--plum2),0 0 0 4.5px var(--gold)}#ctl #bOly{padding:0}#bOly .crest{background:linear-gradient(#ffedcd,#edbd78);color:#3a1d2c}
 #bOly.live .crest{animation:glow 2.2s ease-in-out infinite;will-change:transform}
 @keyframes glow{50%{box-shadow:0 0 0 5px #ffd9a08c}}
 #left{position:absolute;left:8px;top:4px;right:122px;display:grid;gap:6px;justify-items:start;pointer-events:none!important}
@@ -209,7 +209,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 <div id="hud">
   <header id="top">
     <button id="day" aria-label="Time and weather"><span class="ring"></span><span><b></b><small></small></span></button>
-    <div id="ctl"><button id="letter" hidden></button><button id="bOly" aria-label="Olympus"></button><button id="bHouses" aria-haspopup="true"></button><button id="bSpeed" aria-label="Game speed">1×</button><button id="bPause" aria-label="Pause"></button><button id="bFull" aria-label="Full screen"></button><button id="bHelp" aria-label="Menu and help"></button></div>
+    <div id="ctl"><button id="letter" hidden></button><button id="bBook" aria-label="Journal"></button><button id="bOly" aria-label="Olympus"></button><button id="bHouses" aria-haspopup="true"></button><button id="bSpeed" aria-label="Game speed">1×</button><button id="bPause" aria-label="Pause"></button><button id="bFull" aria-label="Full screen"></button><button id="bHelp" aria-label="Menu and help"></button></div>
     <div id="res"></div></header>
   <div id="mid">
     <div id="left"><div id="log" aria-live="polite"></div></div>
@@ -472,7 +472,7 @@ textarea{font:inherit;color:var(--text);background:var(--ink);border:0;border-ra
 .code{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);border-radius:12px;padding:8px 16px;color:var(--soft)}.code b{font-size:30px;letter-spacing:.14em;color:var(--snow);-webkit-user-select:text;user-select:text}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.trio button{display:grid;justify-items:center;gap:3px;padding:9px 4px;border-radius:13px;background:var(--ink);box-shadow:inset 0 0 0 2px transparent}.trio svg{width:27px;height:27px;color:var(--soft)}.trio b{font-size:17px}.trio button[aria-checked=true]{background:var(--h);box-shadow:inset 0 0 0 2px var(--snow)}.trio button[aria-checked=true] svg{color:#fff}.trio button:disabled{opacity:.4}
 .codein{display:flex;gap:8px}.codein input{flex:1;min-width:0;font:700 20px/1.2 inherit;font-family:inherit;letter-spacing:.06em;text-transform:uppercase;background:var(--ink);color:var(--snow);border:0;border-radius:12px;padding:0 14px;min-height:50px;-webkit-user-select:text;user-select:text}.codein input::placeholder{color:var(--soft);text-transform:none;letter-spacing:0;font-weight:500;font-size:17px;opacity:1}.codein button{padding:0 20px}
-@media(max-width:430px){.mail:not(.land) #day i{display:none}.mail:not(.land) #day small{max-width:108px;overflow:hidden;text-overflow:ellipsis}}@media(max-width:400px){.mail:not(.land) #ctl button{width:36px;min-width:36px;padding:0}.mail:not(.land) #day small{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:430px){#app:not(.land) #ctl button{width:36px;min-width:36px;padding:0}.mail:not(.land) #ctl{gap:0}.mail:not(.land) #day i{display:none}.mail:not(.land) #day small{max-width:108px;overflow:hidden;text-overflow:ellipsis}}@media(max-width:400px){#app:not(.land) #day i{display:none}#app.mail:not(.land) #ctl button{width:32px;min-width:32px;padding:0}.mail:not(.land) #day small{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 /* The storeroom's panel: low, so the shelves have the screen */
 #panel.store>.inner{max-height:min(44vh,400px)}#panel.store #pHead{padding:12px 10px 4px 16px}#panel.store #pHead h2{font-size:27px}#panel.store #pBody{gap:10px;grid-auto-rows:max-content;padding-top:2px}
 .storing #mini,.storing #side,.storing #storeys,.storing #flag,.land.storing #bar,.land.storing #roster{display:none!important}.one{display:grid}.storing #log button:not(.own,.bad,.alert){display:none}

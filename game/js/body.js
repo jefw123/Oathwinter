@@ -47,9 +47,9 @@ const Body = (() => {
   }
 
   /* ---- The look of skin, hair, cloth, leather and steel ---- */
-  function material() {
+  function material(more = {}) {
     const u = { uT: { value: Array.from({ length: SLOTS }, () => new T.Color(1, 1, 1)) }, uLook: { value: 0 }, uF: { value: new T.Vector4(0, 0, 1, 0) }, uE: { value: new T.Vector4() }, uM: { value: new T.Vector4() }, uG: { value: new T.Vector4() }, uW: { value: new T.Vector4(0, 0, 0, 0) }, uPaint: { value: new T.Color() }, uFury: { value: new T.Color('#ff7a3a') }, uNear: { value: 1 }, uDull: { value: 0 }, uShade: { value: 0 }, uGash: { value: [new T.Vector4(), new T.Vector4()] }, uGz: { value: new T.Vector4() }, uScar: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uScarA: { value: new T.Vector4(-1, -1, -1, -1) }, uBlind: { value: 0 }, uHeat: { value: 0 }, uFold: { value: tex.fo }, uTile: { value: tex.tl }, uFace: { value: tex.fc }, uMark: { value: tex.mk } };
-    const m = View.std({ side: T.DoubleSide, roughness: .8, metalness: 0 }, { id: 'body', rim: 1, frag: `
+    const m = View.std({ side: T.DoubleSide, roughness: .8, metalness: 0 }, { id: 'body', rim: 1, ...more, frag: `
       int s0=int(vS.x+.5),s1=int(vS.y+.5); bool face=vS.w>.5, eye=s0==12; vec4 td=texture(uTile,vec3(vT.x,-vT.y,vS.z)); vec3 fo=face?vec3(.5,.5,1.):texture2D(uFold,vA).rgb; vec4 mk=vec4(0.);
       float ao=fo.b, bR=.88, bM=0.; vec3 base=mix(uT[s0],uT[s1],vC.a)*vC.rgb*2.; float grain=td.r*2.;
       if(face){ vec3 fu=vec3(vA.x,1.-vA.y,uLook); base=texture(uFace,fu).rgb; mk=texture(uMark,fu); base=mix(base,uPaint*(.82+.3*grain),mk.g*uF.z); bR=mix(.50,.85,mk.g*uF.z); bR=mix(bR,.9,mk.b);
@@ -110,6 +110,8 @@ const Body = (() => {
     level(l) { if (l === this.lvl) return false; const made = !this.cache[l]; if (made) this.cache[l] = build(this.look, l, this.layers); this.m.geometry = this.cache[l]; this.lvl = l; this.u.uNear.value = l < 2 ? 1 : 0; if (l === 0 && Land.pit && !this.cache[1]) this.cache[1] = build(this.look, 1, this.layers); if (l > 0 && this.cache[0]) { this.cache[0].dispose(); delete this.cache[0]; } return made; }
     get tris() { return this.m.geometry.index ? this.m.geometry.index.count / 3 : 0; }
   }
-  const joints = look => D.joint.subarray(look * NB * 3, (look + 1) * NB * 3);
-  return { load, bytes, build, material, Person, joints, get ready() { return ready; }, get data() { return J; }, get moves() { return M; }, get tex() { return tex; }, NB };
+  // Somebody new, part way between two of them: the Watchers (spirits.js) have faces nobody else has
+  const own = {}; function mixed(id, a, b, t) { if (own[id]) return; const A = skin(a), C = skin(b), n = J.nS, P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) P[i] = A.P[i] * (1 - t) + C.P[i] * t; for (let i = 0; i < n * 3; i += 3) { const x = A.N[i] * (1 - t) + C.N[i] * t, y = A.N[i + 1] * (1 - t) + C.N[i + 1] * t, z = A.N[i + 2] * (1 - t) + C.N[i + 2] * t, l = hyp(x, y, z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; } nrm.set(id, { P, N }); const p = joints(a), q = joints(b), K = new Float32Array(NB * 3); for (let i = 0; i < NB * 3; i++) K[i] = p[i] * (1 - t) + q[i] * t; own[id] = K; }
+  const joints = look => own[look] || D.joint.subarray(look * NB * 3, (look + 1) * NB * 3);
+  return { load, bytes, undo, build, material, Person, joints, mixed, skeleton, skinOf: skin, TX, get ready() { return ready; }, get data() { return J; }, get moves() { return M; }, get tex() { return tex; }, NB };
 })();
