@@ -1,7 +1,7 @@
 {
- "v": 61,
- "notes": "Roads now form by themselves wherever people keep walking, and the Hands put torches along them. The Oathbound are quicker, hills hardly slow them, and nobody tries to climb the cliff under the castle any more.",
- "at": "61c68a10f47e804749ed920f0156626d48303a2f",
+ "v": 62,
+ "notes": "Somebody caught on a door frame now squeezes past it instead of jumping.",
+ "at": "0b09a4e2aa46e1e4918d3312202cadb7ca69ae3e",
  "shell": 4,
  "needs": 1,
  "files": {
@@ -209,7 +209,7 @@
   "js/shades.js": "d58b7cafbcfdb80de92c5fed594c643c7adbc7140b529c1f056e480d4fd2a9c5",
   "js/shadow.js": "97b73b4059b4f3cc4119be94a0c18150b5c8020d8fea24b880a9a7292cf7f457",
   "js/siege.js": "d6e9e0fa515be7f5ecd77e0a8aa71ff0c6c9546d599cb211682a97bc419d3d4f",
-  "js/sim.js": "699c93b118861a901c3b59df3d1f42645a6a0404ee1a8bbfcc6f94a34cb64f11",
+  "js/sim.js": "68f20ac85eec766e5cbcd51e489108ece3f1a1be2bfc7228d71c3aedb9cd3157",
   "js/snow.js": "a1a02c2611f8cac8c9c9f9c9bb915dd4e240509c5f8b39edc96f2c2465915a4b",
   "js/sources.js": "e7db118e0287711b0b6651e7b33e3adca5ae98523c93bcfbca6c7c4081aff2c2",
   "js/spirits.js": "adba231d2f1bec50951a02cb5be68323d9e8591c7432239a5f44dde38c66c4fe",
