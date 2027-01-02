@@ -3,6 +3,7 @@ const Game = (() => {
 const $ = id => document.getElementById(id), { first, flat, IDS } = Sim, L = Land, { lerp, clamp, smooth, TAU, safe } = L, T = window.THREE, U = View.U;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches, quiet = window.__quiet; // __quiet: the test harness drives the loop
 const P = {
+  pen: 'M4 20l1.200-5L15.800 4.400a1.600 1.600 0 0 1 2.300 0l1.500 1.500a1.600 1.600 0 0 1 0 2.300L9 18.800z', fold: 'M5 8.600l1.900-1.900L12 11.800l5.100-5.100L19 8.600 12 15.600zM5 18h14v2.400H5z',
   full: 'M4 9.500V4h5.500v2.400H6.400v3.100zM14.500 4H20v5.500h-2.400V6.400h-3.100zM4 14.500h2.400v3.100h3.100V20H4zM17.600 14.500H20V20h-5.500v-2.400h3.100z', unfull: 'M9.500 4v5.500H4V7.100h3.100V4zM14.500 4h2.400v3.100H20v2.400h-5.500zM4 14.500h5.500V20H7.100v-3.100H4zM14.500 14.500H20v2.400h-3.100V20h-2.400z',
   food: 'M7.500 10.500a5.200 5.200 0 1 0 .01 0zM16.500 11.500a4.700 4.700 0 1 0 .01 0zM9 9.500C9.500 5 13 2.500 19 2.500 18.500 7 15 9.800 9 9.500z', water: 'M12 1.500c4 5.500 7 9.300 7 13.200a7 7 0 0 1-14 0c0-3.900 3-7.700 7-13.200z', wood: 'M3 15h18a3 3 0 0 1 0 6H3a3 3 0 0 1 0-6zM7 7h12a3 3 0 0 1 0 6.200H7A3 3 0 0 1 7 7z', heat: 'M12.500 1c.8 4.500 6 7 6 13a6.500 6.500 0 0 1-13 0c0-3.200 1.800-5 2.800-8 1.200 1 1.900 2.400 2 4C12 8 13 5 12.500 1z',
   iron: 'M7 5h10l5 13H2zM8.500 7.500L6 15h12l-2.500-7.500z', hide: 'M4 2l4 3h8l4-3-1 6 3 4-4 3 1 7-5-2-2 2-2-2-5 2 1-7-4-3 3-4z',
