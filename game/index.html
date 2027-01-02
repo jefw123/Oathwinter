@@ -174,6 +174,7 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none;display:block}
 .cp small{display:flex;align-items:center;gap:4px;font-size:13.5px;font-weight:700;color:var(--soft);line-height:1.05}.cp small svg{width:14px;height:14px}.cp.sp small{color:var(--gold)}
 .cp b{font:800 23px/1 "Grenze Gotisch",Georgia,serif;color:#fff}.cp.ab b{font-size:20px}.cp .kl{font-size:14px;white-space:normal;justify-content:center}
 #app.cast #mid,#app.cast #deck,#app.cast #trouble,#app.cast #bout{opacity:0;pointer-events:none}
+/* on an upright phone the picture is low and wide, so the name keeps to one line and leaves the hands alone */@media (orientation:portrait) and (max-width:700px){#app.cast .cp{display:flex;align-items:center;gap:6px;padding:3px 9px 4px}#app.cast .cp b{font-size:18px;order:1}#app.cast .cp small{font-size:12px}#app.cast .cp small.now{font-size:0}#app.cast .cp small.now svg{width:16px;height:16px}#app.cast .cp .kl{font-size:0;order:2;gap:0}#app.cast .cp .kl svg{width:16px;height:16px}}
 @media (max-height:500px){.cp{padding:3px 10px 5px}.cp b{font-size:20px}.cp.ab b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.cp{animation:none}}
 .kl{display:inline-flex;align-items:center;gap:5px;color:var(--k);font-weight:800;font-family:"Alegreya Sans",sans-serif;font-size:15px;line-height:1;white-space:nowrap}.kl svg{width:16px;height:16px;position:static;color:var(--k)}
@@ -582,7 +583,8 @@ var OATH_LAND = (function () { if (window.__land != null) return +window.__land;
 <script src="js/sources.js"></script><script src="js/yards.js"></script><script src="js/camp.js"></script><script src="js/tents.js"></script><script src="js/engines.js"></script><script src="js/havoc.js"></script><script src="js/larder.js"></script><script src="js/icons.js"></script><script src="js/plans.js"></script><script src="js/draft.js"></script><script src="js/roll.js"></script><script src="js/ward.js"></script><script src="js/wish.js"></script><script src="js/evening.js"></script><script src="js/battle.js"></script><script src="js/court.js"></script><script src="js/weigh.js"></script><script src="js/mirror.js"></script><script src="js/ring.js"></script>
 <script src="js/body.js"></script><script src="js/motion.js"></script><script src="js/fury.js"></script><script src="js/labour.js"></script><script src="js/strike.js"></script>
 <script src="js/bow.js"></script><script src="js/folk.js"></script><script src="js/toil.js"></script><script src="js/lite.js"></script><script src="js/crowd.js"></script><script src="js/bustle.js"></script><script src="js/beds.js"></script><script src="js/ranks.js"></script><script src="js/tags.js"></script><script src="js/beast.js"></script><script src="js/fauna.js"></script><script src="js/spirits.js"></script><script src="js/olympus.js"></script>
-<script src="js/press.js"></script><script src="js/cast.js"></script><script src="js/net.js"></script><script src="js/music.js"></script><script src="js/bones.js"></script>
+<script src="js/press.js"></script><script src="js/acting.js"></script>
+<script src="js/cast.js"></script><script src="js/net.js"></script><script src="js/music.js"></script><script src="js/bones.js"></script>
 <script src="js/den.js"></script>
 <script src="js/choosing.js"></script><script src="js/main.js"></script><script src="js/pit.js"></script><script src="js/guide.js"></script><script src="js/ui.js"></script>
 </body>
