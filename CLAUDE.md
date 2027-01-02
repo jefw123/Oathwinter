@@ -22,6 +22,7 @@ With the Mac app playing from this folder, saving a file reloads the running gam
 ## What is where
 - `game/index.html`: the page, its styles and the order the scripts load in. Scripts are plain files that share top-level `const` names, such as `Sim`, `Saga`, `Folk`, `UI`. No modules, no bundler.
 - Rules, which also run in plain Node without a page: `sim.js` (people, needs, work, fighting), `saga.js` (events and talk), `court.js` (the household), `battle.js` (how soldiers form up and pick who to fight), `charter.js`, `evening.js`, `path.js`, `land.js`, `pace.js`.
+- `camp.js` decides what the people waiting outside the gate do and where their tents go (none of it is saved); `tents.js` draws it.
 - Pictures: `bow.js` (bows, and one whole shot, shared by everybody), `lite.js` (lighter copies of a shape, for far off), `view.js`, `folk.js` and `body.js` (the five), `crowd.js` and `toil.js` (the household and its movements), `faces.js`, `castle.js` and `keep.js`, `snow.js`, `world.js`.
 - Everything else: `trial.js` (the test battle on the first screen, for measuring speed with `pace.js`), `ui.js`, `tags.js` (portraits in the world), `main.js` (the loop, saves, orders), `music.js`, `net.js` (two players).
 - `window.OathApp` is what the app around the game offers: saves, clipboard, updates, playing over Wi-Fi. Android has it in `app/src`, the Mac in `app/mac/preload.js`. The game must still work where it is missing.
