@@ -52,7 +52,7 @@ const Duo = (() => {
   const mine = (S, id) => S.units.find(u => u.id === id && u.house === S.me), { WORKS, RECIPES } = Gear;
   const ACTS = {
     order(S, id, o) { const u = mine(S, id); if (u) Sim.order(S, u, o); }, ability(S, id) { const u = mine(S, id); return !!u && Sim.ability(S, u); },
-    build(S, k, ids) { const w = WORKS[k], H = S.house[S.me]; if (!w || w.h && w.h !== S.me) return false; if (H.works[k] == null) { if (!Sim.pay(S, S.me, w.cost)) return false; H.works[k] = 0; } for (const id of ids) { const u = mine(S, id); if (u) Sim.order(S, u, { k: 'build', work: k }); } return true; },
+    build(S, k, ids) { const w = WORKS[k], H = S.house[S.me]; if (!w || w.h && w.h !== S.me || !Steading.works(S, k)) return false; if (H.works[k] == null) { if (!Sim.pay(S, S.me, w.cost)) return false; H.works[k] = 0; } for (const id of ids) { const u = mine(S, id); if (u) Sim.order(S, u, { k: 'build', work: k }); } return true; },
     craft(S, item, id) { const u = id ? mine(S, id) : null; return !!Sim.commission(S, S.me, item, u); }, bench(S, id) { const u = mine(S, id); return !!u && Sim.toBench(S, u); }, shift(S, q, to) { return Sim.shift(S, S.me, q, to); }, scrap(S, q) { return Sim.scrap(S, S.me, q); }, byhand(S, v) { S.house[S.me].byhand = v ? 1 : 0; return true; },
     camp(S, id, x, z) { const u = mine(S, id); if (!u || !Sim.pay(S, S.me, { wood: 8 })) return false; Sim.order(S, u, { k: 'camp', x, z }); return true; },
     rule(S, k, v) { if (k === 'treat' ? Sim.TREAT[v] : k === 'labour' && ['auto', 'food', 'water', 'wood', 'build'].includes(v)) S.house[S.me][k] = v; }, goal(S, g) { if ((S.saga.goal || 0) !== g) return false; S.saga.goal = g + 1; Sim.renown(S, S.me, 2); return true; },

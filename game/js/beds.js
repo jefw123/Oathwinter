@@ -2,7 +2,7 @@
    Who sleeps where, and when, is decided by the rules (sim.js). Everything here is only what you see. */
 const Beds = (() => {
   const { lerp, clamp, smooth, TAU } = Land, L = Land, T = window.THREE, NB = 28, PI = Math.PI, sin = Math.sin, cos = Math.cos;
-  const COLS = 17, ROWS = 22, SLOTS = 12, VN = COLS * ROWS, IN = 4.4; // IN: how many seconds it takes to get into bed
+  const COLS = 17, ROWS = 22, VN = COLS * ROWS, IN = 4.4; // IN: how many seconds it takes to get into bed
   const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.random() * l.length | 0];
 
   /* ---- How a sleeper can lie ---- turns of each joint away from standing straight. roll: 0 on the back, half pi on the left side. h: how high the hips are.
@@ -62,13 +62,13 @@ const Beds = (() => {
   function pelts() { return View.tex(512, 576, (c, w, h) => { const P = ['#6f5641', '#a08a70', '#e4dccd', '#4b392c', '#8a745c', '#c3b299']; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = P[(i * 5 + j * 7) % 6]; c.fillRect(i * w / 4, j * h / 4, w / 4 + 1, h / 4 + 1); } for (let i = 0; i < 15000; i++) { const x = Math.random() * w, y = Math.random() * h, l = 7 + Math.random() * 10; c.strokeStyle = Math.random() < .5 ? 'rgba(255,248,236,.17)' : 'rgba(30,20,14,.20)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (Math.random() - .5) * 6, y + l); c.stroke(); } }); }
   let fur = null, straw;
   function build(scene) {
-    for (const h of Keep.ORDER) { const P = Keep.plan(h), n = VN * SLOTS, g = new T.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), idx = [];
+    for (const h of Keep.ORDER) { const P = Keep.plan(h), SLOTS = P.berths.length, n = VN * SLOTS, g = new T.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), idx = [];
       for (let k = 0; k < SLOTS; k++) { const b = P.berths[k], t = .86 + .22 * L.hash(k, 31), w = [t, t * (.97 + .06 * L.hash(k, 7)), t * (.94 + .10 * L.hash(k, 8))]; for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) { const o = k * VN + j * COLS + i, s = i / (COLS - 1), v = j / (ROWS - 1); uv[o * 2] = b.low ? .77 + s * .21 : (k % 2 ? 1 - s : s) * .74 + .005; uv[o * 2 + 1] = 1 - v * .985; col.set(w, o * 3); nor[o * 3 + 1] = 1; if (i < COLS - 1 && j < ROWS - 1) idx.push(o, o + COLS, o + 1, o + 1, o + COLS, o + COLS + 1); } }
       g.setAttribute('position', new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(nor, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx);
       const cloth = weave(h), m = new T.Mesh(g, Castle.soft(h, new T.MeshLambertMaterial({ map: cloth, vertexColors: true, side: T.DoubleSide }))); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m);
       const site = P.site, berths = P.berths.map((b, k) => { const s = { b, k, y: site + b.l + (b.low ? .115 : .45), H: new Float32Array(VN), T: 0, who: null, was: -1, state: '', q: new Float32Array(VN * 3) }; return s; });
       all[h] = { P, m, g, pos, nor, berths, cloth, last: 0 }; }
-    const B = Keep.Builder(); B.box(0, 0, 0, .74, .095, 1.84, 'cloth', '#b9a676', { taper: .93, solid: 0 }); B.box(0, .07, -.74, .5, .075, .26, 'cloth', '#a8987a', { taper: .74, solid: 0 }); const G = B.G.cloth, q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(G.p, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(G.n, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(G.u, 2)); q.setAttribute('color', new T.Float32BufferAttribute(G.c, 3)); straw = {}; for (const h of Keep.ORDER) { const m = straw[h] = new T.InstancedMesh(q, Castle.soft(h, new T.MeshLambertMaterial({ map: View.walls.cloth, vertexColors: true }), 'cloth'), 6); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; scene.add(m); }
+    const B = Keep.Builder(); B.box(0, 0, 0, .74, .095, 1.84, 'cloth', '#b9a676', { taper: .93, solid: 0 }); B.box(0, .07, -.74, .5, .075, .26, 'cloth', '#a8987a', { taper: .74, solid: 0 }); const G = B.G.cloth, q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(G.p, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(G.n, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(G.u, 2)); q.setAttribute('color', new T.Float32BufferAttribute(G.c, 3)); straw = {}; for (const h of Keep.ORDER) { const m = straw[h] = new T.InstancedMesh(q, Castle.soft(h, new T.MeshLambertMaterial({ map: View.walls.cloth, vertexColors: true }), 'cloth'), 12); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.count = 0; scene.add(m); }
   }
 
   // The thick parts of a body, from joint to joint, and how thick each end is.
@@ -90,7 +90,7 @@ const Beds = (() => {
   const on = (u, s) => u.bed && u.berth != null || s.ab > 0;
   function choose(u, s, S) { const cold = u.heat < 48 || S.e.storm > .5, loud = SNORE[u.look] || 0, side = Math.random() < .5 ? 'L' : 'R', z = Math.random(); if (s.hush > 0) return (Math.random() < .5 ? 'side' : 'curl') + side; if (cold) return (z < .7 ? 'curl' : 'side') + side; return (z < .16 + loud * .30 ? 'back' : z < .24 + loud * .5 ? 'sprawl' : z < .72 ? 'side' : z < .88 ? 'curl' : 'front') + side; }
   function pose(p, u, s, S, dt, hid) {
-    const P = Keep.plan(u.house), inn = u.bed && u.berth != null; if (inn) s.bk = u.berth; const b = P.berths[s.bk] || P.berths[SLOTS - 1], A = all[u.house], slot = A && A.berths[s.bk], alarm = u.hurt > 0 || u.mv || u.o.k === 'attack';
+    const P = Keep.plan(u.house), inn = u.bed && u.berth != null; if (inn) s.bk = u.berth; const b = P.berths[s.bk] || P.berths[P.berths.length - 1], A = all[u.house], slot = A && A.berths[s.bk], alarm = u.hurt > 0 || u.mv || u.o.k === 'attack';
     if (s.ab == null || s.ab <= 0) { s.ab = s.snap ? IN : .001; s.pA = s.pB = ALL[Math.random() < .5 ? 'backL' : 'backR']; s.pm = 1; s.pt = rnd(4, 11); s.nx = rnd(6, 16); s.z = Math.random() * 9; s.hush = 0; s.mare = 0; s.sh = null; s.y0 = s.yaw; }
     s.ab = clamp(s.ab + (inn ? dt : -dt * (alarm ? 5.5 : 1.5)), 0, IN); if (!inn && s.pB.n !== 'back' && s.ab > 2.6) { s.pA = s.pB; s.pB = ALL.backL; s.pm = 0; s.pd = .7; }
     const a = s.ab, kw = b.low ? smooth(0, .8, a) : smooth(0, 1.15, a), ks = smooth(1.0, 1.95, a), kl0 = smooth(1.95, 3.35, a), low = b.low;
@@ -140,7 +140,7 @@ const Beds = (() => {
       const bunks = S.house[h] && S.house[h].works.bunks >= 1, map = bunks ? fur || (fur = pelts()) : A.cloth; if (A.m.material.map !== map) A.m.material.map = map; let n = 0;
       for (const s of A.berths) { const b = s.b, live = s.who && t - s.t < .2 && s.who.ab > 0; if (live) { cap.set(s.who.cap); s.T += (s.want - s.T) * (snap || s.state !== 'in' && !s.T ? 1 : 1 - Math.exp(-dt * 6)); lay(A, s, s.caps, s.T, snap ? 1 : 1 - Math.exp(-dt * 11), s.caps ? 0 : .6); s.state = 'in'; if (b.low) { const k = smooth(0, .8, s.who.ab); M4.makeRotationY(Math.atan2(-b.hx, -b.hz)).scale(new T.Vector3(1, .3 + .7 * k, Math.max(.12, k))).setPosition(b.x + b.hx * (1 - k) * .8, s.y - .115 + .012, b.z + b.hz * (1 - k) * .8); straw[h].setMatrixAt(n++, M4); } }
         else if (b.low) { if (s.state !== 'away') { away(A, s); s.state = 'away'; } }
-        else if (s.state !== 'made' || snap) { const made = -b.len / 2 + .44; if (s.state !== 'made') s.left = t; s.state = 'made'; s.tidy = L.hash(s.k, 5 + b.x | 0) < .5 ? .25 : 1; s.T = s.T || made; }
+        else if (A.P.bed0 > s.k) { if (s.state !== 'away') { away(A, s); s.state = 'away'; } } /* that floor isn't there */ else if (s.state !== 'made' || snap) { const made = -b.len / 2 + .44; if (s.state !== 'made') s.left = t; s.state = 'made'; s.tidy = L.hash(s.k, 5 + b.x | 0) < .5 ? .25 : 1; s.T = s.T || made; }
         if (s.state === 'made' && (snap || t - s.left < 3.5)) { s.T += (-b.len / 2 + .44 + s.tidy * .16 - s.T) * (snap ? 1 : 1 - Math.exp(-dt * 2.4)); lay(A, s, 0, s.T, snap ? 1 : 1 - Math.exp(-dt * 4), s.tidy); } if (!live) s.who = null; }
       straw[h].count = n; straw[h].visible = n > 0; straw[h].instanceMatrix.needsUpdate = true; if (A.dirty) { A.dirty = false; A.g.attributes.position.needsUpdate = A.g.attributes.normal.needsUpdate = true; } } }
 

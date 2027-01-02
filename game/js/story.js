@@ -158,7 +158,9 @@ const Saga = (() => {
 
   /* ---- Pacing ---- */
   const busy = S => S.saga.queue.length > 1;
-  function ask(S, id, args = {}, urgent) { if (S.bothAI) return; const q = S.saga.queue; if (q.some(c => c.id === id && c.args.h === args.h) || q.length > 3 && !urgent) return; if (M.sift && !M.sift(S, id, args, urgent)) return; /* most of it isn't worth a letter (weigh.js) */ const c = { id, args, t: S.t }; urgent ? q.unshift(c) : q.push(c); S.saga.last[id] = S.t; }
+  /* A house that wants something writes once, and then leaves it for days: peace and the people you hold are one and the same subject. Every time it's gone unanswered or been refused, they wait longer. You can open the talking yourself whenever you like */
+  const SPELL = { peace: ['envoy', 4], ransom: ['envoy', 4], tribute: ['due', 3], league: ['pact', 3], oursheld: ['ours', 2.5], starving: ['beg', 3] };
+  function ask(S, id, args = {}, urgent) { if (S.bothAI) return; const sp = args.h && SPELL[id], sent = S.saga.sent || (S.saga.sent = {}), sk = sp && `${sp[0]}:${args.h}${id === 'oursheld' ? args.a : ''}`; if (sp && sent[sk] && S.t - sent[sk].t < DAYS(sp[1] * Math.min(2, 1 + .5 * (sent[sk].n - 1)))) return; const q = S.saga.queue; if (q.some(c => c.id === id && c.args.h === args.h) || q.length > 3 && !urgent) return; if (M.sift && !M.sift(S, id, args, urgent)) return; /* most of it isn't worth a letter (weigh.js) */ const c = { id, args, t: S.t }; urgent ? q.unshift(c) : q.push(c); S.saga.last[id] = S.t; if (sp) sent[sk] = { t: S.t, n: (sent[sk] ? sent[sk].n : 0) + 1 }; }
   function start(S) { M.each(S, () => begin(S)); return S; }
   function begin(S) { S.saga = { gv: 1, grace: 2, shadow: 0, queue: [], journal: [], flags: {}, last: {}, day: 1, half: 0, camp: 170, talkIn: 14, said: [], talk: null, pol: { boreas: 40, pan: 70, hestia: 55 } }; note(S, `${S.five ? 'Five' : 'Six'} of you closed the gate of ${GRkeep(S.me)} behind you.`, 'world'); ask(S, 'prologue'); }
   const GRkeep = h => ({ hestia: 'Emberhall', boreas: 'Galehold', pan: 'Wildgarth' })[h];
