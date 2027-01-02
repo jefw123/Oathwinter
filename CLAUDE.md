@@ -22,6 +22,9 @@ With the Mac app playing from this folder, saving a file reloads the running gam
 ## What is where
 - `game/index.html`: the page, its styles and the order the scripts load in. Scripts are plain files that share top-level `const` names, such as `Sim`, `Saga`, `Folk`, `UI`. No modules, no bundler.
 - Rules, which also run in plain Node without a page: `sim.js` (people, needs, work, fighting), `saga.js` (events and talk), `court.js` (the household), `battle.js` (how soldiers form up and pick who to fight), `charter.js`, `evening.js`, `path.js`, `land.js`, `pace.js`.
+- `steading.js` is the blue castle as the player lays it out: a solo winter starts with a broken tower and a yard of rubble, and everything else is chosen and placed (`S.court.boreas.stead`). It holds what can be built, its rules and its shapes. `Keep.use()` lays the stops people walk between around whatever stands, `castle.js` draws it, and `draft.js` is the view from above while something is being put down. Winters saved before that, two-player games and the test battle have the old castle, whole.
+- Captives sleep on their own straw in the stores (`cells` in `keep.js`), never among the Oathbound, and aren't shown where people are armed.
+- A house that wants something writes once and then waits for days (`SPELL` in `story.js`).
 - `camp.js` decides what the people waiting outside the gate do and where their tents go (none of it is saved); `tents.js` draws it.
 - `weigh.js` is the letters that matter: the deck, what each answer does (the small print is made from the same list), what comes back days later, and which old messages no longer come as letters. Small things don't get a letter. A letter has to cost something whichever way it's answered.
 - The five are called the Oathbound. What people have been asked to make is a list kept in the save (`S.house[h].make`, worked on in `sim.js`): nothing on it is forgotten when somebody is called away, and its progress stays.
