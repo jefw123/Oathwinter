@@ -50,7 +50,7 @@ const Snow = (() => {
   const pass = (gl, m, to) => { quad.material = m; gl.setRenderTarget(to); gl.render(scn, cam); };
   function sim(gl, dt, S, e) { const u = mats.sim.uniforms; u.uDt.value = dt; u.uPrev.value = A.texture; pass(gl, mats.sim, B); [A, B] = [B, A]; U.uDep.value = A.texture; mats.fade.uniforms.uDep = U.uDep; }
   /* Everything warm enough to melt snow: hearths through their walls, forges, camp fires, hot springs. */
-  function warm(S) { let n = 0; const add = (x, z, r, p) => { if (n < MAXH) heats[n++].set(x, z, r, p); }; for (const h of Keep.ORDER) { const H = S.house[h]; if (H.lit) add(H.x, H.z, 7.5, .34); if (H.works.forge >= 1) { const p = Sim.site(h, 'forge'); add(p.x, p.z, 2.6, 1); } } for (const c of S.camps) add(c.x, c.z, 2.3, clamp(c.t / 40, .2, 1.5)); for (const b of L.BASINS) add(b.x, b.z, b.r + 3.2, .9); for (let i = n; i < MAXH; i++) heats[i].w = 0; }
+  function warm(S) { let n = 0; const add = (x, z, r, p) => { if (n < MAXH) heats[n++].set(x, z, r, p); }; for (const h of Keep.ORDER) { const H = S.house[h]; if (H.lit) add(H.x, H.z, 7.5, .34); if (H.works.forge >= 1) { const p = Sim.site(h, 'forge'); add(p.x, p.z, 2.6, 1); } } for (const c of S.camps) add(c.x, c.z, 2.3, clamp(c.t / 40, .2, 1.5)); for (const c of Camp.fires) add(c.x, c.z, 2.5, 1); for (const b of L.BASINS) add(b.x, b.z, b.r + 3.2, .9); for (let i = n; i < MAXH; i++) heats[i].w = 0; }
   function reset(S) { first = true; ring = []; live = 0; drifted = .4; base = S.snow; load = S.snow; }
 
   function update(gl, S, dt, cm, still) {
