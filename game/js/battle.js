@@ -1,5 +1,5 @@
 /* How soldiers stand when there are more than a handful of them. A house's soldiers form up in ranks facing the enemy, close together, and then each picks an enemy who hasn't already got two on him, so the ends of
-   the longer line wrap round the shorter one. Whoever has no room to fight stands behind a friend and steps up when he falls. Archers stay behind the line. Rules only, and only for the household: the Five fight as they always did.
+   the longer line wrap round the shorter one. Whoever has no room to fight stands behind a friend and steps up when he falls. Archers stay behind the line. Rules only, and only for the household: the Oathbound fight as they always did.
    Who is near whom is worked out once for everybody, four times a second, on a grid, so that two hundred cost little more than twenty. */
 const Battle = (() => {
   const M = typeof Sim !== 'undefined' ? Sim : require('./sim.js'), L = typeof Land !== 'undefined' ? Land : require('./land.js'), K = typeof Keep !== 'undefined' ? Keep : require('./keep.js'), IDS = ['boreas', 'hestia', 'pan'], hyp = Math.hypot, CELL = 5, GAP = 1.2, DEEP = 1.45, MOST = 2;

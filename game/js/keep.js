@@ -132,7 +132,7 @@ const Keep = (() => {
       shelves, bench: wallOf(0, cb, 4.42)('', -1.02, 1.5).slice(1), eye: [1.7, .7, 4.1, -.78, -.62], goods: { food: pile(shelves[0]), racks: racksOf(shelves), water: [[-2.1, 2.1, 0], [-2.0, 1.35, 0], [-1.35, 1.75, 0], [-1.25, 1.0, 0], [-1.45, 2.5, 0], [-.6, 1.35, 0]], wood: [cos(2.0) * 3.8, cb + sin(2.0) * 3.8, 0, Math.PI / 2 - 2.0] }, std: [3.6, -8.4], prize: [-3.6, -8.4], lamps: [[1.4, 2, -4.2], [-1.4, 2, -4.2], [2.3, 2.6, -14.6], ...(W ? W.lights : [])] };
   }
 
-  /* The lower ward: a second court behind the tower, on the same rock. A great hall with a kitchen beside it, a long wing where each of the Five has a room off one corridor and the household sleeps above,
+  /* The lower ward: a second court behind the tower, on the same rock. A great hall with a kitchen beside it, a long wing where each of the Oathbound has a room off one corridor and the household sleeps above,
      a barracks, a stable, a well, a side gate with a path of its own, and a wall you can walk the whole way round. a runs across, b runs away from the tower. */
   const ROOMS = [[-8.5, 32, 10, 42.2], [10, 32, 14.6, 42.2], [-14.6, 15.5, -8.5, 42.2], [9, 14.8, 14.6, 20.6], [9.4, 22, 14.6, 26.6]], SIDE = 29.3, F2 = 3.12, BAY = 26.7 / 6;
   /* The lower ward goes up as the house grows (court.js pays for it, castle.js drops it into place). Every part has a number. up: the rooms on top of the long house, in the order they're raised, from where the stair comes up */

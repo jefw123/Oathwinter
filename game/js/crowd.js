@@ -1,4 +1,4 @@
-/* Drawing the household. There can be forty of them, so they aren't drawn the way the Five are. Everybody with the same job is one body drawn many times: how a body moves is worked out once, when the game loads,
+/* Drawing the household. There can be forty of them, so they aren't drawn the way the Oathbound are. Everybody with the same job is one body drawn many times: how a body moves is worked out once, when the game loads,
    and written into a picture that the graphics chip reads back, so a person costs little more than a tree does. The rules for them are in court.js. */
 const Crowd = (() => {
   const T = THREE, { U } = View, L = Land, { clamp, lerp } = L, TAU = Math.PI * 2, COL = 2048, NB = 42, W = NB * 3 + 8, /* after the bones: what each fist really holds (the left, then the right), where the neck is, and what the bow's doing */ CAP = 240;
@@ -135,7 +135,7 @@ const Crowd = (() => {
     return bout(s, S.e.cold > .8 && !p.in && R.r === 0 ? 'chill' : REST[p.r] || 'hands', p.id); }
   /* Where in a movement somebody is: the two moments they're between, and how far */
   const spot = [0, 0, 0]; function find(A, c, f) { const [r0, n, st] = A[c], loop = MADE[c] || Toil.DO[c] && !Toil.DO[c].clip && !Toil.DO[c].once || !Toil.DO[c] && Body.moves.clip[c].loop, q = f / st, i0 = loop ? Math.floor(q) % n : Math.min(n - 1, Math.floor(q)), i1 = loop ? (i0 + 1) % n : Math.min(n - 1, i0 + 1); spot[0] = r0 + i0; spot[1] = r0 + i1; spot[2] = i0 === i1 ? 0 : q - Math.floor(q); return spot; }
-  /* Eyes and weight. Somebody standing about looks at whoever goes by, and at one of the Five before anybody else; somebody walking leans into a start, back from a stop, and in on a turn */
+  /* Eyes and weight. Somebody standing about looks at whoever goes by, and at one of the Oathbound before anybody else; somebody walking leans into a start, back from a stop, and in on a turn */
   const HARD = new Set(['read', 'write', 'pray', 'bless', 'lookout', 'shade', 'watch', 'eat', 'sup', 'shoot', 'smithing', 'drive', 'carve', 'ponder', 'lie', 'ground', 'fallf', 'fallb', 'flinch', 'peruse']), STILL = new Set(['', 'stand', 'gab', 'hark', 'watch', 'sweep', 'read', 'grind', 'pray', 'sing', 'sell']);
   function live(p, s, S, dt, c, d) {
     const H = s.H || (s.H = [0, 0, 0, 0]), D = Toil.DO[c], loose = !HARD.has(c) && !p.gone && !p.lain; if (dt < 1e-4) return H;

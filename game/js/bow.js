@@ -1,4 +1,4 @@
-/* Bows: what they look like, how they bend, and how somebody shoots one. Shared by the household (toil.js, crowd.js) and the Five (folk.js).
+/* Bows: what they look like, how they bend, and how somebody shoots one. Shared by the household (toil.js, crowd.js) and the Oathbound (folk.js).
    An archer stands side on, with the left shoulder to the enemy. The arrow comes from a bag at the right hip and goes on the string low down, with the eyes still up. Then the bow goes up with both hands above the brow, and the archer
    presses into it as it comes down, so that the back and the whole body open the bow and not the arm. The string comes to the corner of the jaw, with the elbow level behind the arrow. Full draw on a strong bow is only held for a breath.
    When the fingers open, the hand jumps back past the ear and the bow arm stays where it was until the arrow's there.
