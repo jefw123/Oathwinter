@@ -1,0 +1,5 @@
+// how long finding a way takes, with and without roads
+const fs=require('fs'),d=JSON.parse(fs.readFileSync('/tmp/road_day15.json'));process.env.LAND=d.land;const G=(process.argv[2]||__dirname+'/../../game/js')+'/';for(const [n,f] of [['Land','land'],['Keep','keep'],['Gear','gear'],['Path','path']])global[n]=require(G+f+'.js');
+Path.survey();const cost=(p)=>{let s=0;for(let i=1;i<p.length;i++)s+=Math.max(0,Path.line(p[i-1].x,p[i-1].z,p[i].x,p[i].z));return s};
+const go=(S,t)=>{let n=0,ex=0,C=0;const T=[];Path.next(S,{x:0,z:40,vx:0,vz:0},5,45,[]);for(const a of S.nodes)for(const b of S.nodes){if(a.id>=b.id||(a.id*7+b.id)%5)continue;const c0=process.cpuUsage().user;const t1=performance.now();const p=Path.plan(S,a.x+2,a.z+2,b.x+2,b.z+2,0,[]);T.push(performance.now()-t1);ex+=Path.expanded||0;C+=cost(p);n++}T.sort((a,b)=>a-b);console.log(t,'plans',n,'median',T[n>>1].toFixed(2),'90%',T[n*.9|0].toFixed(2),'worst',T[n-1].toFixed(1),'looked at',(ex/n|0),'cost of the ways',C.toFixed(0),'lanes',Path.lanes)};
+const S0={...d,t:10,road:{},worn:{}};go(S0,'no roads');go(S0,'again   ');go(d,'roads   ');

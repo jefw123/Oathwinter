@@ -1,0 +1,8 @@
+# Is the gate ever shut in somebody's face? usage: gates.py folder
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+from harness import Page
+P=Page(sys.argv[1]); P.start('hestia','gentle',30)
+P.js("""()=>{window.LOG=[];const G=oathwinter,S=G.S;window.watch=(n,label)=>{const side={},r={label,crossed:0,shutInFace:0,worst:1,shut:0,open:0};for(let i=0;i<n;i++){G.tick(1/30);for(const h of Sim.IDS){const P=Keep.plan(h),a=Castle.swing(h);a>.95?r.open++:a<.05?r.shut++:0;for(const u of S.units){if(u.house!==h||u.down)continue;const q=Keep.local(P,u),k=u.id+h;const s=q[1]<P.gate.b?-1:1;if(Math.abs(q[0])<2.4&&side[k]&&side[k]!==s&&Math.abs(q[1]-P.gate.b)<1){r.crossed++;r.worst=Math.min(r.worst,+a.toFixed(2));if(a<.6)r.shutInFace++}side[k]=s}}}return r}}""")
+print('morning',P.js("watch(4500,'day')")); P.js("()=>{oathwinter.S.t=370}"); print('dusk into night',P.js("watch(3600,'dusk')"))
+print('night, sent out for wood',P.js("()=>{const S=oathwinter.S;S.t=500;for(const u of oathwinter.mineList())Sim.order(S,u,{k:'gather',kind:'wood'});return watch(3000,'night')}"))
+print('enemies at noon',P.js("()=>{const G=oathwinter,S=G.S;S.t=660+150;Saga.war(S,'hestia','pan');for(const u of S.units.filter(u=>u.house==='pan').slice(0,3)){const g=Keep.plan('hestia').w(0,-52);Object.assign(u,{x:g.x,z:g.z,l:0,nav:null});Phys.put(u);Sim.order(S,u,{k:'attack',id:'h0'})}const a=[];for(let k=0;k<8;k++){watch(45,'');const f=S.units.filter(u=>u.house==='pan').map(u=>Math.hypot(u.x-Keep.plan('hestia').gatePos.x,u.z-Keep.plan('hestia').gatePos.z)).sort((x,y)=>x-y)[0];a.push(f.toFixed(0)+' m: '+Castle.swing('hestia').toFixed(2))}return a}")); print(P.err); P.close()
