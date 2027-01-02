@@ -90,6 +90,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String netTake() { return lan.take(); }
         @JavascriptInterface public void netStop() { lan.stop(); }
         @JavascriptInterface public void share() { runOnUiThread(new Runnable() { public void run() { try { startActivity(Intent.createChooser(OwnFile.send(MainActivity.this), "Send Oathwinter")); } catch (Exception e) { /* nothing to send it with */ } } }); }
+        // Notes about the game, written in it. send: to whatever app the player picks. keep: a copy in the phone's Downloads
+        @JavascriptInterface public void send(final String name, String mime, String b64) { if (!OwnFile.fine(name) || b64 == null) return; try { final Intent i = OwnFile.send(MainActivity.this, name, android.util.Base64.decode(b64, 0)); runOnUiThread(new Runnable() { public void run() { try { startActivity(Intent.createChooser(i, "Send your notes")); } catch (Exception e) { /* nothing to send them with */ } } }); } catch (Exception e) { /* no room */ } }
+        @JavascriptInterface public String keep(String name, String mime, String b64) {
+            if (!OwnFile.fine(name) || b64 == null) return "a name it can't use"; if (android.os.Build.VERSION.SDK_INT < 29) return "this phone is too old for that. Send it instead";
+            try { android.content.ContentValues v = new android.content.ContentValues(); v.put("_display_name", name); v.put("mime_type", "text/html"); v.put("relative_path", "Download/"); Uri u = getContentResolver().insert(Uri.parse("content://media/external/downloads"), v); if (u == null) return "the phone wouldn't make the file"; OutputStream o = getContentResolver().openOutputStream(u); try { o.write(android.util.Base64.decode(b64, 0)); } finally { o.close(); } return "ok"; } catch (Exception e) { return String.valueOf(e.getMessage()); }
+        }
         @JavascriptInterface public void check() { up.again(); }
         @JavascriptInterface public void restart() { runOnUiThread(new Runnable() { public void run() { up.open(); start(); } }); }
         @JavascriptInterface public void fetchShell() { final String u = up.shell(); if (u != null) runOnUiThread(new Runnable() { public void run() { go(Uri.parse(u)); } }); }

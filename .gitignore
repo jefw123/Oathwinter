@@ -4,3 +4,5 @@ __pycache__/
 *.part
 node_modules/
 .DS_Store
+Oathwinter-notes-*
+notes/

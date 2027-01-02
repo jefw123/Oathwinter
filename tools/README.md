@@ -20,6 +20,7 @@ Run them from `tools/test`. Google Chrome has to be installed (or set `CHROME` t
 | `python3 bfilm.py`, `actfilm.py`, `poses.py` | animals walking, acting in the letters, people's poses: strips of frames |
 | `node econs.cjs ../../game/js 20 1 boreas mild`, `bash runecon.sh name` | whole winters played without a picture, for balance |
 | `node plancost.cjs`, `relief.cjs`, `geo.cjs` | how long finding a way takes; how steep the valleys are; a map of who can stand where |
+| `python3 notes.py FILE.html folder` | takes apart the notes the owner sends from the game |
 | `python3 cm.py ../../game/js/*.js` | a `//` in the middle of a line |
 
 The top of each script says what it takes. Always look at 412 x 915 and 915 x 412.
