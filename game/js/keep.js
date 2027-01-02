@@ -324,7 +324,7 @@ const Keep = (() => {
      everybody who holds on to it sees the change: the stops people walk between are laid as a net over whatever ground is free, and each building hangs its own on it by its door. */
   const KEEP_ = ['nodes', 'adj', 'dist', 'next', 'N', 'kips', 'hearths', 'rooms', 'panes', 'strung', 'floor', 'berths', 'seat', 'floors', 'tops', 'side', 'sideIn', 'sol', 'flags'];
   function use(st) {
-    const P = plan('boreas'); if (!P.ward) return null; if (!P.was) { P.was = {}; floors(P); for (const k of KEEP_) P.was[k] = P[k]; } for (const k of KEEP_) P[k] = P.was[k]; P.stead = null; P.bed0 = 0; /* the first bed there is: with no sleeping floor it's the straw round the fire */ if (!st) return P; const W = P.was, s = P.s; P.stead = st;
+    const P = plan('boreas'); laid++; if (!P.ward) return null; if (!P.was) { P.was = {}; floors(P); for (const k of KEEP_) P.was[k] = P[k]; } for (const k of KEEP_) P[k] = P.was[k]; P.stead = null; P.bed0 = 0; /* the first bed there is: with no sleeping floor it's the straw round the fire */ if (!st) return P; const W = P.was, s = P.s; P.stead = st;
     const N = W.N.slice(0, P.n1), E = P.E.filter(([i, j]) => i < P.n1 && j < P.n1), shutL = r => st.lv < 1 && /^(l2|l3|s1|s2)$/.test(r) || st.lv < 2 && /^(l3|s2)$/.test(r), E1 = E.filter(([i, j]) => !shutL(N[i][3]) && !shutL(N[j][3])), add = (a, b, l, room, ...to) => { N.push([a, b, l, room]); for (const t of to) if (t != null) E1.push([t, N.length - 1]); return N.length - 1; }, arch = P.n1 - 1;
     P.sol = solids(P, st.on); for (const m of st.mods) for (const v of m.solid) P.sol.push(v); P.nodes = N.map(([a, b, l, room], id) => ({ id, ...L.local(s, a, b), l, room, out: room === 'out' })); P.floor = null; const F = floors(P), k0 = F.lv.findIndex(q => Math.abs(q) < .06), ok = F.ok[k0], free = (a, b) => { const x = Math.floor((a + FH) / FC), z = Math.floor((b - FB + FH) / FC); return x >= 0 && z >= 0 && x < FN && z < FN && ok[z * FN + x]; };
     const see = (a, b, c, d) => { const n = Math.ceil(hyp(c - a, d - b) / .18); for (let i = 1; i < n; i++) { const t = i / n; if (!free(lerp(a, c, t), lerp(b, d, t))) return false; } return true; };
@@ -343,6 +343,7 @@ const Keep = (() => {
     if (st.lv < 1) { P.bed0 = 6; P.seat = W.seat.filter(q => q.l < 4); } P.tops = 2 + Math.max(0, st.lv); P.floors = [...W.floors.slice(0, P.tops), W.floors[4]]; return P;
   }
 
+  let laid = 0; // goes up each time a castle is laid out afresh
   const ORDER = ['hestia', 'boreas', 'pan'], plans = {};
   function plan(h) {
     if (plans[h]) return plans[h]; const p = plans[h] = { hestia: emberhall, boreas: galehold, pan: wildgarth }[h](), s = ORDER.indexOf(h), n = p.N.length; p.s = s; p.h = h; p.site = L.y(L.CAMPS[s].x, L.CAMPS[s].z);
@@ -365,7 +366,7 @@ const Keep = (() => {
     for (let i = 0; i < Q.length; i += 3) { const A = Q[i], B = Q[i + 1], C = Q[i + 2], u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], up = n[1] / (hyp(...n) || 1) > .7, m = Math.max(1, Math.ceil(Math.max(hyp(...u), hyp(...v), hyp(B[0] - C[0], B[1] - C[1], B[2] - C[2])) / .15));
       for (let p = 0; p <= m; p++) for (let q = 0; q <= m - p; q++) { const s = p / m, t = q / m, x = cell(A[0] + u[0] * s + v[0] * t), y = A[1] + u[1] * s + v[1] * t, z = cellB(A[2] + u[2] * s + v[2] * t); if (x < 0 || z < 0 || x >= FN || z >= FN) continue; const c = z * FN + x; for (let k = 0; k < lv.length; k++) { const h = y - lv[k]; if (h > .3 && h < 1.6) bad[k][c] = 1; else if (up && sup[k] && h > -.3 && h <= .3) sup[k][c] = 1; } } }
     const near = []; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (hyp(a, b) * FC < .36) near.push(a * FN + b);
-    const ok = lv.map((l, k) => { const o = new Uint8Array(FN * FN); for (let c = FN * 3; c < FN * (FN - 3); c++) { let y = 1; for (const d of near) if (bad[k][c + d] || sup[k] && !sup[k][c + d]) { y = 0; break; } o[c] = y; } return o; });
+    const ok = lv.map((l, k) => { const o = new Uint8Array(FN * FN); for (let c = FN * 3; c < FN * (FN - 3); c++) { let y = 1; for (const d of near) if (bad[k][c + d] || sup[k] && !sup[k][c + d]) { y = 0; break; } /* and at ground level, not over the edge of the crag to get to somewhere else in the castle */ if (y && l < .1) { const q = P.w((c % FN + .5) * FC - FH, ((c / FN | 0) + .5) * FC - FH + FB); if (at(q) !== P.h) y = 0; } o[c] = y; } return o; });
     return P.floor = { lv, ok };
   }
   const local = (P, p) => { const c = L.CAMPS[P.s], x = p.x - c.x, z = p.z - c.z; return [x * c.r.x + z * c.r.z, x * c.o.x + z * c.o.z]; };
@@ -376,6 +377,6 @@ const Keep = (() => {
     if (things) for (const [x, z, r] of things) { const f = Math.max(0, Math.min(1, ((x - a) * da + (z - b) * db) / (d * d))), g = hyp(a + da * f - x, b + db * f - z); if (g < r && d - f * d > slack && hyp(a - x, b - z) > g + .05) return false; }
     return true;
   }
-  return { use, solids, on0, SEC, UP, MOST, shown, steadOf, ORDER, plan, at, nearest, clear, floors, local, RK, Builder };
+  return { get laid() { return laid; }, use, solids, on0, SEC, UP, MOST, shown, steadOf, ORDER, plan, at, nearest, clear, floors, local, RK, Builder };
 })();
 if (typeof module !== 'undefined') module.exports = Keep;

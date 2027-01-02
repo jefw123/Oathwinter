@@ -65,7 +65,7 @@ const Phys = (() => {
     if (u.kx || u.kz) { m.b.applyImpulse(v3(u.kx || 0, 0, u.kz || 0), true); u.kx = u.kz = 0; }
     if (inside ? v.y < -3.2 : p.y - ground > 1.35) return; // in the air: nothing to push against
     if (sp > .1) {
-      const s = rise = inside ? (u.grade || 0) : L.slope(p.x, p.z, x / sp, z / sp); let k = u.trait === 'pathfinder' ? 1 : Math.max(inside ? .68 : .38, Math.exp(-3.5 * Math.abs(s + .05)) / .839); // Tobler's hiking function
+      const s = rise = inside ? (u.grade || 0) : L.slope(p.x, p.z, x / sp, z / sp); let k = !inside || u.trait === 'pathfinder' ? 1 : Math.max(u.st === 'captive' ? .68 : .88, Math.exp(-3.5 * Math.abs(s + .05)) / .839); /* stairs. Out on the hills the slowing down has been done already, in sim.js */
 const dx = x / sp, dz = z / sp;
       if (!inside) { // look two metres ahead and take the smallest turn that leads through a clear gap, past trunks and people alike
         const near = [], folk = []; for (const b of around(p.x, p.z)) if (hyp(b.x - p.x, b.z - p.z) < b.r + 2.7) near.push(b);
